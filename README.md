@@ -72,7 +72,7 @@ A long press on B from the pet shows the **STATE** screen (friendship + total st
 - Screen turns off after 30 s without activity.
 
 ### Battery and power saving (`src/power.cpp`)
-- Battery percentage read from the AXP2101 every 10 s.
+- Battery percentage read from the AXP2101 every 10 s (in `src/display.cpp`).
 - CPU at 160 MHz with the screen on, 80 MHz with the screen asleep (and while dimmed in
   ECO mode).
 - Speaker amplifier and ES8311 codec put to sleep after 2 s of silence.
@@ -249,8 +249,9 @@ messages (`[board] TCA9554 absent`, no I2C peripheral responding, screen init fa
 ## License
 
 This project is licensed under the **Creative Commons Attribution-NonCommercial 4.0
-International** license (**CC BY-NC 4.0**):
-https://creativecommons.org/licenses/by-nc/4.0/
+International** license (**CC BY-NC 4.0**). The full legal text is in the
+[LICENSE](LICENSE) file at the root of this repository.
+Official page: https://creativecommons.org/licenses/by-nc/4.0/
 
 This project is a port of
 [Pocket-pikachu-emulator](https://github.com/Alberto-rp/Pocket-pikachu-emulator); the
