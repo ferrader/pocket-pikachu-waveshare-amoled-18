@@ -246,6 +246,10 @@ messages (`[board] TCA9554 absent`, no I2C peripheral responding, screen init fa
 - **Power savings** stated in `src/config.h`: estimates, not measured in
   the repository.
 
+## 3D printing
+
+The case to convert into a watch can be 3D printed; the files are available on [Thingiverse](https://www.thingiverse.com/thing:7456838).
+
 ## License
 
 This project is licensed under the **Creative Commons Attribution-NonCommercial 4.0
