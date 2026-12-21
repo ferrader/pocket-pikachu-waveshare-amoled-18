@@ -223,6 +223,10 @@ Native USB port, **115200 baud**. Each command ends with Enter.
 | `d` | prints the current state (time, status, steps, watts, friendship, milestones, ECO, CPU, light sleep…) |
 | `r` | RESET (like the BOOT + finger combo) |
 
+The firmware prints no debug messages at startup. The only serial output is error
+messages (missing I2C peripherals, screen init failure, light sleep unavailable…)
+and the response to the `d` command.
+
 ## Points to check
 
 - **Serial port**: `platformio.ini` sets `/dev/ttyACM0` (`upload_port` and
@@ -237,7 +241,6 @@ Native USB port, **115200 baud**. Each command ends with Enter.
   comment mentions 8.0.0 (Arduino-ESP32 3.3.x).
 - **Power savings** stated in `src/config.h`: estimates, not measured in
   the repository.
-- `capture-serie.txt` comes from the old M5Stack Core2 version, not from this board.
 - The `sauvegarde-avant-*` folders are backup copies of the project made before each
   change; only the `src/` folder at the root is compiled.
 
