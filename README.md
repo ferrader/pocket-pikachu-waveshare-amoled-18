@@ -5,6 +5,8 @@ Personal port of the web emulator [Pocket-pikachu-emulator](https://github.com/A
 in C++ with the Arduino framework and PlatformIO. This port derives from an earlier version
 for the M5Stack Core2; everything that depends on the board is isolated in `src/board_waveshare.*`.
 
+![Pocket Pikachu on the Waveshare ESP32-S3-Touch-AMOLED-1.8](images/IMG_20261221_203523_recadre.jpg)
+
 The original LCD screen (36 × 30 pixel grid) is reproduced on the 368 × 448 AMOLED:
 in portrait, each grid pixel is 10 × 10 px, with a strip at the top for the menu
 and a strip at the bottom for the step counter and the battery.
