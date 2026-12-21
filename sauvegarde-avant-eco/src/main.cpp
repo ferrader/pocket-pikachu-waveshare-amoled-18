@@ -1,0 +1,100 @@
+// Pocket Pikachu pour Waveshare ESP32-S3-Touch-AMOLED-1.8 - boucle principale non bloquante.
+// (portage de la version M5Stack Core2 V7 ; matériel isolé dans board_waveshare.*)
+// Portage personnel de https://github.com/Alberto-rp/Pocket-pikachu-emulator
+#include <Arduino.h>
+#include "board_waveshare.h"
+#include "config.h"
+#include "display.h"
+#include "input.h"
+#include "pedometer.h"
+#include "pet.h"
+#include "power.h"
+#include "rtc_clock.h"
+#include "storage.h"
+
+// Console série (115200) pour tester sans marcher :
+//   s        : un pas          w : 25 pas espacés de 300 ms (marche)
+//   a b c    : zones A/B/C     A B C : appuis longs
+//   t1830    : règle l'heure à 18:30
+//   d        : état courant    r : RESET (comme le bouton reset)
+static uint16_t simSteps = 0;
+static uint32_t simNext = 0;
+
+static void serialConsole() {
+  static char line[16];
+  static uint8_t len = 0;
+  while (Serial.available()) {
+    char ch = Serial.read();
+    if (ch != '\n' && ch != '\r') { if (len < sizeof(line) - 1) line[len++] = ch; continue; }
+    line[len] = 0;
+    if (len == 0) continue;
+    switch (line[0]) {
+      case 's': pet::onStep(); break;
+      case 'w': simSteps = 25; break;
+      case 'a': input::inject(Ev::A); break;
+      case 'b': input::inject(Ev::B); break;
+      case 'c': input::inject(Ev::C); break;
+      case 'A': input::inject(Ev::A_LONG); break;
+      case 'B': input::inject(Ev::B_LONG); break;
+      case 'C': input::inject(Ev::C_LONG); break;
+      case 'r': input::inject(Ev::RESET); break;
+      case 't':
+        if (len == 5) {
+          int h = (line[1] - '0') * 10 + (line[2] - '0'), m = (line[3] - '0') * 10 + (line[4] - '0');
+          if (h >= 0 && h < 24 && m >= 0 && m < 60) rtc::setTime(h, m);
+        }
+        break;
+      case 'd': {
+        auto& d = storage::d;
+        Serial.printf("[%02u:%02u] %s steps=%ld total=%ld watts=%ld friend=%ld r150=%d r300=%d r450=%d\n",
+                      rtc::hour(), rtc::minute(), pet::statusName(), (long)d.steps, (long)d.totalSteps,
+                      (long)d.watts, (long)d.friendship, d.reach150, d.reach300, d.reach450);
+        break;
+      }
+    }
+    len = 0;
+  }
+}
+
+void setup() {
+  Serial.begin(115200);       // USB CDC natif (ARDUINO_USB_CDC_ON_BOOT=1)
+  uint32_t t0 = millis();
+  while (!Serial && millis() - t0 < 1500) delay(10);   // laisse le temps au port de s'ouvrir
+  board::begin();             // I2C, écran AMOLED, tactile, PMU, IMU, RTC, audio
+  board::audioSetVolume(SPEAKER_VOLUME);
+  lcd::begin();
+  storage::begin();
+  rtc::begin();
+  pedometer::begin();
+  input::begin();
+  power::begin();   // V7 : CPU à 240 MHz, repère la broche INT du tactile
+  Serial.printf("Pocket Pikachu Waveshare AMOLED 1.8 - IMU:%d RTC invalide:%d init:%d\n",
+                pedometer::available(), rtc::wasInvalid(), storage::d.initDone);
+  pet::begin(rtc::wasInvalid());
+}
+
+void loop() {
+  // V7 : écran en veille, la lecture I2C du tactile n'est faite que toutes les
+  // INPUT_SLEEP_POLL_MS, ou tout de suite si un doigt est posé (broche INT du tactile)
+  // ou si BOOT est appuyé : aucun appui de réveil n'est perdu.
+  const bool readInputs = power::inputDue(lcd::isAsleep());
+  rtc::loop();        // RTC relue chaque seconde, quelle que soit la fréquence CPU
+  serialConsole();
+
+  // Entrées lues une seule fois par tour, puis au plus UN évènement
+  // traité par tour : pas de boucle qui pourrait ne jamais se terminer. La file interne
+  // (8 places) se vide au fil des tours suivants.
+  if (readInputs) input::update();
+  Ev e = input::poll();
+  if (e != Ev::NONE) pet::onEvent(e);
+  if (pedometer::poll()) pet::onStep();
+  if (simSteps && (int32_t)(millis() - simNext) >= 0) { simSteps--; simNext = millis() + 300; pet::onStep(); }
+
+  pet::loop();        // alarme vérifiée ici à chaque tour, écran allumé ou non
+  storage::loop();
+  power::loop();      // V7 : coupe l'ampli après SPK_IDLE_OFF_MS de silence
+  // V7 : 80 MHz tant que l'écran est en veille, 240 MHz sinon (le réveil remonte déjà
+  // la fréquence dans lcd::setBacklight(true), avant tout redessin ou bip).
+  power::setLowPower(lcd::isAsleep());
+  delay(1);   // laisse respirer les autres tâches (pas de blocage)
+}

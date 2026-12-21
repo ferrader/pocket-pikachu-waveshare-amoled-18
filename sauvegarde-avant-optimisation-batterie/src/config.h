@@ -1,0 +1,82 @@
+#pragma once
+#include <stdint.h>
+
+// ---- Affichage ----
+// Rotation (0..3, sens horaire). 0 = portrait 368x448 (AMOLED Waveshare 1,8").
+// Échelle et décalages de la grille 36x30 sont calculés à l'exécution (voir display.cpp) :
+// en portrait, pixels de 10 px, grille 360x300, bandes de 74 px en haut (menu) et en bas
+// (pas + batterie). En paysage (1 ou 3) les marges ne font que 8 px : déconseillé.
+static constexpr uint8_t LCD_ROTATION = 0;
+static constexpr int      STRIP_TEXT_SIZE = 3;  // taille du texte pas / batterie (police 6x8 x3)
+static constexpr int      ICON_SCALE      = 2;  // agrandissement des pictogrammes du menu
+static constexpr uint16_t COL_BG     = 0x9DEE;  // vert LCD
+static constexpr uint16_t COL_PIX_ON = 0x18C3;  // pixel allumé
+static constexpr uint16_t COL_PIX_OFF= 0x94AC;  // pixel éteint (léger fantôme)
+static constexpr uint8_t  BRIGHT_ON  = 110;     // luminosité au démarrage (la veille coupe
+                                                // l'écran puis restaure la luminosité d'avant)
+
+// ---- Temps ----
+static constexpr uint32_t SCREEN_OFF_MS   = 30000;  // extinction après 30 s (original : 60 s)
+static constexpr uint32_t NVS_COMMIT_MS   = 30000;  // écriture NVS max toutes les 30 s
+static constexpr uint32_t COOKIE_1H       = 3600;   // "cookies" d'une heure (s)
+static constexpr uint32_t COOKIE_1D       = 86400;
+
+// ---- Son ----
+// Codec ES8311 + ampli de la carte Waveshare (voir board_waveshare.*). Volume 0..255.
+static constexpr uint8_t  SPEAKER_VOLUME = 128;
+static constexpr uint16_t BEEP_FREQ_HZ   = 4000;  // bip d'appui
+static constexpr uint32_t BEEP_MS        = 30;    // durée d'un bip (non bloquant)
+static constexpr uint16_t WALK_BEEP_HZ   = 1500;  // petit "tap" à chaque pas visible de la marche
+
+// ---- Alarme ----
+// Signal non bloquant : à chaque période, ALARM_BEEPS bips (+ vibration : pas de moteur
+// sur la carte Waveshare, sans effet), pendant
+// ALARM_RING_MS au plus (n'importe quel bouton / appui tactile l'arrête avant).
+static constexpr uint32_t ALARM_RING_MS     = 30000; // durée maximale de la sonnerie
+static constexpr uint32_t ALARM_PERIOD_MS   = 1000;  // un motif par seconde
+static constexpr uint8_t  ALARM_BEEPS       = 3;     // bips par motif
+static constexpr uint32_t ALARM_BEEP_GAP_MS = 200;   // écart entre deux bips du motif
+static constexpr uint32_t ALARM_BEEP_MS     = 120;   // durée d'un bip d'alarme
+static constexpr uint16_t ALARM_BEEP_HZ     = 2700;
+static constexpr uint32_t ALARM_VIB_MS      = 400;   // vibration au début de chaque motif
+
+// ---- Podomètre ----
+// L'original compare |‖a‖ - 9.81| à 3.0 en m/s² (le commentaire du JS dit "G" mais
+// l'unité est bien m/s²). 3.0 m/s² = 0.306 g. Mettre 3.0f ici pour un vrai seuil de 3 G
+// (il faudrait alors secouer violemment la carte).
+static constexpr float    STEP_THRESHOLD_G = 3.0f / 9.81f;
+static constexpr uint32_t STEP_DELAY_MS    = 250;
+static constexpr uint32_t IMU_PERIOD_MS    = 10;    // 100 Hz
+
+
+// ---- Entrées (tactile + bouton BOOT) ----
+static constexpr uint32_t HOLD_MS        = 800;   // appui long
+static constexpr int      FLICK_PX       = 40;    // glissé (pas simulé) au-delà de ce déplacement
+static constexpr uint32_t RESET_COMBO_MS = 3000;  // BOOT + doigt sur l'écran maintenus = RESET
+
+// ---- Économie de batterie (V7) ----
+// Écran en veille : processeur ralenti et entrées lues moins souvent ; tout revient à la
+// normale au réveil. Pas de light sleep / deep sleep (podomètre et alarme continus).
+static constexpr uint32_t CPU_MHZ_ACTIVE      = 240;   // écran allumé
+static constexpr uint32_t CPU_MHZ_SLEEP       = 80;    // écran en veille (APB inchangé à 80 MHz)
+static constexpr uint32_t INPUT_SLEEP_POLL_MS = 50;    // lecture bouton BOOT / tactile en veille
+                                                       // (immédiate dès qu'un doigt est posé)
+static constexpr uint32_t SPK_IDLE_OFF_MS     = 2000;  // ampli coupé après 2 s sans bip
+
+// ---- Mode ÉCO (V8, page ECO des réglages, activé par défaut) ----
+// ECO OFF = exactement le comportement V7 ci-dessus. ECO ON ajoute :
+//  - luminosité réduite après ECO_DIM_AFTER_MS sans toucher l'écran ni BOOT (rétablie au
+//    premier contact, l'appui est traité normalement) + CPU à CPU_MHZ_SLEEP pendant ce temps ;
+//  - extinction de l'écran après ECO_SCREEN_OFF_MS au lieu de SCREEN_OFF_MS ;
+//  - boucle cadencée à ECO_LOOP_MS et tactile lu toutes les ECO_INPUT_POLL_MS écran allumé
+//    (lecture immédiate dès qu'un doigt est posé ou BOOT appuyé) ;
+//  - écran éteint ET sur batterie (ni VBUS ni hôte USB) : light sleep entre deux échantillons
+//    du podomètre (réveil par minuterie, doigt posé ou BOOT). Podomètre et alarme inchangés.
+static constexpr uint32_t ECO_DIM_AFTER_MS   = 10000; // assombrissement après 10 s sans contact
+static constexpr uint8_t  ECO_DIM_BRIGHT     = 20;    // luminosité assombrie (0..255, ~8 %)
+static constexpr uint32_t ECO_SCREEN_OFF_MS  = 20000; // extinction en mode ÉCO (normal : SCREEN_OFF_MS)
+static constexpr uint32_t ECO_LOOP_MS        = 5;     // pause de fin de boucle écran allumé
+static constexpr uint32_t ECO_INPUT_POLL_MS  = 10;    // lecture du tactile écran allumé
+static constexpr bool     ECO_LIGHT_SLEEP    = true;  // false : jamais de light sleep (delay seul)
+static constexpr uint32_t ECO_SLEEP_MAX_MS   = 50;    // durée maximale d'un light sleep
+static constexpr uint32_t ECO_VBUS_CHECK_MS  = 2000;  // relecture de la présence USB (AXP2101)
