@@ -11,6 +11,10 @@ The original LCD screen (36 × 30 pixel grid) is reproduced on the 368 × 448 AM
 in portrait, each grid pixel is 10 × 10 px, with a strip at the top for the menu
 and a strip at the bottom for the step counter and the battery.
 
+## 3D printing
+
+The case to convert into a watch can be 3D printed; the files are available on [Thingiverse](https://www.thingiverse.com/thing:7456838).
+
 ## Features (as implemented in the code)
 
 ### Virtual pet (`src/pet.cpp`)
@@ -245,10 +249,6 @@ messages (`[board] TCA9554 absent`, no I2C peripheral responding, screen init fa
   comment mentions 8.0.0 (Arduino-ESP32 3.3.x).
 - **Power savings** stated in `src/config.h`: estimates, not measured in
   the repository.
-
-## 3D printing
-
-The case to convert into a watch can be 3D printed; the files are available on [Thingiverse](https://www.thingiverse.com/thing:7456838).
 
 ## License
 
