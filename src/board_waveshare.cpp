@@ -191,14 +191,12 @@ void audioTaskFn(void*) {
     i2s.write((const uint8_t*)buf, sizeof(buf));
   }
 }
-// Scan du bus I2C : affiche les adresses qui répondent, renvoie leur nombre.
+// Scan du bus I2C : renvoie le nombre d'adresses qui répondent.
 int i2cScan() {
   int n = 0;
-  Serial.print("[board] I2C:");
   for (uint8_t a = 0x08; a < 0x78; ++a) {
-    if (i2cProbe(a)) { Serial.printf(" 0x%02X", a); ++n; }
+    if (i2cProbe(a)) ++n;
   }
-  Serial.println(n ? "" : " aucun peripherique");
   return n;
 }
 
@@ -210,7 +208,6 @@ void i2cStart() {
   const int pins[2][2] = {{WS_PIN_SDA, WS_PIN_SCL}, {WS_PIN_SCL, WS_PIN_SDA}};
   for (int k = 0; k < 2; ++k) {
     Wire.begin(pins[k][0], pins[k][1], WS_I2C_HZ);
-    Serial.printf("[board] essai I2C SDA=%d SCL=%d\n", pins[k][0], pins[k][1]);
     if (i2cScan() > 0) return;
     Wire.end();
   }
@@ -247,8 +244,6 @@ void begin() {
   // aucun doigt n'est posé ; retour en mode actif au premier contact (registre G_CTRL [H]).
   if (tpOk && TOUCH_AUTO_MONITOR) {
     i2cWrite(WS_ADDR_FT3168, 0x86, 0x01);
-    Serial.printf("[board] tactile auto-monitor : G_CTRL=0x%02X\n",
-                  (unsigned)(i2cRead8(WS_ADDR_FT3168, 0x86) & 0xFF));
   }
 
   // AXP2101 : jauge de batterie activée (registre 0x18 bit 3)
@@ -262,7 +257,6 @@ void begin() {
   for (int i = 0; i < 3 && !imuOk; ++i) {
     for (uint8_t a : {(uint8_t)WS_ADDR_QMI8658, (uint8_t)0x6A}) {
       int id = i2cRead8(a, 0x00);
-      if (id >= 0) Serial.printf("[board] IMU 0x%02X WHO_AM_I=0x%02X\n", a, id);
       if (id == 0x05) { imuAddr = a; imuOk = true; break; }
     }
     if (!imuOk) delay(20);
@@ -291,9 +285,6 @@ void begin() {
     if (audioOk) xTaskCreatePinnedToCore(audioTaskFn, "audio", 3072, nullptr, 3, &audioTask, 0);
     if (audioOk && AUDIO_CODEC_SUSPEND) codecSuspend();   // ampli coupé au démarrage : codec en veille
   }
-
-  Serial.printf("[board] lcd:%d touch:%d pmu:%d imu:%d(0x%02X) rtc:%d audio:%d psram:%u\n",
-                lcdOk, tpOk, pmuOk, imuOk, imuAddr, rtcOk, audioOk, (unsigned)ESP.getPsramSize());
 }
 
 // =================================================================== Écran
