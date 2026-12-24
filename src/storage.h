@@ -27,6 +27,9 @@ struct PetData {
   bool     alarmOn = false;
   uint8_t  alarmH = 7;             // 0..23
   uint8_t  alarmM = 0;             // 0..59
+  // Volume de la sonnerie de l'alarme (page ALARM VOL des réglages), indépendant de vol :
+  // 0..4 = 0 / 25 / 50 / 75 / 100 %. Clé NVS "alVol" ; clé absente -> valeur de vol.
+  uint8_t  alarmVol = 2;
   // Mode « limitless » (page LIMITLESS des réglages) : plus d'objectif de pas, pas d'écran
   // de fin. Clé NVS "lim" ; clé absente (anciens réglages) -> désactivé.
   bool     limitless = false;

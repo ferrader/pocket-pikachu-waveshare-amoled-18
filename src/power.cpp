@@ -104,6 +104,13 @@ void tone(uint16_t freq, uint32_t ms) {
   soundEndAt = millis() + ms;
 }
 
+void playPcm(const uint8_t* data, uint32_t len, uint16_t rate, bool loop) {
+  if (!board::audioEnabled()) return;
+  board::audioAmpOn();
+  board::audioPlayPcm(data, len, rate, loop);
+  soundEndAt = millis();   // ampli coupé SPK_IDLE_OFF_MS après la fin (lecture non répétée)
+}
+
 void stopSound() { board::audioStop(); }
 
 void loop() {

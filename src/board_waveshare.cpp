@@ -81,6 +81,7 @@ constexpr float IMU_LSB_PER_G = 4096.0f;   // échelle ±8 g
 
 // ------------------------------------------------------------------ PCF85063
 bool rtcOk = false;
+bool rtcOs = false;   // drapeau OS (0x04 bit 7) vu à la dernière lecture I2C réussie
 uint8_t bcd2bin(uint8_t v) { return (v >> 4) * 10 + (v & 0x0F); }
 uint8_t bin2bcd(uint8_t v) { return ((v / 10) << 4) | (v % 10); }
 
@@ -93,6 +94,13 @@ volatile uint32_t toneEndAt = 0;     // millis()
 volatile bool toneActive = false;
 volatile uint8_t volume = 128;
 TaskHandle_t audioTask = nullptr;
+// Lecture d'échantillons PCM 8 bits non signés (sonnerie de l'alarme), prioritaire sur le bip.
+const uint8_t* volatile pcmData = nullptr;
+volatile uint32_t pcmLen = 0;
+volatile uint16_t pcmRate = 0;       // Hz, <= WS_AUDIO_RATE
+volatile bool pcmLoop = false;
+volatile bool pcmActive = false;
+volatile bool pcmRestart = false;    // repartir du début (nouvel appel à audioPlayPcm)
 
 bool es8311Init() {
   if (!i2cProbe(WS_ADDR_ES8311)) return false;
@@ -173,8 +181,33 @@ void audioTaskFn(void*) {
   constexpr int FRAMES = 128;             // 8 ms à 16 kHz
   static int16_t buf[FRAMES * 2];
   uint32_t phase = 0;
+  uint32_t pcmIdx = 0, pcmFrac = 0;       // position dans pcmData (+ fraction en 1/WS_AUDIO_RATE)
   for (;;) {
-    if (!toneActive) { ulTaskNotifyTake(pdTRUE, portMAX_DELAY); phase = 0; continue; }
+    if (!toneActive && !pcmActive) { ulTaskNotifyTake(pdTRUE, portMAX_DELAY); phase = 0; continue; }
+    if (pcmActive) {
+      // Rééchantillonnage pcmRate -> WS_AUDIO_RATE par répétition (8 kHz : chaque échantillon
+      // joué 2 fois). Amplitude : (x - 128) x volume, crête ALARM_PCM_PEAK à volume 255.
+      if (pcmRestart) { pcmRestart = false; pcmIdx = 0; pcmFrac = 0; }
+      const uint8_t* data = pcmData;
+      const uint32_t len = pcmLen, rate = pcmRate;
+      const int32_t gain = (int32_t)volume * ALARM_PCM_PEAK / 255;
+      bool ended = false;
+      for (int i = 0; i < FRAMES; ++i) {
+        int16_t s = 0;
+        if (!ended) {
+          s = (int16_t)(((int32_t)data[pcmIdx] - 128) * gain / 128);
+          pcmFrac += rate;
+          while (pcmFrac >= WS_AUDIO_RATE) {
+            pcmFrac -= WS_AUDIO_RATE;
+            if (++pcmIdx >= len) { pcmIdx = 0; if (!pcmLoop) ended = true; }
+          }
+        }
+        buf[2 * i] = buf[2 * i + 1] = s;
+      }
+      if (ended) pcmActive = false;
+      i2s.write((const uint8_t*)buf, sizeof(buf));
+      continue;
+    }
     if ((int32_t)(millis() - toneEndAt) >= 0 || toneFreq == 0) {
       toneActive = false;
       memset(buf, 0, sizeof(buf));
@@ -270,10 +303,19 @@ void begin() {
   }
 
   // PCF85063
-  rtcOk = i2cProbe(WS_ADDR_PCF85063);
+  // Plusieurs essais (comme le tactile) : un seul NACK ne doit pas désactiver le RTC.
+  for (int i = 0; i < 5 && !rtcOk; ++i) { rtcOk = i2cProbe(WS_ADDR_PCF85063); if (!rtcOk) delay(50); }
+  if (!rtcOk) Serial.println("[rtc] PCF85063 absent (5 essais I2C sans reponse)");
   if (rtcOk) {
-    int c1 = i2cRead8(WS_ADDR_PCF85063, 0x00);
-    if (c1 >= 0 && (c1 & 0x20)) i2cWrite(WS_ADDR_PCF85063, 0x00, c1 & ~0x20);   // horloge en marche
+    int c1 = -1;
+    for (int i = 0; i < 5 && c1 < 0; ++i) { c1 = i2cRead8(WS_ADDR_PCF85063, 0x00); if (c1 < 0) delay(50); }
+    if (c1 < 0) {
+      Serial.println("[rtc] lecture Control_1 (0x00) impossible");
+    } else if (c1 & 0x20) {   // bit STOP : horloge arrêtée -> remise en marche
+      Serial.printf("[rtc] Control_1=0x%02X : bit STOP actif, remise en marche\n", c1);
+      if (!i2cWrite(WS_ADDR_PCF85063, 0x00, c1 & ~0x20))
+        Serial.println("[rtc] ERREUR ecriture Control_1 (effacement STOP)");
+    }
   }
 
   // Audio
@@ -384,11 +426,14 @@ bool imuGetAccel(float* ax, float* ay, float* az) {
 
 // =================================================================== RTC
 bool rtcEnabled() { return rtcOk; }
+bool rtcOscStopped() { return rtcOs; }
 bool rtcGet(DateTime& dt) {
+  rtcOs = false;
   if (!rtcOk) return false;
   uint8_t b[7];
   if (!i2cRead(WS_ADDR_PCF85063, 0x04, b, 7)) return false;
-  if (b[0] & 0x80) return false;                    // OS : oscillateur arrêté, heure invalide
+  rtcOs = (b[0] & 0x80) != 0;
+  if (rtcOs) return false;                 // OS : oscillateur arrêté, heure invalide
   dt.seconds = bcd2bin(b[0] & 0x7F);
   dt.minutes = bcd2bin(b[1] & 0x7F);
   dt.hours   = bcd2bin(b[2] & 0x3F);
@@ -417,13 +462,26 @@ bool audioEnabled() { return audioOk; }
 void audioSetVolume(uint8_t v) { volume = v; }
 void audioTone(uint16_t freq, uint32_t ms) {
   if (!audioOk) return;
+  pcmActive = false;   // un bip remplace la lecture PCM en cours
   toneFreq = freq;
   toneEndAt = millis() + ms;
   toneActive = true;
   if (audioTask) xTaskNotifyGive(audioTask);
 }
-bool audioPlaying() { return toneActive; }
-void audioStop() { toneActive = false; }
+void audioPlayPcm(const uint8_t* data, uint32_t len, uint16_t rate, bool loop) {
+  if (!audioOk || !data || !len || !rate || rate > WS_AUDIO_RATE) return;
+  pcmActive = false;   // la tâche termine son tampon en cours avant de voir les nouveaux paramètres
+  toneActive = false;
+  pcmData = data;
+  pcmLen = len;
+  pcmRate = rate;
+  pcmLoop = loop;
+  pcmRestart = true;
+  pcmActive = true;
+  if (audioTask) xTaskNotifyGive(audioTask);
+}
+bool audioPlaying() { return toneActive || pcmActive; }
+void audioStop() { toneActive = false; pcmActive = false; }
 void audioAmpOn() {
   if (!audioOk || ampOn) return;
   if (AUDIO_CODEC_SUSPEND) codecResume();   // codec réveillé AVANT l'ampli (pas de « pop »)
