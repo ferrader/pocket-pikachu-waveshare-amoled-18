@@ -15,6 +15,7 @@
 #include "power.h"
 #include "rtc_clock.h"
 #include "storage.h"
+#include "alarm_sound.h"   // sonnerie de l'alarme (PCM généré par tools/gen_alarm_sound.py)
 
 namespace pet {
 namespace {
@@ -65,13 +66,15 @@ uint32_t hackSteps = 0;
 
 // Réglages
 uint8_t setSel = 1;            // 0 reset (compteur de pas), 1 diffLevel, 2 relDrop, 3 son,
-                               // 4 luminosité, 5 limitless, 6 mode ÉCO, 7 thème, 8 reset complet de la partie
+                               // 4 volume alarme, 5 luminosité, 6 limitless, 7 mode ÉCO, 8 thème,
+                               // 9 reset complet de la partie
 constexpr uint8_t SET_SOUND = 3;
-constexpr uint8_t SET_BRIGHT = 4;
-constexpr uint8_t SET_LIMIT = 5;
-constexpr uint8_t SET_ECO = 6;         // V8 : économie d'énergie ON / OFF
-constexpr uint8_t SET_THEME = 7;       // thème de couleurs Color / Dark
-constexpr uint8_t SET_RESET_ALL = 8;   // dernière page des réglages
+constexpr uint8_t SET_ALARM_VOL = 4;   // volume de la sonnerie de l'alarme (D.alarmVol)
+constexpr uint8_t SET_BRIGHT = 5;
+constexpr uint8_t SET_LIMIT = 6;
+constexpr uint8_t SET_ECO = 7;         // V8 : économie d'énergie ON / OFF
+constexpr uint8_t SET_THEME = 8;       // thème de couleurs Color / Dark
+constexpr uint8_t SET_RESET_ALL = 9;   // dernière page des réglages
 constexpr uint8_t SET_LAST = SET_RESET_ALL;
 // Page RESET ALL : même remise à zéro que l'écran de fin de partie (restartTamagotchi()).
 // true : un 1er B affiche « SURE? », un 2e B confirme (A / C annule) ; false : 1 seul B.
@@ -85,6 +88,10 @@ constexpr uint8_t BRIGHT_PCT[4] = {25, 50, 75, 100};
 constexpr uint8_t VOL_LEVELS[5] = {0, 64, 128, 191, 255};
 constexpr uint8_t VOL_PCT[5] = {0, 25, 50, 75, 100};
 void applyVolume() { board::audioSetVolume(VOL_LEVELS[D.vol]); }
+// Volume de l'alarme (D.alarmVol, mêmes niveaux) : appliqué au lancement de l'extrait sonore
+// de la sonnerie (il multiplie l'amplitude des échantillons) ; le volume général est restauré
+// par stopRinging() et avant chaque bip de bouton (beep()).
+void applyAlarmVolume() { board::audioSetVolume(VOL_LEVELS[D.alarmVol]); }
 uint8_t diffSel = 1;
 
 // Réglage de l'heure
@@ -156,7 +163,9 @@ void vibrate(uint32_t ms) {
 // Volume réglé par la page SOUND (D.vol, appliqué par applyVolume()) ; à 0 % aucun bip n'est
 // joué (silence total). Le vibreur n'est pas concerné.
 void beep(uint16_t freq = BEEP_FREQ_HZ) {
-  if (D.vol > 0) power::tone(freq, BEEP_MS);
+  if (D.vol == 0) return;
+  applyVolume();   // au cas où la sonnerie de l'alarme aurait laissé son propre volume
+  power::tone(freq, BEEP_MS);
 }
 void vibLoop() {
   if (vibOn && millis() - vibStart >= vibDur) {
@@ -925,7 +934,7 @@ const Glyph GLYPHS[] = {
   {'O', 4, {6, 9, 9, 9, 6}}, {'N', 4, {9, 13, 11, 9, 9}},
   {'E', 3, {7, 4, 6, 4, 7}}, {'S', 3, {7, 4, 7, 1, 7}}, {'F', 3, {7, 4, 6, 4, 4}},
   {'U', 3, {5, 5, 5, 5, 7}}, {'?', 3, {7, 1, 2, 0, 2}}, {'C', 3, {7, 4, 4, 4, 7}},
-  {'D', 3, {6, 5, 5, 5, 6}},
+  {'D', 3, {6, 5, 5, 5, 6}}, {'V', 3, {5, 5, 5, 5, 2}},
   // Minuscules (page THEME : « Color », « Dark ») : hauteur d'x sur les 3 lignes du bas
   {'o', 3, {0, 0, 7, 5, 7}}, {'l', 1, {1, 1, 1, 1, 1}}, {'r', 3, {0, 0, 7, 4, 4}},
   {'a', 3, {0, 0, 3, 5, 7}}, {'k', 3, {4, 4, 5, 6, 5}},
@@ -941,7 +950,7 @@ void drawText(const char* t, int x, int y) {
       break;
     }
 }
-// Page luminosité (après SOUND), même mise en page : en-tête OPTIONS, « > BRIGHT » puis le
+// Page luminosité (après ALARM VOL), même mise en page : en-tête OPTIONS, « > BRIGHT » puis le
 // niveau en % en dessous. B fait défiler 25 -> 50 -> 75 -> 100 -> 25 %.
 void showBrightSetting() {
   still(BLANK);
@@ -961,6 +970,19 @@ void showSoundSetting() {
   char buf[5];
   snprintf(buf, sizeof(buf), "%u%%", (unsigned)VOL_PCT[D.vol]);
   drawText(buf, 5, 16);
+}
+// Page ALARM VOL (après SOUND), même mise en page : en-tête OPTIONS, « > ALARM » puis
+// « VOL » et le volume de la sonnerie en % en dessous. B : 0 -> 25 -> 50 -> 75 -> 100 -> 0 %.
+// Grille 36 x 30 : « VOL » x = 5..16, valeur à x = 19 (« 100% » : x = 19..33), lignes 16-20.
+void showAlarmVolSetting() {
+  still(BLANK);
+  blitRect(F_SETTINGS_RELDROP, 0, 0, ANIM_W, 8, 0, 0);       // en-tête (sans curseur)
+  blitRect(F_SETTINGSBACKUP_SOUND, 0, 17, 3, 3, 0, 9);       // curseur « > »
+  drawText("ALARM", 5, 8);
+  drawText("VOL", 5, 16);
+  char buf[5];
+  snprintf(buf, sizeof(buf), "%u%%", (unsigned)VOL_PCT[D.alarmVol]);
+  drawText(buf, 19, 16);
 }
 // Page LIMITLESS (après BRIGHT), même mise en page : en-tête OPTIONS, « > LIMITLESS » puis
 // ON / OFF en dessous. B active / désactive l'objectif de pas.
@@ -1004,6 +1026,7 @@ void showSettings() {
   resetAllPending = false;             // tout changement de page annule la confirmation
   if (setSel == SET_RESET_ALL) showResetAllSetting();
   else if (setSel == SET_SOUND) showSoundSetting();
+  else if (setSel == SET_ALARM_VOL) showAlarmVolSetting();
   else if (setSel == SET_BRIGHT) showBrightSetting();
   else if (setSel == SET_LIMIT) showLimitSetting();
   else if (setSel == SET_ECO) showEcoSetting();
@@ -1043,13 +1066,14 @@ void startAlarmSetting() {
 // Sonnerie non bloquante, cadencée par millis() depuis alarmLoop().
 bool ringing = false;
 uint32_t ringStart = 0;
-uint8_t ringBeeps = 0;            // bips déjà joués dans le motif courant
+bool ringVibDone = false;         // vibration du motif courant déjà lancée
 uint32_t ringPeriod = 0;          // index du motif courant
 uint32_t lastAlarmMinute = 0;     // minute (epoch/60) du dernier déclenchement : 1 seul par minute
 
 void stopRinging() {
   ringing = false;
   power::stopSound();   // V7 : sans relancer l'ampli s'il est déjà coupé
+  applyVolume();        // fin de sonnerie : retour au volume général des bips
 }
 void wake();
 void alarmLoop() {
@@ -1065,21 +1089,23 @@ void alarmLoop() {
       else if (offAt) armScreenOff();  // repousse l'extinction si elle est armée
       ringing = true;
       ringStart = now;
-      ringBeeps = 0;
+      ringVibDone = false;
       ringPeriod = 0;
     }
   }
   if (!ringing) return;
   const uint32_t el = now - ringStart;
   if (el >= ALARM_RING_MS || !D.alarmOn) { stopRinging(); return; }
-  const uint32_t period = el / ALARM_PERIOD_MS, inPeriod = el % ALARM_PERIOD_MS;
-  if (period != ringPeriod) { ringPeriod = period; ringBeeps = 0; }
-  if (ringBeeps == 0) vibrate(ALARM_VIB_MS);   // début du motif (vibrate() ignore si déjà en cours)
-  if (ringBeeps < ALARM_BEEPS && inPeriod >= ringBeeps * ALARM_BEEP_GAP_MS) {
-    ringBeeps++;
-    // Même règle que beep() : volume de la page SOUND, rien à 0 % (la vibration reste).
-    // V7 : power::tone() rallume l'ampli avant le bip (wake() a déjà remis le CPU à 240 MHz).
-    if (D.vol > 0) power::tone(ALARM_BEEP_HZ, ALARM_BEEP_MS);
+  const uint32_t period = el / ALARM_PERIOD_MS;
+  if (period != ringPeriod) { ringPeriod = period; ringVibDone = false; }
+  if (!ringVibDone) { ringVibDone = true; vibrate(ALARM_VIB_MS); }   // début de chaque motif
+  // Son : extrait ALARM_PCM lu en boucle par la tâche audio (non bloquant) jusqu'à stopRinging().
+  // Volume dédié de la page ALARM VOL (D.alarmVol), rien à 0 % (la vibration reste).
+  // Relancé si plus rien ne joue (1er passage, ou un bip a remplacé la lecture).
+  // V7 : power::playPcm() rallume l'ampli (wake() a déjà remis le CPU à 240 MHz).
+  if (D.alarmVol > 0 && !board::audioPlaying()) {
+    applyAlarmVolume();
+    power::playPcm(ALARM_PCM, ALARM_PCM_LEN, ALARM_PCM_RATE, true);
   }
 }
 
@@ -1395,6 +1421,11 @@ void onB() {
       else if (setSel == SET_SOUND) {
         D.vol = (D.vol + 1) % 5;
         applyVolume();
+        storage::saveNow();
+        showSettings();
+      }
+      else if (setSel == SET_ALARM_VOL) {
+        D.alarmVol = (D.alarmVol + 1) % 5;
         storage::saveNow();
         showSettings();
       }

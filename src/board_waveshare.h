@@ -106,14 +106,19 @@ bool imuGetAccel(float* ax, float* ay, float* az);   // en g
 
 // ---- RTC (PCF85063) ----
 bool rtcEnabled();
-bool rtcGet(DateTime& dt);
+bool rtcGet(DateTime& dt);     // false si échec I2C OU drapeau OS levé
+bool rtcOscStopped();          // true si la dernière lecture I2C a trouvé le drapeau OS levé
 bool rtcSet(const DateTime& dt);
 
 // ---- Son (ES8311) ----
 bool audioEnabled();
 void audioSetVolume(uint8_t v);              // 0..255 (amplitude logicielle)
 void audioTone(uint16_t freq, uint32_t ms);  // non bloquant (tâche dédiée)
-bool audioPlaying();
+// Lecture non bloquante d'échantillons PCM mono 8 bits non signés (128 = silence) à rate Hz
+// (<= WS_AUDIO_RATE), amplitude multipliée par audioSetVolume(). loop : répète jusqu'à
+// audioStop(). Remplace le bip en cours (et inversement, audioTone() arrête la lecture).
+void audioPlayPcm(const uint8_t* data, uint32_t len, uint16_t rate, bool loop);
+bool audioPlaying();                         // bip ou lecture PCM en cours
 void audioStop();
 void audioAmpOn();                           // allume l'ampli (avant un bip)
 void audioAmpOff();                          // coupe l'ampli (économie)

@@ -38,6 +38,10 @@ static constexpr uint8_t  ALARM_BEEPS       = 3;     // bips par motif
 static constexpr uint32_t ALARM_BEEP_GAP_MS = 200;   // écart entre deux bips du motif
 static constexpr uint32_t ALARM_BEEP_MS     = 120;   // durée d'un bip d'alarme
 static constexpr uint16_t ALARM_BEEP_HZ     = 2700;
+// Sonnerie = extrait PCM de src/alarm_sound.h (tools/gen_alarm_sound.py), répété tant que
+// l'alarme sonne ; ALARM_BEEP_* ne servent plus. Crête des échantillons à 100 % du volume
+// alarme (échelle 16 bits ; le bip carré monte à 12000).
+static constexpr int32_t  ALARM_PCM_PEAK    = 24000;
 static constexpr uint32_t ALARM_VIB_MS      = 400;   // vibration au début de chaque motif
 
 // ---- Podomètre ----

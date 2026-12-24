@@ -38,6 +38,9 @@ uint32_t lightSleepMs();
 
 // Haut-parleur : allume l'ampli si besoin puis joue le bip (non bloquant).
 void tone(uint16_t freq, uint32_t ms);
+// Sonnerie : allume l'ampli si besoin puis lit le tampon PCM (non bloquant, voir
+// board::audioPlayPcm()).
+void playPcm(const uint8_t* data, uint32_t len, uint16_t rate, bool loop);
 void stopSound();   // coupe le son en cours (l'ampli sera coupé par loop() ensuite)
 void loop();        // coupe l'ampli après SPK_IDLE_OFF_MS de silence
 }
