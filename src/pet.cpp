@@ -26,7 +26,8 @@ PetData& D = storage::d;
 // ------------------------------------------------------------------ état global
 enum class Mode : uint8_t { OFF, RESTART, POKEBALL, PET, CLOCK, CLOCK_SET, STATE, GIFT,
                             SETTINGS, SETTINGS_REL, SETTINGS_DIFF, END, GAME,
-                            ALARM, ALARM_SET };   // page ALARM du menu horloge + son réglage
+                            ALARM, ALARM_SET,     // page ALARM du menu horloge + son réglage
+                            TIMER, TIMER_SET };   // page TIMER (minuteur, après ALARM) + son réglage
 enum class St : uint8_t {   // animStatus de l'original quand Mode == PET
   None, Stand, StandMad, StandLike, StandLove, Left, BackFromLeft, Sleeping, Eating, BrushTeeth,
   BathTime, Licking, Sandcastle, Reading, WatchTV, Computer, BuildingBlocks, Studying,
@@ -938,6 +939,10 @@ const Glyph GLYPHS[] = {
   // Minuscules (page THEME : « Color », « Dark ») : hauteur d'x sur les 3 lignes du bas
   {'o', 3, {0, 0, 7, 5, 7}}, {'l', 1, {1, 1, 1, 1, 1}}, {'r', 3, {0, 0, 7, 4, 4}},
   {'a', 3, {0, 0, 3, 5, 7}}, {'k', 3, {4, 4, 5, 6, 5}},
+  // Page TIMER : chiffres manquants, deux-points, tiret (aucune durée) et P (PAUSE)
+  {'3', 3, {7, 1, 7, 1, 7}}, {'4', 3, {5, 5, 7, 1, 1}}, {'6', 3, {7, 4, 7, 5, 7}},
+  {'8', 3, {7, 5, 7, 5, 7}}, {'9', 3, {7, 5, 7, 1, 7}}, {':', 1, {0, 1, 0, 1, 0}},
+  {'-', 3, {0, 0, 7, 0, 0}}, {'P', 3, {7, 5, 7, 4, 4}},
 };
 void drawText(const char* t, int x, int y) {
   for (; *t; ++t)
@@ -950,6 +955,15 @@ void drawText(const char* t, int x, int y) {
       break;
     }
 }
+// Largeur en pixels de la grille d'un texte en police 3x5 (pour le centrer).
+int textWidth(const char* t) {
+  int w = 0;
+  for (; *t; ++t)
+    for (const Glyph& g : GLYPHS)
+      if (g.c == *t) { w += g.w + 1; break; }
+  return w > 0 ? w - 1 : 0;
+}
+void drawTextCentered(const char* t, int y) { drawText(t, (ANIM_W - textWidth(t)) / 2, y); }
 // Page luminosité (après ALARM VOL), même mise en page : en-tête OPTIONS, « > BRIGHT » puis le
 // niveau en % en dessous. B fait défiler 25 -> 50 -> 75 -> 100 -> 25 %.
 void showBrightSetting() {
@@ -1103,6 +1117,115 @@ void alarmLoop() {
   // Volume dédié de la page ALARM VOL (D.alarmVol), rien à 0 % (la vibration reste).
   // Relancé si plus rien ne joue (1er passage, ou un bip a remplacé la lecture).
   // V7 : power::playPcm() rallume l'ampli (wake() a déjà remis le CPU à 240 MHz).
+  if (D.alarmVol > 0 && !board::audioPlaying()) {
+    applyAlarmVolume();
+    power::playPcm(ALARM_PCM, ALARM_PCM_LEN, ALARM_PCM_RATE, true);
+  }
+}
+
+// ------------------------------------------------------------------ minuteur
+// Page TIMER (3e page du menu horloge, C depuis ALARM). Décompte basé sur millis() (qui
+// continue pendant le light sleep), vérifié à chaque tour de pet::loop() : il continue écran
+// éteint et dans les autres menus. Durée réglable de 1 min à 99 h 59 min (D.timerMin, clé NVS
+// "timerMin", 0 = jamais réglée -> démarrage impossible).
+//   Arrêté : B démarre (sans durée : ouvre le réglage), B long règle la durée.
+//   En cours : B met en pause ; en pause : B reprend. B long annule (retour à la durée réglée).
+//   Réglage : A / C -/+ sur le champ qui clignote, B heures -> minutes -> validation, A long annule.
+// À zéro : même sonnerie que l'alarme (ALARM_PCM, volume D.alarmVol, ALARM_RING_MS au plus),
+// arrêtée par n'importe quel bouton.
+enum class TSt : uint8_t { IDLE, RUN, PAUSE };
+TSt tst = TSt::IDLE;
+uint32_t tEndMs = 0;              // RUN : millis() de fin
+uint32_t tLeftMs = 0;             // PAUSE : temps restant
+uint8_t tsField = 0, tsH = 0, tsM = 0;   // réglage (provisoire, enregistré à la validation)
+
+bool timerRinging = false;
+uint32_t tRingStart = 0;
+bool tRingVibDone = false;
+uint32_t tRingPeriod = 0;
+
+uint32_t timerRemainingMs() {
+  if (tst == TSt::PAUSE) return tLeftMs;
+  if (tst != TSt::RUN) return (uint32_t)D.timerMin * 60000UL;
+  const int32_t left = (int32_t)(tEndMs - millis());
+  return left > 0 ? (uint32_t)left : 0;
+}
+// Grille 36 x 30 : « TIMER » ligne 4, temps H:MM:SS centré ligne 12, état ligne 21.
+void drawTimerPage() {
+  lcd::clear();
+  drawTextCentered("TIMER", 4);
+  char buf[12];
+  if (mode == Mode::TIMER_SET) {
+    // Réglage : HH:MM, le champ sélectionné clignote (éteint 200 ms toutes les 600 ms)
+    const bool blinkOff = (millis() % 600) < 200;
+    char hh[4], mm[4];
+    snprintf(hh, sizeof(hh), "%02u", (unsigned)tsH);
+    snprintf(mm, sizeof(mm), "%02u", (unsigned)tsM);
+    if (blinkOff && tsField == 0) hh[0] = 0;
+    if (blinkOff && tsField == 1) mm[0] = 0;
+    // Position fixe (largeur de « 00:00 ») pour que rien ne bouge pendant le clignotement
+    const int x0 = (ANIM_W - textWidth("00:00")) / 2;
+    drawText(hh, x0, 12);
+    drawText(":", x0 + 8, 12);
+    drawText(mm, x0 + 10, 12);
+    drawTextCentered("SET", 21);
+    return;
+  }
+  if (tst == TSt::IDLE && D.timerMin == 0) {
+    drawTextCentered("-:--:--", 12);   // aucune durée réglée
+  } else {
+    const uint32_t s = (timerRemainingMs() + 999) / 1000;   // arrondi à la seconde supérieure
+    snprintf(buf, sizeof(buf), "%lu:%02lu:%02lu", (unsigned long)(s / 3600),
+             (unsigned long)(s / 60 % 60), (unsigned long)(s % 60));
+    drawTextCentered(buf, 12);
+  }
+  if (tst == TSt::PAUSE && (millis() % 1000) < 500) drawTextCentered("PAUSE", 21);
+}
+void openTimerPage() { clearAll(); mode = Mode::TIMER; drawTimerPage(); }
+void startTimerSetting() {
+  clearAll();
+  mode = Mode::TIMER_SET;
+  tsField = 0;
+  tsH = D.timerMin / 60;   // dernière durée réglée (00:00 au premier usage)
+  tsM = D.timerMin % 60;
+  offAt = 0;   // pas d'extinction pendant le réglage (comme l'alarme)
+  drawTimerPage();
+}
+void timerStart() {
+  if (D.timerMin == 0) return;   // jamais réglé : démarrage impossible
+  tEndMs = millis() + (uint32_t)D.timerMin * 60000UL;
+  tst = TSt::RUN;
+}
+void timerPause() { tLeftMs = timerRemainingMs(); tst = TSt::PAUSE; }
+void timerResume() { tEndMs = millis() + tLeftMs; tst = TSt::RUN; }
+void timerCancel() { tst = TSt::IDLE; }
+
+void stopTimerRinging() {
+  timerRinging = false;
+  power::stopSound();
+  applyVolume();        // retour au volume général des bips
+}
+void timerLoop() {
+  const uint32_t now = millis();
+  // Fin du décompte. Reportée (le décompte reste à 0) pendant le démarrage et les réglages
+  // d'heure / d'alarme, comme le déclenchement de l'alarme.
+  if (tst == TSt::RUN && (int32_t)(now - tEndMs) >= 0 && mode != Mode::RESTART &&
+      mode != Mode::POKEBALL && mode != Mode::CLOCK_SET && mode != Mode::ALARM_SET) {
+    tst = TSt::IDLE;                 // la durée réglée reste prête pour le prochain départ
+    if (mode == Mode::OFF) wake();   // écran en veille : on le rallume
+    else if (offAt) armScreenOff();  // repousse l'extinction si elle est armée
+    timerRinging = true;
+    tRingStart = now;
+    tRingVibDone = false;
+    tRingPeriod = 0;
+  }
+  if (!timerRinging) return;
+  const uint32_t el = now - tRingStart;
+  if (el >= ALARM_RING_MS) { stopTimerRinging(); return; }
+  const uint32_t period = el / ALARM_PERIOD_MS;
+  if (period != tRingPeriod) { tRingPeriod = period; tRingVibDone = false; }
+  if (!tRingVibDone) { tRingVibDone = true; vibrate(ALARM_VIB_MS); }
+  // Même extrait PCM et même volume que l'alarme, relancé si plus rien ne joue.
   if (D.alarmVol > 0 && !board::audioPlaying()) {
     applyAlarmVolume();
     power::playPcm(ALARM_PCM, ALARM_PCM_LEN, ALARM_PCM_RATE, true);
@@ -1496,6 +1619,22 @@ void onB() {
         openAlarmPage();
       }
       break;
+    case Mode::TIMER:   // B : démarrer / pause / reprise (sans durée réglée : réglage)
+      armScreenOff();
+      if (tst == TSt::RUN) timerPause();
+      else if (tst == TSt::PAUSE) timerResume();
+      else if (D.timerMin == 0) { startTimerSetting(); break; }
+      else timerStart();
+      drawTimerPage();
+      break;
+    case Mode::TIMER_SET:   // B : heures -> minutes -> validation (durée >= 1 min)
+      if (tsField == 0) { tsField = 1; break; }
+      if (tsH == 0 && tsM == 0) break;   // durée nulle refusée : on reste sur les minutes
+      D.timerMin = (uint16_t)(tsH * 60 + tsM);
+      storage::saveNow();
+      armScreenOff();
+      openTimerPage();
+      break;
     case Mode::PET:
     case Mode::STATE:
       if (st == St::BackFromLeft || st == St::Busy) break;
@@ -1524,6 +1663,10 @@ void onA() {   // précédent / retour
     case Mode::ALARM: armScreenOff(); openClock(); break;   // page précédente : l'heure
     case Mode::ALARM_SET:
       if (asField == 0) asH = (asH + 23) % 24; else asM = (asM + 59) % 60;
+      break;
+    case Mode::TIMER: armScreenOff(); openAlarmPage(); break;   // page précédente : ALARM
+    case Mode::TIMER_SET:
+      if (tsField == 0) tsH = (tsH + 99) % 100; else tsM = (tsM + 59) % 60;
       break;
     case Mode::GAME:
       if (!gameStarted) gameExit();
@@ -1568,6 +1711,10 @@ void onC() {   // suivant / menu
     case Mode::ALARM_SET:
       if (asField == 0) asH = (asH + 1) % 24; else asM = (asM + 1) % 60;
       break;
+    case Mode::ALARM: armScreenOff(); openTimerPage(); break;   // page suivante : TIMER
+    case Mode::TIMER_SET:
+      if (tsField == 0) tsH = (tsH + 1) % 100; else tsM = (tsM + 1) % 60;
+      break;
     default: break;
   }
 }
@@ -1575,8 +1722,10 @@ void onC() {   // suivant / menu
 void onALong() {   // retour (depuis n'importe quel sous-menu)
   switch (mode) {
     case Mode::GIFT: case Mode::SETTINGS: case Mode::CLOCK: case Mode::STATE: case Mode::ALARM:
+    case Mode::TIMER:   // le minuteur continue en arrière-plan
       goBackToPet();
       break;
+    case Mode::TIMER_SET: armScreenOff(); openTimerPage(); break;   // annule le réglage
     case Mode::ALARM_SET: armScreenOff(); openAlarmPage(); break;   // annule le réglage
     case Mode::GAME: gameExit(); break;   // sortie forcée, même pendant une partie
     case Mode::SETTINGS_REL: case Mode::SETTINGS_DIFF:
@@ -1600,6 +1749,9 @@ void onBLong() {   // bouton STATE de l'original (amitié + total des pas)
     startClockSetting();
   } else if (mode == Mode::ALARM) {
     startAlarmSetting();
+  } else if (mode == Mode::TIMER) {   // arrêté : réglage ; en cours / en pause : annulation
+    if (tst == TSt::IDLE) startTimerSetting();
+    else { timerCancel(); armScreenOff(); drawTimerPage(); }
   } else if (mode == Mode::END) {
     restartTamagotchi();   // fin de partie : appui long sur B = nouvelle partie (avant : écran bloqué)
   }
@@ -1639,6 +1791,8 @@ void dynamicScreens() {
       bool blinkOff = (now % 600) < 200;
       drawAlarmPage(asH, asM, blinkOff ? asField : -1);
     }
+  } else if (mode == Mode::TIMER || mode == Mode::TIMER_SET) {
+    if (now - lastDyn >= 250) { lastDyn = now; drawTimerPage(); }
   } else if (mode == Mode::GIFT && giftInteractive()) {
     if (gNotEnoughAt && (int32_t)(now - gNotEnoughAt) >= 0) { gNotEnoughAt = 0; gSel = 0; }
     if (now - lastDyn >= 500) {   // SelectWatts : intervalle 500 ms, clignotement
@@ -1686,12 +1840,12 @@ void startClockSetting() {
   lcd::setBacklight(true);
 }
 
-bool isRinging() { return ringing; }
+bool isRinging() { return ringing || timerRinging; }   // alarme ou minuteur
 
 const char* statusName() {
   static const char* const M[] = {"off", "restart", "pokeball", "pet", "clock", "clockSet", "state",
                                   "gift", "settings", "settingsRel", "settingsDiff", "end", "game",
-                                  "alarm", "alarmSet"};
+                                  "alarm", "alarmSet", "timer", "timerSet"};
   static char buf[48];
   snprintf(buf, sizeof(buf), "%s/%s", M[(int)mode], ST_NAMES[(int)st]);
   return buf;
@@ -1702,11 +1856,18 @@ void onEvent(Ev e) {
   if (e == Ev::STEP_SIM) { onStep(); return; }
   if (e == Ev::RESET) {
     if (ringing) stopRinging();
+    if (timerRinging) stopTimerRinging();
     if (mode != Mode::RESTART && mode != Mode::POKEBALL) restartTamagotchi();
     return;
   }
   // Sonnerie en cours : n'importe quel bouton / appui tactile l'arrête, sans autre action.
-  if (ringing) { stopRinging(); if (offAt) armScreenOff(); return; }
+  // Idem pour la sonnerie du minuteur (un seul appui arrête les deux).
+  if (ringing || timerRinging) {
+    if (ringing) stopRinging();
+    if (timerRinging) stopTimerRinging();
+    if (offAt) armScreenOff();
+    return;
+  }
   beep();   // bip à chaque appui de bouton (STEP_SIM / RESET exclus ci-dessus)
   // V8 (mode ÉCO) : chaque appui repousse l'extinction déjà
   // armée, pour que l'écran ne s'éteigne pas pendant qu'on s'en sert. Les modes qui désarment
@@ -1779,12 +1940,14 @@ void loop() {
   uint32_t now = millis();
   vibLoop();
   alarmLoop();
+  timerLoop();        // minuteur : décompte et sonnerie, écran allumé ou non
   timersLoop();
   playerLoop();
   dynamicScreens();
   if (offAt && (int32_t)(now - offAt) >= 0 && mode != Mode::OFF) { switchOff(); }
   if (mode == Mode::PET || mode == Mode::STATE) lcd::setMenu(menuSel);
-  else if (mode == Mode::CLOCK || mode == Mode::ALARM) lcd::setMenu(0);
+  else if (mode == Mode::CLOCK || mode == Mode::ALARM || mode == Mode::TIMER ||
+           mode == Mode::TIMER_SET) lcd::setMenu(0);
   else if (mode == Mode::GIFT) lcd::setMenu(1);
   else if (mode == Mode::GAME) lcd::setMenu(2);
   else if (mode == Mode::SETTINGS || mode == Mode::SETTINGS_REL || mode == Mode::SETTINGS_DIFF) lcd::setMenu(3);
