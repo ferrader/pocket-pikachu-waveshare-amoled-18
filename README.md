@@ -6,21 +6,6 @@ pedometer / virtual pet) to the **Waveshare ESP32-S3-Touch-AMOLED-1.8** board, w
 with the Arduino framework and PlatformIO. Everything board-specific is isolated in
 `src/board_waveshare.*`. The change history is in [CHANGELOG.md](CHANGELOG.md) (in French).
 
-## Not yet tested on the board
-
-The following features compile but have not been checked on real hardware yet:
-
-- reading and writing the PCF85063 RTC through the RTC_NXP_Arduino library;
-- NTP synchronisation of the RTC and the TIMEZONE offset applied to it;
-- multi-network Wi-Fi (up to 5 saved networks) and the choice of the network with the best
-  signal;
-- the **"Scanner les réseaux"** (scan networks) button of the configuration web page;
-- the Wi-Fi and access point icons at the bottom left of the screen;
-- the WIFI settings page (SSID and IP address, with scrolling);
-- the WIFI MODE settings page (AUTO / FORCE OFF / FORCE ON), including the 20 % / 25 % battery
-  thresholds of FORCE ON;
-- the RESET settings page (STEP / ALL).
-
 ## 3D printing
 
 A case that turns the board into a watch can be 3D printed; the files are on
@@ -290,18 +275,19 @@ While the radio is active, the ECO mode light sleep is refused.
 - **Shared I2C bus**: TCA9554 expander, FT3168 touch, AXP2101 PMU, QMI8658 IMU, PCF85063 RTC,
   ES8311 codec. A missing device is simply disabled.
 
-| Function | GPIO | Status in the code |
+| Function | GPIO | Source |
 |---|---|---|
-| Display QSPI CS / SCK | 12 / 11 | verified |
-| Display QSPI D0–D3 | 4, 5, 6, 7 | verified |
-| I2C SDA / SCL | 14 / 15 | verified (the code also tries the reverse order) |
-| Touch INT | 21 | verified |
-| BOOT button | 0 | verified |
-| I2S MCLK / BCLK / WS / DOUT / DIN | 16 / 9 / 45 / 8 / 10 | assumption |
-| Amplifier enable | 46 | assumption |
+| Display QSPI CS / SCK | 12 / 11 | Arduino board variant |
+| Display QSPI D0–D3 | 4, 5, 6, 7 | Arduino board variant |
+| I2C SDA / SCL | 14 / 15 | Arduino board variant (the code also tries the reverse order) |
+| Touch INT | 21 | Arduino board variant |
+| BOOT button | 0 | Arduino board variant |
+| I2S MCLK / BCLK / WS / DOUT / DIN | 16 / 9 / 45 / 8 / 10 | Waveshare examples |
+| Amplifier enable | 46 | Waveshare examples |
 
-Values marked `[H]` in `src/board_waveshare.h` (audio pins, I2C addresses, AXP2101 / FT3168
-registers) still have to be confirmed against the Waveshare schematic.
+In `src/board_waveshare.h`, values marked `[V]` come from the installed Arduino board variant and
+values marked `[H]` (audio pins, I2C addresses, AXP2101 / FT3168 registers) from the Waveshare
+schematic and examples.
 
 ## Building and uploading (PlatformIO)
 
@@ -366,14 +352,6 @@ python3 tools/gen_alarm_sound.py ~/Downloads/pika-pikachu.mp3
 
 Options: `--rate` (default 8000 Hz), `--start`, `--duration` (default 8.5 s), `--fade`,
 `--no-compress`, `--out` (default `src/alarm_sound.h`).
-
-## Other things to check
-
-- Everything listed in [Not yet tested on the board](#not-yet-tested-on-the-board).
-- Display controller (CO5300 or SH8601) depending on the board revision.
-- `[H]` values in `src/board_waveshare.h`.
-- RTC drift over several hours, 32.768 kHz crystal and backup supply (see
-  `NOTES_REPRISE.md`).
 
 ## License
 
