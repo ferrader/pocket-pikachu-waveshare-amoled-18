@@ -53,7 +53,6 @@ void begin() {
   if (board::touchEnabled())
     ok = ok && gpio_wakeup_enable((gpio_num_t)WS_PIN_TP_INT, GPIO_INTR_LOW_LEVEL) == ESP_OK;
   wakeGpioOk = ok && esp_sleep_enable_gpio_wakeup() == ESP_OK;
-  if (!wakeGpioOk) Serial.println("[power] reveil GPIO indisponible : pas de light sleep");
 }
 
 void setLowPower(bool low) {
@@ -121,4 +120,30 @@ void loop() {
     board::audioAmpOff();
   }
 }
+
+// ---- État de charge (AXP2101) ----
+bool pmuAvailable() { return board::pmuStatus1() >= 0; }
+
+bool isCharging() {
+  const int s = board::pmuStatus2();
+  return s >= 0 && ((s >> 5) & 0x03) == 0x01;
+}
+
+bool isBatteryFull() {
+  const int s = board::pmuStatus2();
+  return s >= 0 && (s & 0x07) == 0x04;
+}
+
+bool isUsbPresent() {
+  const int s = board::pmuStatus1();
+  return s >= 0 && (s & 0x20);
+}
+
+bool isBatteryPresent() {
+  const int s = board::pmuStatus1();
+  return s >= 0 && (s & 0x08);
+}
+
+int batteryLevel() { return board::batteryLevel(); }
+
 }  // namespace power

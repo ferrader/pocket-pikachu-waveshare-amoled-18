@@ -1,7 +1,9 @@
 // Couche matérielle Waveshare ESP32-S3-Touch-AMOLED-1.8 (voir board_waveshare.h).
 // Petits pilotes I2C écrits à la main pour limiter les dépendances :
 // TCA9554 (extenseur), FT3168 (tactile), AXP2101 (batterie), QMI8658 (IMU),
-// PCF85063 (RTC), ES8311 (codec audio). Chaque périphérique absent est simplement
+// ES8311 (codec audio). Le RTC PCF85063 est géré dans rtc_clock.cpp (bibliothèque
+// RTC_NXP_Arduino), sur le même bus Wire démarré ici.
+// Chaque périphérique absent est simplement
 // désactivé (xxxEnabled() == false) : le programme continue de tourner.
 #include "board_waveshare.h"
 #include <Arduino.h>
@@ -41,7 +43,7 @@ int i2cRead8(uint8_t addr, uint8_t reg) {
 // ------------------------------------------------------------------ TCA9554
 // [H] P0, P1, P2 en sortie : resets / alimentation écran et tactile (exemples Waveshare).
 void expanderInit() {
-  if (!i2cProbe(WS_ADDR_TCA9554)) { Serial.println("[board] TCA9554 absent"); return; }
+  if (!i2cProbe(WS_ADDR_TCA9554)) return;
   int cfg = i2cRead8(WS_ADDR_TCA9554, 0x03);
   int out = i2cRead8(WS_ADDR_TCA9554, 0x01);
   if (cfg < 0 || out < 0) return;
@@ -78,12 +80,6 @@ bool pmuOk = false;
 bool imuOk = false;
 uint8_t imuAddr = WS_ADDR_QMI8658;
 constexpr float IMU_LSB_PER_G = 4096.0f;   // échelle ±8 g
-
-// ------------------------------------------------------------------ PCF85063
-bool rtcOk = false;
-bool rtcOs = false;   // drapeau OS (0x04 bit 7) vu à la dernière lecture I2C réussie
-uint8_t bcd2bin(uint8_t v) { return (v >> 4) * 10 + (v & 0x0F); }
-uint8_t bin2bcd(uint8_t v) { return ((v / 10) << 4) | (v % 10); }
 
 // ------------------------------------------------------------------ Audio ES8311 + I2S
 I2SClass i2s;
@@ -245,7 +241,6 @@ void i2cStart() {
     Wire.end();
   }
   Wire.begin(WS_PIN_SDA, WS_PIN_SCL, WS_I2C_HZ);   // rien trouvé : valeurs par défaut
-  Serial.println("[board] I2C : aucun peripherique, bus ou alimentation a verifier");
 }
 }  // namespace
 
@@ -266,8 +261,7 @@ void begin() {
 #endif
   canvas = new Arduino_Canvas(WS_LCD_W, WS_LCD_H, panel);
   lcdOk = canvas->begin();
-  if (!lcdOk) Serial.println("[board] ecran : echec init (tampon PSRAM ?)");
-  else { canvas->fillScreen(0x0000); markAllDirty(); flush(); }
+  if (lcdOk) { canvas->fillScreen(0x0000); markAllDirty(); flush(); }
 
   // Tactile FT3168 : mode « polling » (INT reste basse tant qu'un doigt est posé)
   // Le FT3168 peut mettre ~200 ms à répondre après son reset (TCA9554) : réessais.
@@ -302,21 +296,7 @@ void begin() {
     delay(10);
   }
 
-  // PCF85063
-  // Plusieurs essais (comme le tactile) : un seul NACK ne doit pas désactiver le RTC.
-  for (int i = 0; i < 5 && !rtcOk; ++i) { rtcOk = i2cProbe(WS_ADDR_PCF85063); if (!rtcOk) delay(50); }
-  if (!rtcOk) Serial.println("[rtc] PCF85063 absent (5 essais I2C sans reponse)");
-  if (rtcOk) {
-    int c1 = -1;
-    for (int i = 0; i < 5 && c1 < 0; ++i) { c1 = i2cRead8(WS_ADDR_PCF85063, 0x00); if (c1 < 0) delay(50); }
-    if (c1 < 0) {
-      Serial.println("[rtc] lecture Control_1 (0x00) impossible");
-    } else if (c1 & 0x20) {   // bit STOP : horloge arrêtée -> remise en marche
-      Serial.printf("[rtc] Control_1=0x%02X : bit STOP actif, remise en marche\n", c1);
-      if (!i2cWrite(WS_ADDR_PCF85063, 0x00, c1 & ~0x20))
-        Serial.println("[rtc] ERREUR ecriture Control_1 (effacement STOP)");
-    }
-  }
+  // RTC PCF85063 : détecté et initialisé par rtc::begin() (rtc_clock.cpp)
 
   // Audio
   pinMode(WS_PIN_PA_EN, OUTPUT);
@@ -409,6 +389,9 @@ bool vbusPresent() {
   return st < 0 || (st & 0x20);
 }
 
+int pmuStatus1() { return pmuOk ? i2cRead8(WS_ADDR_AXP2101, 0x00) : -1; }
+int pmuStatus2() { return pmuOk ? i2cRead8(WS_ADDR_AXP2101, 0x01) : -1; }
+
 // =================================================================== Vibreur
 bool setVibration(uint8_t) { return true; }   // pas de moteur sur cette carte
 
@@ -422,39 +405,6 @@ bool imuGetAccel(float* ax, float* ay, float* az) {
   *ay = (int16_t)(b[2] | (b[3] << 8)) / IMU_LSB_PER_G;
   *az = (int16_t)(b[4] | (b[5] << 8)) / IMU_LSB_PER_G;
   return true;
-}
-
-// =================================================================== RTC
-bool rtcEnabled() { return rtcOk; }
-bool rtcOscStopped() { return rtcOs; }
-bool rtcGet(DateTime& dt) {
-  rtcOs = false;
-  if (!rtcOk) return false;
-  uint8_t b[7];
-  if (!i2cRead(WS_ADDR_PCF85063, 0x04, b, 7)) return false;
-  rtcOs = (b[0] & 0x80) != 0;
-  if (rtcOs) return false;                 // OS : oscillateur arrêté, heure invalide
-  dt.seconds = bcd2bin(b[0] & 0x7F);
-  dt.minutes = bcd2bin(b[1] & 0x7F);
-  dt.hours   = bcd2bin(b[2] & 0x3F);
-  dt.day     = bcd2bin(b[3] & 0x3F);
-  dt.weekDay = b[4] & 0x07;
-  dt.month   = bcd2bin(b[5] & 0x1F);
-  dt.year    = 2000 + bcd2bin(b[6]);
-  return true;
-}
-bool rtcSet(const DateTime& dt) {
-  if (!rtcOk) return false;
-  Wire.beginTransmission(WS_ADDR_PCF85063);
-  Wire.write(0x04);
-  Wire.write(bin2bcd(dt.seconds) & 0x7F);           // efface aussi le drapeau OS
-  Wire.write(bin2bcd(dt.minutes));
-  Wire.write(bin2bcd(dt.hours));
-  Wire.write(bin2bcd(dt.day));
-  Wire.write(dt.weekDay & 0x07);
-  Wire.write(bin2bcd(dt.month));
-  Wire.write(bin2bcd(dt.year % 100));
-  return Wire.endTransmission() == 0;
 }
 
 // =================================================================== Son

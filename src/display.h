@@ -24,6 +24,10 @@ void setDarkTheme(bool dark);
 // Indicateurs latéraux (barre de menu et compteur de pas de l'original)
 void setMenu(int8_t sel, bool allOn = false);   // -1 = masqué, 0 horloge, 1 cadeau, 2 jeu, 3 réglages
 void setSteps(int32_t steps);                   // -1 = masqué
+// Icône Wi-Fi (3 barres croissantes) en bas à gauche : true = connecté en mode station.
+void setWifi(bool connected);
+// Icône point d'accès (« ((•)) ») au même endroit ; prioritaire sur l'icône station.
+void setWifiAp(bool active);
 // Date affichée au-dessus de l'heure (écran horloge) : texte centré dans les DATE_ROWS
 // premières lignes de la grille, aux couleurs du thème. nullptr ou "" = masquée (les
 // pixels de la grille sont alors redessinés normalement dans cette zone).

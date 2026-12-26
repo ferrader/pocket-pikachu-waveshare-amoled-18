@@ -44,7 +44,7 @@
 #define WS_ADDR_FT3168  0x38         // [H] tactile (registres compatibles FT6x36)
 #define WS_ADDR_AXP2101 0x34         // [H] gestion d'alimentation / batterie
 #define WS_ADDR_QMI8658 0x6B         // [H] IMU (0x6A essayé en secours)
-#define WS_ADDR_PCF85063 0x51        // [H] RTC
+#define WS_ADDR_PCF85063 0x51        // [H] RTC (utilisé par rtc_clock.cpp)
 #define WS_ADDR_ES8311  0x18         // [H] codec audio
 
 #define WS_PIN_TP_INT   21           // [V] INT du tactile (bas tant qu'un doigt est posé)
@@ -65,11 +65,7 @@
 
 namespace board {
 
-struct DateTime {
-  uint16_t year; uint8_t month, day, weekDay, hours, minutes, seconds;
-};
-
-void begin();                  // I2C, resets, écran, tactile, PMU, IMU, RTC, audio
+void begin();                  // I2C, resets, écran, tactile, PMU, IMU, audio (RTC : rtc::begin())
 
 // ---- Écran ----
 // Toute l'image est dessinée dans un tampon (PSRAM) ; flush() envoie à l'écran les
@@ -96,6 +92,13 @@ int batteryLevel();            // 0..100, -1 si inconnue / pas de batterie
 // V8 : alimentation USB présente (AXP2101, registre 0x00 bit 5 « VBUS good » [H]).
 // PMU absent ou illisible : renvoie true (prudence : pas de light sleep).
 bool vbusPresent();
+// État brut de l'AXP2101 pour power::isCharging() & co. -1 si PMU absent ou lecture I2C ratée.
+//  registre 0x00 « PMU status 1 » : bit 5 = VBUS good, bit 3 = batterie présente ;
+//  registre 0x01 « PMU status 2 » : bits 6:5 = sens du courant batterie (00 repos, 01 charge,
+//  10 décharge), bits 2:0 = état du chargeur (0..3 en charge : tickle / pré-charge / CC / CV,
+//  4 = charge terminée, 5 = pas de charge [H]). Source : pilote AXP2101 de M5Unified.
+int pmuStatus1();
+int pmuStatus2();
 
 // ---- Vibreur : absent sur cette carte (fonction sans effet, renvoie true) ----
 bool setVibration(uint8_t level);
@@ -104,11 +107,8 @@ bool setVibration(uint8_t level);
 bool imuEnabled();
 bool imuGetAccel(float* ax, float* ay, float* az);   // en g
 
-// ---- RTC (PCF85063) ----
-bool rtcEnabled();
-bool rtcGet(DateTime& dt);     // false si échec I2C OU drapeau OS levé
-bool rtcOscStopped();          // true si la dernière lecture I2C a trouvé le drapeau OS levé
-bool rtcSet(const DateTime& dt);
+// ---- RTC (PCF85063) : voir rtc_clock.cpp (bibliothèque RTC_NXP_Arduino, adresse
+// WS_ADDR_PCF85063, bus Wire démarré par board::begin()) ----
 
 // ---- Son (ES8311) ----
 bool audioEnabled();

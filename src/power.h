@@ -43,4 +43,15 @@ void tone(uint16_t freq, uint32_t ms);
 void playPcm(const uint8_t* data, uint32_t len, uint16_t rate, bool loop);
 void stopSound();   // coupe le son en cours (l'ampli sera coupé par loop() ensuite)
 void loop();        // coupe l'ampli après SPK_IDLE_OFF_MS de silence
+
+// ---- État de charge (AXP2101, voir board::pmuStatus1/2) ----
+// Chaque appel fait une lecture I2C (quelques dizaines de µs) : ne pas appeler à chaque tour.
+bool pmuAvailable();     // AXP2101 détecté et lisible
+bool isCharging();       // courant batterie entrant (registre 0x01 bits 6:5 = 01)
+bool isBatteryFull();    // chargeur dans l'état « charge terminée » (registre 0x01 bits 2:0 = 4)
+bool isUsbPresent();     // VBUS présent (registre 0x00 bit 5) ; false si PMU illisible
+bool isBatteryPresent(); // batterie détectée (registre 0x00 bit 3) ; false si PMU illisible
+// Niveau de la jauge (board::batteryLevel(), registre 0xA4) : 0..100, -1 si PMU illisible
+// ou pas de batterie.
+int batteryLevel();
 }

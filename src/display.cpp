@@ -27,6 +27,22 @@ uint32_t battReadAt = 0;
 bool battRead = false;
 static constexpr int STRIP_TEXT_INSET = 1;
 
+// Icône réseau « ((•)) » (station connectée ou point d'accès) : zone réservée en début de
+// bande basse (portrait). En point d'accès, texte « AP » à droite de l'icône (police 6 x 8 de
+// GFX Library en taille 2 : cellule de 24 x 16 px) : zone élargie à WIFI_ZONE_AP.
+static constexpr int WIFI_ZONE = 40;     // x 0..39 de la bande basse (station ou aucune icône)
+static constexpr int WIFI_ZONE_AP = 68;  // x 0..67 en point d'accès (texte « AP » à x 43..66)
+static constexpr int WIFI_ICON = 24;     // icône 24 x 24 (x 16..39, y 399..422 ; tracé visible y 403..418)
+static constexpr int WIFI_ICON_X = 16;   // à distance du coin arrondi de l'AMOLED
+static constexpr int WIFI_AP_TEXT_DX = 3; // écart entre l'icône et le texte « AP »
+static constexpr int WIFI_AP_TEXT_SIZE = 2; // police 6 x 8 agrandie x2 (glyphes visibles 10 x 14)
+bool wifi = false, wifiAp = false;
+// Icône affichée : 0 aucune, 1 station, 2 point d'accès (une seule à la fois).
+uint8_t wifiIcon() { return wifiAp ? 2 : (wifi ? 1 : 0); }
+uint8_t wifiShown = 0;
+// Largeur de la zone réservée pour une icône donnée.
+int wifiZoneW(uint8_t icon) { return icon == 2 ? WIFI_ZONE_AP : WIFI_ZONE; }
+
 bool wantSleep = false;
 bool asleep = false;
 uint8_t savedBright = BRIGHT_ON;
@@ -132,7 +148,10 @@ void drawMenu() {
 void drawSteps() {
   if (portrait) {
     int y0 = lcdOffY + ANIM_H * lcdScale;
-    fill(0, y0, scrW - BATT_ZONE, scrH - y0, colBg);
+    // Le début de la bande suit la zone réservée à l'icône réellement affichée (wifiShown) :
+    // le texte « AP » n'est jamais effacé ; drawWifi() redessine sa zone juste après si elle change.
+    const int zw = wifiZoneW(wifiShown);
+    fill(zw, y0, scrW - BATT_ZONE - zw, scrH - y0, colBg);
     if (steps < 0) return;
     drawCentered(String(steps), scrW / 2 - STRIP_TEXT_INSET, y0 + (scrH - y0) / 2, colOn);
     return;
@@ -141,6 +160,39 @@ void drawSteps() {
   fill(x0, 0, scrW - x0, scrH - BATT_ZONE, colBg);
   if (steps < 0) return;
   drawCentered(String(steps), x0 + (scrW - x0) / 2, scrH / 2, colOn);
+}
+
+// Bas à gauche (portrait), centrée verticalement dans la bande basse comme le compteur de pas.
+// Paysage : pas de place libre (marge gauche occupée par le menu), icône non dessinée.
+void drawWifi() {
+  if (!portrait) return;
+  const int y0 = lcdOffY + ANIM_H * lcdScale;
+  const uint8_t icon = wifiIcon();
+  // Efface la plus large des deux zones (ancienne / nouvelle) : pas de reste du texte « AP ».
+  fill(0, y0, max(wifiZoneW(icon), wifiZoneW(wifiShown)), scrH - y0, colBg);
+  if (icon == 0) return;
+  const int x = WIFI_ICON_X, yt = y0 + (scrH - y0) / 2 - WIFI_ICON / 2;   // coin haut gauche
+  // Station et point d'accès : « ((•)) », point central et deux arcs de chaque côté (±45°).
+  // Coordonnées doublées depuis le centre de l'icône (X, Y impairs, ±(WIFI_ICON-1)) ; rayons
+  // proportionnels à la demi-taille R = WIFI_ICON / 2, comparés en 16e de R (r2 x 256 vs (k x N)²).
+  for (int j = 0; j < WIFI_ICON; ++j)
+    for (int i = 0; i < WIFI_ICON; ++i) {
+      const int X = 2 * i + 1 - WIFI_ICON, Y = 2 * j + 1 - WIFI_ICON;
+      const int32_t r2 = 256 * (X * X + Y * Y), N = WIFI_ICON;
+      const bool side = abs(Y) <= abs(X);
+      const bool on = r2 <= (4 * N) * (4 * N) ||                                    // point : 0,25 R
+                      (side && r2 >= (8 * N) * (8 * N) && r2 <= (11 * N) * (11 * N)) ||   // 0,5..0,69 R
+                      (side && r2 >= (13 * N) * (13 * N) && r2 <= (16 * N) * (16 * N));   // 0,81..1 R
+      if (on) G()->drawPixel(x + i, yt + j, colOn);            // zone déjà marquée par fill()
+    }
+  if (icon != 2) return;
+  // « AP » : police 6 x 8 taille 2 ; les 7 lignes visibles du glyphe (14 px) centrées en hauteur
+  // sur l'icône (24 px) : lettres à y 404..417, cellule (fond) à y 404..419.
+  G()->setTextSize(WIFI_AP_TEXT_SIZE);
+  G()->setTextColor(colOn, colBg);
+  G()->setCursor(x + WIFI_ICON + WIFI_AP_TEXT_DX,
+                 yt + (WIFI_ICON - 7 * WIFI_AP_TEXT_SIZE) / 2);   // (43, 404)
+  G()->print("AP");
 }
 
 void drawBattery() {
@@ -277,6 +329,10 @@ void present() {
     drawSteps();
     stepsShown = steps;
   }
+  if (fullRedraw || wifiIcon() != wifiShown) {
+    drawWifi();
+    wifiShown = wifiIcon();
+  }
   pollBattery();
   if (fullRedraw || batt != battShown) {
     drawBattery();
@@ -309,6 +365,8 @@ void setBacklight(bool on) {
 bool isAsleep() { return asleep; }
 void setMenu(int8_t sel, bool allOn) { menuSel = sel; menuAll = allOn; }
 void setSteps(int32_t s) { steps = s; }
+void setWifi(bool connected) { wifi = connected; }
+void setWifiAp(bool active) { wifiAp = active; }
 void setDate(const char* text) {
   if (!text) text = "";
   strncpy(date, text, sizeof(date) - 1);
