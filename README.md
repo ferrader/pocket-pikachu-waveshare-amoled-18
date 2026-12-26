@@ -1,391 +1,392 @@
 # Pocket Pikachu V6 – Waveshare ESP32-S3-Touch-AMOLED-1.8
 
-> **Version 6 (V6)**, créée à partir de la V5. Le détail des changements est dans
-> [CHANGELOG.md](CHANGELOG.md). Les étiquettes `V7` / `V8` / `V9` des commentaires du code sont
-> des étapes de l'ancien portage M5Stack Core2, pas des versions de ce projet.
+> **Version 6 (V6)**, derived from V5. Changes are listed in [CHANGELOG.md](CHANGELOG.md)
+> (in French). The `V7` / `V8` / `V9` labels found in code comments are steps of the earlier
+> M5Stack Core2 port, not versions of this project.
 
-Portage personnel de l'émulateur web
-[Pocket-pikachu-emulator](https://github.com/Alberto-rp/Pocket-pikachu-emulator) (podomètre /
-animal virtuel Pikachu) sur la carte **Waveshare ESP32-S3-Touch-AMOLED-1.8**, en C++ avec le
-framework Arduino et PlatformIO. Tout ce qui dépend de la carte est isolé dans
+A personal port of the web emulator
+[Pocket-pikachu-emulator](https://github.com/Alberto-rp/Pocket-pikachu-emulator) (Pikachu
+pedometer / virtual pet) to the **Waveshare ESP32-S3-Touch-AMOLED-1.8** board, written in C++
+with the Arduino framework and PlatformIO. Everything board-specific is isolated in
 `src/board_waveshare.*`.
 
-## État des tests
+## Test status
 
-La plupart des fonctions ajoutées depuis la V3 sont notées dans le CHANGELOG comme
-**« compilé, non testé sur la carte »** :
+Most features added since V3 are marked in the CHANGELOG as **"compiled, not tested on the
+board"**:
 
-- V2 : RTC via la bibliothèque RTC_NXP_Arduino (compilé, non téléversé, non testé sur la carte) ;
-- V3 : synchronisation NTP de la RTC, Wi-Fi multi-réseaux, bouton « Scanner les réseaux » de la
-  page web ;
-- V4 : icône Wi-Fi / point d'accès en bas à gauche, page WIFI des réglages, déplacement des pages ;
-- V5 : retrait de la flèche des pages de réglages, page RESET avec STEP / ALL, en-têtes redessinés ;
-- V6 : page WIFI MODE (AUTO / FORCE OFF / FORCE ON), SSID et IP avec défilement sur la page WIFI,
-  ordre des pages (WIFI MODE avant WIFI), en-tête « OPTIONS ».
+- V2: RTC through the RTC_NXP_Arduino library (compiled, not uploaded, not tested on the board);
+- V3: NTP synchronisation of the RTC, multi-network Wi-Fi, "Scan networks" button of the web
+  page;
+- V4: Wi-Fi / access point icon at the bottom left, WIFI settings page, page reordering;
+- V5: removal of the arrow on the settings pages, RESET page with STEP / ALL, redrawn headers;
+- V6: WIFI MODE page (AUTO / FORCE OFF / FORCE ON), scrolling SSID and IP on the WIFI page,
+  page order (WIFI MODE before WIFI), "OPTIONS" header.
 
-La page TIMEZONE (fuseau horaire) n'a pas d'entrée dédiée dans le CHANGELOG ; elle est décrite
-ici d'après le code (`src/pet.cpp`, `src/wifi_config.cpp`, `src/config.h`).
+The TIMEZONE page has no dedicated CHANGELOG entry; it is described here from the code
+(`src/pet.cpp`, `src/wifi_config.cpp`, `src/config.h`). Note that the V3 CHANGELOG entry
+mentions Paris time with automatic daylight saving; the current code uses a fixed offset set on
+the TIMEZONE page instead (see below).
 
-## Impression 3D
+## 3D printing
 
-Le boîtier pour transformer la carte en montre peut être imprimé en 3D ; les fichiers sont sur
+A case that turns the board into a watch can be 3D printed; the files are on
 [Thingiverse](https://www.thingiverse.com/thing:7456838).
 
-## Affichage et écran tactile (`src/display.cpp`, `src/input.cpp`)
+## Display and touch screen (`src/display.cpp`, `src/input.cpp`)
 
-- L'écran LCD d'origine (grille de 36 × 30 pixels) est reproduit sur l'AMOLED 368 × 448 en
-  portrait (`LCD_ROTATION = 0`) : chaque pixel de la grille fait 10 × 10 px. Une bande en haut
-  affiche les icônes du menu, une bande en bas le compteur de pas, la batterie et l'icône
-  Wi-Fi.
-- Dessin dans un tampon en PSRAM ; seules les lignes modifiées sont envoyées à l'écran.
-- **Thèmes** (page THEME des réglages) : **Color** (fond vert LCD d'origine) ou **Dark** (fond
-  noir, pixels allumés en vert ; thème par défaut, moins gourmand sur un AMOLED). Le changement
-  est immédiat.
-- **Luminosité** (page BRIGHT) : 25 / 50 / 75 / 100 %. Luminosité au démarrage : `BRIGHT_ON`
+- The original LCD (a 36 × 30 pixel grid) is reproduced on the 368 × 448 AMOLED in portrait
+  (`LCD_ROTATION = 0`): each grid pixel is 10 × 10 px. A strip at the top shows the menu icons,
+  a strip at the bottom shows the step counter, the battery and the Wi-Fi icon.
+- Drawing is done in a PSRAM buffer; only modified lines are sent to the screen.
+- **Themes** (THEME settings page): **Color** (original green LCD background) or **Dark**
+  (black background, lit pixels in green; default theme, cheaper on an AMOLED). The change is
+  immediate.
+- **Brightness** (BRIGHT page): 25 / 50 / 75 / 100 %. Brightness at boot: `BRIGHT_ON`
   (110/255).
-- Extinction de l'écran après 30 s sans activité (`SCREEN_OFF_MS`, `ECO_SCREEN_OFF_MS`).
-- Pourcentage de batterie lu sur l'AXP2101.
+- The screen turns off after 30 s of inactivity (`SCREEN_OFF_MS`, `ECO_SCREEN_OFF_MS`).
+- Battery percentage is read from the AXP2101.
 
-### Zones tactiles
+### Touch zones
 
-La carte n'a pas de boutons A / B / C physiques. L'écran est partagé en trois zones verticales :
+The board has no physical A / B / C buttons. The screen is split into three vertical zones:
 
-| Zone | Rôle général |
+| Zone | General role |
 |---|---|
-| Tiers gauche = **A** | précédent / retour / diminuer |
-| Centre = **B** | valider / action |
-| Tiers droit = **C** | suivant / augmenter |
+| Left third = **A** | previous / back / decrease |
+| Centre = **B** | confirm / action |
+| Right third = **C** | next / increase |
 
-- **Appui court** : A, B ou C selon la zone.
-- **Appui long** (800 ms ou plus sans bouger, `HOLD_MS`) : A long, B long ou C long.
-- **Glissé** (40 px ou plus, `FLICK_PX`) : simule un pas.
-- **Bouton BOOT** : clic = B, appui long = B long.
-- **BOOT + doigt sur l'écran maintenus 3 s** (`RESET_COMBO_MS`) : remise à zéro de la partie.
-- Écran éteint : A, B ou C le rallume.
-- Le bouton PWR (géré par l'AXP2101) n'est pas utilisé.
+- **Short press**: A, B or C depending on the zone.
+- **Long press** (800 ms or more without moving, `HOLD_MS`): long A, long B or long C.
+- **Swipe** (40 px or more, `FLICK_PX`): simulates a step.
+- **BOOT button**: click = B, long press = long B.
+- **BOOT + finger on the screen held for 3 s** (`RESET_COMBO_MS`): game reset.
+- Screen off: A, B or C turns it back on.
+- The PWR button (handled by the AXP2101) is not used.
 
-## Le Pikachu, les animations et les états (`src/pet.cpp`)
+## Pikachu, animations and states (`src/pet.cpp`)
 
-- Machine à états non bloquante (cadencée par `millis()`, sans `delay()`), portage de la
-  logique du `script.js` d'origine.
-- Animations en flash (`src/anims.h`, généré par `tools/gen_anims.py`).
-- Comportements selon l'heure : dormir, manger, se brosser les dents, bain, sucette / glace,
-  château de sable, lecture, télévision, ordinateur, cubes, étude, cerf-volant, voiture
-  télécommandée, yoyo, piano, salto, vol, plongée, ballon, trompette, salutations…
-- **Amitié** à 5 états : parti, fâché, normal, aime, adore. Baisse quotidienne désactivable
-  (page REL DROP).
-- **Paliers de pas** qui débloquent des animations, selon la difficulté :
-  - facile : 1 500 / 3 000 / 4 500 / 10 000 pas ;
-  - moyen : 15 000 / 30 000 / 45 000 / 100 000 ;
-  - difficile : 150 000 / 300 000 / 450 000 / 1 000 000.
-- Écran de fin de partie au dernier palier, sauf en mode LIMITLESS.
-- Séquence de démarrage / éclosion (Poké Ball).
-- **B long** depuis le Pikachu : écran **STATE** (amitié et total des pas).
+- Non-blocking state machine (driven by `millis()`, no `delay()`), ported from the logic of
+  the original `script.js`.
+- Animations stored in flash (`src/anims.h`, generated by `tools/gen_anims.py`).
+- Time-of-day behaviours: sleeping, eating, brushing teeth, bath, lollipop / ice cream, sand
+  castle, reading, TV, computer, building blocks, studying, kite, RC car, yoyo, piano,
+  somersault, flying, diving, ball, trumpet, greetings…
+- **Friendship** with 5 states: gone, angry, normal, likes, loves. The daily drop can be
+  disabled (REL DROP page).
+- **Step milestones** unlock animations, depending on difficulty:
+  - easy: 1,500 / 3,000 / 4,500 / 10,000 steps;
+  - medium: 15,000 / 30,000 / 45,000 / 100,000;
+  - hard: 150,000 / 300,000 / 450,000 / 1,000,000.
+- End-of-game screen at the last milestone, except in LIMITLESS mode.
+- Start-up / hatching sequence (Poké Ball).
+- **Long B** from the Pikachu screen: **STATE** screen (friendship and total steps).
 
-### Podomètre (`src/pedometer.cpp`)
+### Pedometer (`src/pedometer.cpp`)
 
-- Accéléromètre QMI8658 lu à 100 Hz (50 Hz écran éteint en mode ÉCO).
-- Un pas est compté quand |‖a‖ − 1 g| dépasse 3,0 m/s² (environ 0,306 g), avec au moins
-  250 ms entre deux pas.
-- 20 pas = 1 watt (monnaie du jeu). 20 pas de suite déclenchent l'animation de marche.
+- QMI8658 accelerometer read at 100 Hz (50 Hz with the screen off in ECO mode).
+- A step is counted when the deviation of the acceleration magnitude from 1 g exceeds
+  3.0 m/s² (about 0.306 g), with at least 250 ms between two steps.
+- 20 steps = 1 watt (the in-game currency). 20 consecutive steps trigger the walking
+  animation.
 
-### Menu principal (icônes en haut de l'écran)
+### Main menu (icons at the top of the screen)
 
-Depuis le Pikachu, A / C déplacent la sélection, B ouvre l'élément, C long ouvre les réglages.
+From the Pikachu screen, A / C move the selection, B opens the item, long C opens the settings.
 
-1. **Horloge** (voir ci-dessous).
-2. **Cadeau** : choisir un nombre de watts (3 chiffres) à donner au Pikachu ; C augmente le
-   chiffre (C long le diminue), B passe au chiffre suivant puis donne.
-3. **Jeu** : machine à sous à 3 rouleaux (5 W la partie, bonus « 777 ») ; B mise puis arrête
-   les rouleaux un par un, A sort (sauf pendant une partie), A long force la sortie.
-4. **Réglages** (voir plus bas).
+1. **Clock** (see below).
+2. **Gift**: choose a number of watts (3 digits) to give to Pikachu; C increases the digit
+   (long C decreases it), B moves to the next digit, then gives.
+3. **Game**: 3-reel slot machine (5 W per game, "777" bonus); B bets then stops the reels one
+   by one, A exits (except during a game), long A forces the exit.
+4. **Settings** (see further down).
 
-A long : retour au Pikachu depuis la plupart des sous-menus.
+Long A: back to the Pikachu screen from most submenus.
 
-## Menu Horloge
+## Clock menu
 
-Le menu Horloge a quatre pages, parcourues avec C (suivante) et A (précédente) :
-heure → ALARM → TIMER → TIMEZONE.
+The Clock menu has four pages, browsed with C (next) and A (previous):
+time → ALARM → TIMER → TIMEZONE.
 
-### Heure et date
+### Time and date
 
-- Heure au format 12 h avec indicateur AM/PM, deux-points clignotants, date `jj/mm/aa`
-  au-dessus, cloche de l'alarme en dessous (OFF / ON).
-- **B long** : réglage de l'heure et de la date (heures → minutes → jour → mois → année, de
-  2024 à 2099, années bissextiles gérées). A / C changent le champ, B passe au champ suivant ;
-  le dernier valide et écrit la RTC.
-- RTC jamais réglée ou invalide au démarrage : valeur par défaut 01/01/2026 12:00 et ouverture
-  de l'écran de réglage.
+- 12-hour time with an AM/PM indicator, blinking colon, `dd/mm/yy` date above, alarm bell below
+  (OFF / ON).
+- **Long B**: set the time and date (hours → minutes → day → month → year, from 2024 to 2099,
+  leap years handled). A / C change the field, B moves to the next field; the last one confirms
+  and writes the RTC.
+- RTC never set or invalid at boot: default value 01/01/2026 12:00 and the setting screen
+  opens.
 
-### Alarme (page ALARM)
+### Alarm (ALARM page)
 
-- B active / désactive l'alarme. B long lance le réglage (A / C changent, B valide les heures
-  puis les minutes ; la validation active l'alarme). A long annule le réglage.
-- Se déclenche au plus une fois par minute et rallume l'écran s'il est éteint.
-- Sonnerie : extrait PCM « pika-pikachu » (`src/alarm_sound.h`, généré par
-  `tools/gen_alarm_sound.py`), joué en boucle sans bloquer, 30 s au plus (`ALARM_RING_MS`).
-  N'importe quel appui (tactile ou BOOT) l'arrête.
-- Volume propre à l'alarme : page **ALARM VOL** des réglages. Aucun son à 0 %. La vibration est
-  appelée mais sans effet : la carte n'a pas de moteur.
+- B toggles the alarm on / off. Long B starts the setting (A / C change the value, B confirms
+  hours then minutes; confirming turns the alarm on). Long A cancels the setting.
+- Rings at most once per minute and turns the screen back on if it is off.
+- Ringtone: a "pika-pikachu" PCM clip (`src/alarm_sound.h`, generated by
+  `tools/gen_alarm_sound.py`), looped without blocking, for at most 30 s (`ALARM_RING_MS`).
+  Any press (touch or BOOT) stops it.
+- The alarm has its own volume: **ALARM VOL** settings page. No sound at 0 %. Vibration is
+  called but has no effect: the board has no motor.
 
-### Minuteur (page TIMER)
+### Timer (TIMER page)
 
-- Compte à rebours affiché `H:MM:SS`, durée réglable de 1 min à 99 h 59 min. Tant qu'aucune
-  durée n'a été réglée, la page affiche `-:--:--` et le minuteur ne peut pas démarrer.
-- B : démarrer (sans durée réglée : ouvre le réglage), pause en cours (« PAUSE » clignote),
-  reprise en pause. B long : réglage de la durée à l'arrêt, annulation du compte à rebours en
-  cours ou en pause.
-- Réglage : A / C changent le champ qui clignote, B valide les heures puis les minutes (0:00
-  refusé), A long annule.
-- Dernière durée mémorisée (clé NVS `timerMin`), conservée par RESET ALL.
-- Basé sur `millis()` : le compte à rebours continue écran éteint et dans les autres menus.
-- À zéro : même sonnerie et même volume (ALARM VOL) que l'alarme, 30 s au plus, rallume l'écran.
+- Countdown shown as `H:MM:SS`, duration adjustable from 1 min to 99 h 59 min. As long as no
+  duration has been set, the page shows `-:--:--` and the timer cannot start.
+- B: start (with no duration set: opens the setting), pause while running ("PAUSE" blinks),
+  resume while paused. Long B: set the duration when stopped, cancel the countdown when running
+  or paused.
+- Setting: A / C change the blinking field, B confirms hours then minutes (0:00 is refused),
+  long A cancels.
+- The last duration is stored (NVS key `timerMin`) and kept by RESET ALL.
+- Based on `millis()`: the countdown keeps running with the screen off and in other menus.
+- At zero: same ringtone and same volume (ALARM VOL) as the alarm, at most 30 s, turns the
+  screen back on.
 
-### Fuseau horaire (page TIMEZONE)
+### Time zone (TIMEZONE page)
 
-- La page affiche « TIMEZONE » et le décalage courant, par exemple `UTC+1`.
-- B ouvre le sous-menu `-1H` / `+1H` / `RETOUR` : A / C déplacent le curseur « > », B exécute le
-  choix. Le décalage est enregistré aussitôt (clé NVS `tz`).
-- Plage : de **UTC−12 à UTC+12** (`TZ_OFFSET_MIN_H`, `TZ_OFFSET_MAX_H`), heures entières,
-  **défaut UTC+1** (`TZ_OFFSET_DEFAULT_H`). Le réglage est conservé par RESET ALL.
-- **Pas de changement d'heure automatique** : pour l'heure d'été de Paris, régler UTC+2 à la
-  main (+1H au printemps, −1H à l'automne).
-- RETOUR ou A long : retour à la page TIMEZONE ; sur la page TIMEZONE, A revient à TIMER et
-  A long au Pikachu.
+- The page shows "TIMEZONE" and the current offset, for example `UTC+1`.
+- B opens the `-1H` / `+1H` / `RETOUR` submenu: A / C move the ">" cursor, B runs the choice.
+  The offset is saved immediately (NVS key `tz`).
+- Range: **UTC−12 to UTC+12** (`TZ_OFFSET_MIN_H`, `TZ_OFFSET_MAX_H`), whole hours,
+  **default UTC+1** (`TZ_OFFSET_DEFAULT_H`). The setting is kept by RESET ALL.
+- **No automatic daylight saving time**: for Paris summer time, set UTC+2 by hand (+1H in
+  spring, −1H in autumn).
+- RETOUR or long A: back to the TIMEZONE page; on the TIMEZONE page, A goes back to TIMER and
+  long A to the Pikachu screen.
 
-## RTC, NTP et sauvegarde de l'heure (`src/rtc_clock.cpp`, `src/wifi_config.cpp`)
+## RTC, NTP and timekeeping (`src/rtc_clock.cpp`, `src/wifi_config.cpp`)
 
-- L'heure est gardée par la **RTC PCF85063** de la carte, lue une fois par seconde avec la
-  bibliothèque [RTC_NXP_Arduino](https://registry.platformio.org/libraries/teddokano/RTC_NXP_Arduino)
-  (classe `PCF85063A`, adresse 0x51). Elle conserve l'heure entre deux redémarrages tant que
-  son alimentation de secours tient. Si la RTC est absente ou illisible, l'heure continue avec
-  `millis()`.
-- Chaque lecture est contrôlée (erreur I2C, drapeau d'arrêt de l'oscillateur, année 2024–2099),
-  chaque écriture est relue. Au démarrage, plusieurs lectures sont faites et la valeur par
-  défaut n'est écrite que si la RTC est vraiment invalide ; jamais d'écriture en cours de
-  fonctionnement en dehors d'un réglage ou d'une synchronisation.
-- La RTC contient directement l'heure locale (pas de fuseau dans la RTC).
-- **Synchronisation NTP** (`NTP_*` dans `src/config.h`) : uniquement en mode station (réseau
-  enregistré, adresse IP obtenue), jamais en point d'accès. Requête à `pool.ntp.org` à chaque
-  connexion, puis une fois par jour (nouvel essai 10 min après un échec), non bloquante,
-  abandon après 10 s. L'heure UTC reçue + le décalage de la page TIMEZONE est écrite dans la
-  RTC au début de la minute suivante. Heure refusée si l'année est avant 2025 ou après 2099.
-- Décalage changé après une synchronisation réussie depuis le démarrage : la RTC est réécrite
-  à la minute suivante avec le nouveau décalage, sans attendre le réseau ; sinon il est
-  appliqué à la prochaine synchronisation.
-- **Non testé sur la carte** (CHANGELOG V2 et V3).
+- Time is kept by the board's **PCF85063 RTC**, read once per second with the
+  [RTC_NXP_Arduino](https://registry.platformio.org/libraries/teddokano/RTC_NXP_Arduino)
+  library (`PCF85063A` class, address 0x51). It keeps the time across reboots as long as its
+  backup supply holds. If the RTC is missing or unreadable, time keeps running from `millis()`.
+- Every read is checked (I2C error, oscillator-stop flag, year 2024–2099), every write is read
+  back. At boot, several reads are made and the default value is written only if the RTC is
+  really invalid; the RTC is never written while running except for a manual setting or a
+  synchronisation.
+- The RTC holds local time directly (no time zone stored in the RTC).
+- **NTP synchronisation** (`NTP_*` in `src/config.h`): station mode only (saved network, IP
+  address obtained), never in access point mode. A request to `pool.ntp.org` is made on every
+  connection, then once a day (new attempt 10 min after a failure), non-blocking, given up
+  after 10 s. The UTC time received plus the TIMEZONE offset is written to the RTC at the start
+  of the next minute. The time is rejected if the year is before 2025 or after 2099.
+- If the offset is changed after a successful synchronisation since boot, the RTC is rewritten
+  at the next minute with the new offset, without waiting for the network; otherwise the new
+  offset is applied at the next synchronisation.
+- **Not tested on the board** (CHANGELOG V2 and V3).
 
-## Menu Réglages
+## Settings menu
 
-En-tête « OPTIONS ». A / C changent de page, B change la valeur. Ouverture sur DIFF LEVEL.
-Ordre réel des pages (`SET_*` dans `src/pet.cpp`) :
+Header "OPTIONS". A / C change page, B changes the value. The menu opens on DIFF LEVEL.
+Actual page order (`SET_*` in `src/pet.cpp`):
 
-| # | Page | Effet de B |
+| # | Page | Effect of B |
 |---|---|---|
-| 1 | **DIFF LEVEL** | ouvre le choix de la difficulté (facile / moyen / difficile) |
-| 2 | **REL DROP** | ouvre l'interrupteur ON / OFF de la baisse quotidienne d'amitié |
-| 3 | **SOUND** | volume général : 0 → 25 → 50 → 75 → 100 % |
-| 4 | **ALARM VOL** | volume de l'alarme et du minuteur : 0 → 25 → 50 → 75 → 100 % |
-| 5 | **BRIGHT** | luminosité : 25 → 50 → 75 → 100 % |
-| 6 | **LIMITLESS** | ON / OFF : pas de fin de partie au dernier palier |
-| 7 | **ECO** | ON / OFF : mode économie d'énergie (activé par défaut) |
+| 1 | **DIFF LEVEL** | opens the difficulty choice (easy / medium / hard) |
+| 2 | **REL DROP** | opens the ON / OFF switch for the daily friendship drop |
+| 3 | **SOUND** | general volume: 0 → 25 → 50 → 75 → 100 % |
+| 4 | **ALARM VOL** | alarm and timer volume: 0 → 25 → 50 → 75 → 100 % |
+| 5 | **BRIGHT** | brightness: 25 → 50 → 75 → 100 % |
+| 6 | **LIMITLESS** | ON / OFF: no end of game at the last milestone |
+| 7 | **ECO** | ON / OFF: power-saving mode (on by default) |
 | 8 | **THEME** | Color / Dark |
 | 9 | **WIFI MODE** | AUTO → FORCE OFF → FORCE ON → AUTO |
-| 10 | **WIFI** | lecture seule (B sans effet) : SSID et IP, ou identifiants du point d'accès |
-| 11 | **RESET** | choix **STEP** ou **ALL** |
+| 10 | **WIFI** | read-only (B does nothing): SSID and IP, or access point credentials |
+| 11 | **RESET** | choice of **STEP** or **ALL** |
 
-Page **RESET** (dernière) : C déplace le curseur de STEP à ALL, A de ALL à STEP.
-- **STEP** : B remet le compteur de pas à zéro (sans confirmation).
-- **ALL** : B affiche « SURE? », un 2e B remet toute la partie à zéro (A / C annule). Les
-  réglages de l'appareil (volume d'alarme, durée du minuteur, fuseau, mode Wi-Fi…) sont
-  conservés.
+**RESET** page (the last one): C moves the cursor from STEP to ALL, A from ALL to STEP.
+- **STEP**: B resets the step counter to zero (no confirmation).
+- **ALL**: B shows "SURE?", a second B resets the whole game (A / C cancels). Device settings
+  are kept: sound volume, brightness, alarm (on/off and time), alarm volume, timer duration,
+  time zone, LIMITLESS, ECO, theme and Wi-Fi mode. Saved Wi-Fi networks live in a separate
+  NVS namespace (`wifi`) that RESET ALL does not clear.
 
-Les réglages sont enregistrés en NVS (`Preferences`, espace `pokpik`), immédiatement pour la
-plupart ; les autres données (pas, watts, amitié, paliers, alarme…) au plus toutes les 30 s.
+Settings are saved to NVS (`Preferences`, namespace `pokpik`), immediately for most of them;
+other data (steps, watts, friendship, milestones, alarm…) at most every 30 s.
 
 ## Wi-Fi (`src/wifi_config.*`)
 
-### Réseaux enregistrés et point d'accès
+### Saved networks and access point
 
-- Jusqu'à **5 réseaux** enregistrés (`WIFI_MAX_NETWORKS`), en NVS (espace `wifi`).
-- Au démarrage du Wi-Fi : scan asynchrone (10 s au plus), puis connexion au réseau enregistré
-  visible qui a **le meilleur signal** (RSSI). En cas d'échec après 15 s
-  (`WIFI_CONNECT_TIMEOUT_MS`), réseau enregistré suivant par signal décroissant.
-- Aucun réseau enregistré visible, ou toutes les connexions en échec : **repli sur le point
-  d'accès** `Pikachu`, mot de passe `pikapika` (WPA2, `WIFI_AP_SSID` / `WIFI_AP_PASS`),
-  adresse `192.168.4.1`. Nom d'hôte DHCP en station : `pikachu`.
+- Up to **5 saved networks** (`WIFI_MAX_NETWORKS`), stored in NVS (namespace `wifi`).
+- When Wi-Fi starts: asynchronous scan (10 s at most), then connection to the visible saved
+  network with **the best signal** (RSSI). If it fails after 15 s
+  (`WIFI_CONNECT_TIMEOUT_MS`), the next saved network by decreasing signal is tried.
+- No visible saved network, or every connection failed: **fallback access point** `Pikachu`,
+  password `pikapika` (WPA2, `WIFI_AP_SSID` / `WIFI_AP_PASS`), address `192.168.4.1`. DHCP
+  host name in station mode: `pikachu`.
 
-### Page web de configuration
+### Configuration web page
 
-Accessible sur `http://<adresse IP>/` (station) ou `http://192.168.4.1/` (point d'accès) :
-- liste des réseaux enregistrés, ajout (SSID déjà connu : mot de passe remplacé), suppression ;
-- après un ajout : nouveau scan et nouvelle tentative de connexion, sans redémarrer la carte ;
-- bouton **« Scanner les réseaux »** : réseaux visibles triés par signal (nom, dBm, ouvert ou
-  protégé, 30 au plus) ; un clic remplit le champ SSID sans enregistrer.
+Available at `http://<IP address>/` (station) or `http://192.168.4.1/` (access point):
+- list of saved networks, add (an already known SSID gets its password replaced), delete;
+- after adding a network: new scan and new connection attempt, without rebooting the board;
+- **"Scanner les réseaux"** (scan networks) button: visible networks sorted by signal (name,
+  dBm, open or protected, 30 at most); clicking one fills the SSID field without saving.
 
-**Non testé sur la carte** (CHANGELOG V3).
+**Not tested on the board** (CHANGELOG V3).
 
-### Mode Wi-Fi (page WIFI MODE)
+### Wi-Fi mode (WIFI MODE page)
 
-Clé NVS `wfMode`, défaut AUTO, conservé par RESET ALL.
+NVS key `wfMode`, default AUTO, kept by RESET ALL.
 
-- **AUTO** : Wi-Fi seulement quand l'USB est branché (présence lue sur l'AXP2101, changement
-  retenu après 3 lectures identiques espacées de 500 ms). USB débranché : serveur arrêté, radio
-  coupée.
-- **FORCE OFF** : Wi-Fi toujours coupé, même sur USB (ni scan, ni connexion, ni NTP, ni point
-  d'accès).
-- **FORCE ON** : Wi-Fi aussi sur batterie, selon le niveau (`WIFI_FORCE_BATT_*` dans
-  `src/config.h`) :
-  - allumé tant que la batterie est **au-dessus de 20 %** ;
-  - coupé à **20 % ou moins** (ou niveau illisible) ;
-  - après une coupure, rallumé seulement à **25 % ou plus** ;
-  - anti-oscillation : niveau lu toutes les 2 s, coupure après 5 lectures basses de suite
-    (environ 8 s), redémarrage après 30 lectures hautes de suite (environ 1 min) ;
-  - **USB branché : Wi-Fi toujours allumé**, quel que soit le niveau.
+- **AUTO**: Wi-Fi only when USB is plugged in (presence read from the AXP2101, a change is
+  accepted after 3 identical reads 500 ms apart). USB unplugged: web server stopped, radio off.
+- **FORCE OFF**: Wi-Fi always off, even on USB (no scan, no connection, no NTP, no access
+  point).
+- **FORCE ON**: Wi-Fi also on battery, depending on the level (`WIFI_FORCE_BATT_*` in
+  `src/config.h`):
+  - on as long as the battery is **above 20 %**;
+  - turned off at **20 % or less** (or if the level cannot be read);
+  - after a cut, turned back on only at **25 % or more**;
+  - hysteresis: the level is read every 2 s, cut after 5 low reads in a row (about 8 s),
+    restart after 30 high reads in a row (about 1 min);
+  - **USB plugged in: Wi-Fi always on**, whatever the level.
 
-Tant que la radio est active, le light sleep du mode ÉCO est refusé.
+While the radio is active, the ECO mode light sleep is refused.
 
-**Non testé sur la carte** (CHANGELOG V6).
+**Not tested on the board** (CHANGELOG V6).
 
-### Icônes d'état en bas à gauche
+### Status icons at the bottom left
 
-- Station connectée : icône réseau « ((•)) » seule.
-- Point d'accès actif : même icône suivie du texte **« AP »**.
-- Wi-Fi coupé ou non connecté : pas d'icône.
+- Station connected: network icon "((•))" alone.
+- Access point active: the same icon followed by the text **"AP"**.
+- Wi-Fi off or not connected: no icon.
 
-**Non testé sur la carte** (CHANGELOG V4).
+**Not tested on the board** (CHANGELOG V4).
 
-### Page WIFI des réglages
+### WIFI settings page
 
-- Station connectée : **SSID** sur la première ligne et **adresse IP** complète sur la
-  deuxième. Un texte trop large pour la zone **défile** vers la gauche (1 px toutes les 200 ms,
-  pause au début et à la fin, puis retour au début) ; chaque ligne défile indépendamment, un
-  texte qui tient reste fixe. Caractère sans glyphe affiché « ? ».
-- Point d'accès : « AP ID/PASS », puis `Pikachu` et `pikapika`.
-- Sinon : « WIFI » et « OFFLINE ».
+- Station connected: **SSID** on the first line and the full **IP address** on the second.
+  Text too wide for the area **scrolls** to the left (1 px every 200 ms, pause at the start and
+  at the end, then back to the start); each line scrolls independently, text that fits stays
+  still. A character with no glyph is shown as "?".
+- Access point: "AP ID/PASS", then `Pikachu` and `pikapika`.
+- Otherwise: "WIFI" and "OFFLINE".
 
-**Non testé sur la carte** (CHANGELOG V4 et V6).
+**Not tested on the board** (CHANGELOG V4 and V6).
 
-## Batterie et économie d'énergie (`src/power.cpp`)
+## Battery and power saving (`src/power.cpp`)
 
-- CPU à 160 MHz écran allumé, 80 MHz écran en veille (et pendant l'assombrissement en ÉCO).
-- Ampli et codec ES8311 mis en veille après 2 s de silence.
-- Tactile en mode « monitor » (balayage lent) sans doigt posé.
-- **Mode ÉCO** (activé par défaut) : après 20 s sans contact, luminosité réduite à 20/255
-  jusqu'au contact suivant ; sur batterie (sans USB) et Wi-Fi coupé, light sleep (50 ms au plus)
-  entre deux échantillons du podomètre, écran éteint et allumé ; réveil par minuterie, doigt ou
-  BOOT. Pas de deep sleep (podomètre et alarme en continu).
-- Les gains indiqués dans `src/config.h` sont des estimations, non mesurées.
+- CPU at 160 MHz with the screen on, 80 MHz with the screen in standby (and while dimmed in
+  ECO mode).
+- Amplifier and ES8311 codec put to sleep after 2 s of silence.
+- Touch controller in "monitor" mode (slow scanning) when no finger is down.
+- **ECO mode** (on by default): after 20 s without contact, brightness is reduced to 20/255
+  until the next contact; on battery (no USB) with Wi-Fi off, light sleep (50 ms at most)
+  between two pedometer samples, screen off or on; wake-up by timer, finger or BOOT. No deep
+  sleep (pedometer and alarm run continuously).
+- The savings quoted in `src/config.h` are estimates, not measurements.
 
-## Son
+## Sound
 
-- Codec ES8311 en I2S, bips générés par une tâche dédiée, non bloquants ; bip à chaque appui.
-- La même tâche joue la sonnerie PCM de l'alarme et du minuteur.
+- ES8311 codec over I2S, beeps generated by a dedicated non-blocking task; a beep on every
+  press.
+- The same task plays the PCM ringtone of the alarm and the timer.
 
-## Matériel
+## Hardware
 
-- **Carte** : Waveshare ESP32-S3-Touch-AMOLED-1.8.
-- **Microcontrôleur** : ESP32-S3R8 (16 Mo de flash QIO, 8 Mo de PSRAM octale).
-- **Écran** : AMOLED 1,8″ 368 × 448, QSPI. Contrôleur **CO5300** par défaut
-  (`WS_USE_CO5300 1` dans `src/board_waveshare.h`), mettre `0` pour un SH8601.
-- **Bus I2C partagé** : extenseur TCA9554, tactile FT3168, PMU AXP2101, IMU QMI8658, RTC
-  PCF85063, codec ES8311. Un périphérique absent est simplement désactivé.
+- **Board**: Waveshare ESP32-S3-Touch-AMOLED-1.8.
+- **Microcontroller**: ESP32-S3R8 (16 MB QIO flash, 8 MB octal PSRAM).
+- **Display**: 1.8″ AMOLED 368 × 448, QSPI. **CO5300** controller by default
+  (`WS_USE_CO5300 1` in `src/board_waveshare.h`), set it to `0` for an SH8601.
+- **Shared I2C bus**: TCA9554 expander, FT3168 touch, AXP2101 PMU, QMI8658 IMU, PCF85063 RTC,
+  ES8311 codec. A missing device is simply disabled.
 
-| Fonction | GPIO | État dans le code |
+| Function | GPIO | Status in the code |
 |---|---|---|
-| Écran QSPI CS / SCK | 12 / 11 | vérifié |
-| Écran QSPI D0–D3 | 4, 5, 6, 7 | vérifié |
-| I2C SDA / SCL | 14 / 15 | vérifié (le code essaie aussi l'ordre inverse) |
-| INT tactile | 21 | vérifié |
-| Bouton BOOT | 0 | vérifié |
-| I2S MCLK / BCLK / WS / DOUT / DIN | 16 / 9 / 45 / 8 / 10 | hypothèse |
-| Activation de l'ampli | 46 | hypothèse |
+| Display QSPI CS / SCK | 12 / 11 | verified |
+| Display QSPI D0–D3 | 4, 5, 6, 7 | verified |
+| I2C SDA / SCL | 14 / 15 | verified (the code also tries the reverse order) |
+| Touch INT | 21 | verified |
+| BOOT button | 0 | verified |
+| I2S MCLK / BCLK / WS / DOUT / DIN | 16 / 9 / 45 / 8 / 10 | assumption |
+| Amplifier enable | 46 | assumption |
 
-Les valeurs marquées `[H]` dans `src/board_waveshare.h` (broches audio, adresses I2C,
-registres AXP2101 / FT3168) restent à confirmer sur le schéma Waveshare.
+Values marked `[H]` in `src/board_waveshare.h` (audio pins, I2C addresses, AXP2101 / FT3168
+registers) still have to be confirmed against the Waveshare schematic.
 
-## Compilation et téléversement (PlatformIO)
+## Building and uploading (PlatformIO)
 
-Configuration (`platformio.ini`) :
-- environnement **`[env:esp32s3]`** ;
-- `platform = espressif32` (version non épinglée ; le commentaire mentionne 8.0.0,
-  Arduino-ESP32 3.3.x), `board = waveshare_esp32_s3_touch_amoled_18`, `framework = arduino` ;
-- `lib_deps` : `moononournation/GFX Library for Arduino@^1.6.0` (écran) et
-  `teddokano/RTC_NXP_Arduino@^1.1.3` (RTC) ;
-- `extra_scripts = pre:tools/pio_skip_lib_tests.py` : exclut l'exemple `test_LM75B.cpp` de la
-  dépendance `I2C_device_Arduino`, qui ne compile pas sur ESP32-S3 ;
-- mémoire : `qio_opi`, flash QIO 16 Mo, partitions `default_16MB.csv` ;
+Configuration (`platformio.ini`):
+- environment **`[env:esp32s3]`**;
+- `platform = espressif32` (version not pinned; the comment mentions 8.0.0,
+  Arduino-ESP32 3.3.x), `board = waveshare_esp32_s3_touch_amoled_18`, `framework = arduino`;
+- `lib_deps`: `moononournation/GFX Library for Arduino@^1.6.0` (display) and
+  `teddokano/RTC_NXP_Arduino@^1.1.3` (RTC);
+- `extra_scripts = pre:tools/pio_skip_lib_tests.py`: excludes the `test_LM75B.cpp` example of
+  the `I2C_device_Arduino` dependency, which does not compile on ESP32-S3;
+- memory: `qio_opi`, 16 MB QIO flash, `default_16MB.csv` partitions;
 - `upload_port = /dev/ttyACM0`.
 
-Si la définition de carte `waveshare_esp32_s3_touch_amoled_18` n'existe pas dans votre version
-de la plateforme, la remplacer par `board = esp32-s3-devkitc-1` avec
-`board_upload.flash_size = 16MB`.
+If the `waveshare_esp32_s3_touch_amoled_18` board definition does not exist in your platform
+version, replace it with `board = esp32-s3-devkitc-1` and `board_upload.flash_size = 16MB`.
 
-Étapes :
+Steps:
 
-1. Installer PlatformIO Core (Python 3) :
+1. Install PlatformIO Core (Python 3):
    ```bash
    pip install -U platformio
    ```
-2. Cloner le dépôt :
+2. Clone the repository:
    ```bash
    git clone https://github.com/ferrader/pocket-pikachu-waveshare-amoled-18.git
    cd pocket-pikachu-waveshare-amoled-18
    ```
-3. Compiler :
+3. Build:
    ```bash
    pio run -e esp32s3
    ```
-4. Téléverser (câble USB branché) :
+4. Upload (USB cable plugged in):
    ```bash
    pio run -e esp32s3 -t upload
    ```
-   Le port dépend de la machine : `/dev/ttyACM0` (valeur de `platformio.ini`) ou
-   `/dev/ttyUSB0`. Vérifier avec `pio device list`, puis au besoin :
+   The port depends on the machine: `/dev/ttyACM0` (the value in `platformio.ini`) or
+   `/dev/ttyUSB0`. Check with `pio device list`, then if needed:
    ```bash
    pio run -e esp32s3 -t upload --upload-port /dev/ttyUSB0
    ```
-   Sous Linux, l'utilisateur doit avoir accès au port (groupe `dialout` ou règles udev de
-   PlatformIO). Si le téléversement n'arrive pas à se connecter, maintenir le bouton **BOOT**
-   pendant le lancement du téléversement.
+   On Linux, the user needs access to the port (`dialout` group or PlatformIO udev rules). If
+   the upload cannot connect, hold the **BOOT** button while starting the upload.
 
-### Régénérer les animations (facultatif)
+### Regenerating the animations (optional)
 
-`src/anims.h` est fourni. Pour le régénérer (Python 3, bibliothèque standard seulement) :
-
-```bash
-python3 tools/gen_anims.py chemin/vers/anims.json src/anims.h
-```
-
-`anims.json` vient du projet web d'origine et n'est pas inclus dans ce dépôt.
-
-### Régénérer la sonnerie (facultatif)
-
-`src/alarm_sound.h` est fourni. Pour le régénérer depuis un fichier audio (Python 3 et
-`ffmpeg`) :
+`src/anims.h` is provided. To regenerate it (Python 3, standard library only):
 
 ```bash
-python3 tools/gen_alarm_sound.py ~/Téléchargements/pika-pikachu.mp3
+python3 tools/gen_anims.py path/to/anims.json src/anims.h
 ```
 
-Options : `--rate` (défaut 8000 Hz), `--start`, `--duration` (défaut 8,5 s), `--fade`,
-`--no-compress`, `--out` (défaut `src/alarm_sound.h`).
+`anims.json` comes from the original web project and is not included in this repository.
 
-## Points à vérifier
+### Regenerating the ringtone (optional)
 
-- Tout ce qui est noté « non testé sur la carte » dans [État des tests](#état-des-tests).
-- Contrôleur d'écran (CO5300 ou SH8601) selon la révision de la carte.
-- Valeurs `[H]` de `src/board_waveshare.h`.
-- Dérive de la RTC sur plusieurs heures, quartz 32,768 kHz et alimentation de secours
-  (voir `NOTES_REPRISE.md`).
+`src/alarm_sound.h` is provided. To regenerate it from an audio file (Python 3 and `ffmpeg`):
 
-## Licence
+```bash
+python3 tools/gen_alarm_sound.py ~/Downloads/pika-pikachu.mp3
+```
 
-Projet sous licence **Creative Commons Attribution - Pas d'utilisation commerciale 4.0
-International** (**CC BY-NC 4.0**). Texte complet dans le fichier [LICENSE](LICENSE) ; page
-officielle : https://creativecommons.org/licenses/by-nc/4.0/
+Options: `--rate` (default 8000 Hz), `--start`, `--duration` (default 8.5 s), `--fade`,
+`--no-compress`, `--out` (default `src/alarm_sound.h`).
 
-Ce projet est un portage de
-[Pocket-pikachu-emulator](https://github.com/Alberto-rp/Pocket-pikachu-emulator) ; la licence
-du projet d'origine et ses conditions de réutilisation (code et images des animations) doivent
-être vérifiées avant toute diffusion.
+## Things to check
+
+- Everything marked "not tested on the board" in [Test status](#test-status).
+- Display controller (CO5300 or SH8601) depending on the board revision.
+- `[H]` values in `src/board_waveshare.h`.
+- RTC drift over several hours, 32.768 kHz crystal and backup supply (see
+  `NOTES_REPRISE.md`).
+
+## License
+
+This project is licensed under **Creative Commons Attribution-NonCommercial 4.0
+International** (**CC BY-NC 4.0**). Full text in the [LICENSE](LICENSE) file; official page:
+https://creativecommons.org/licenses/by-nc/4.0/
+
+This project is a port of
+[Pocket-pikachu-emulator](https://github.com/Alberto-rp/Pocket-pikachu-emulator); the license
+of the original project and its reuse terms (code and animation images) must be checked before
+any distribution.
