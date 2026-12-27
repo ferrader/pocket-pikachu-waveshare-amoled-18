@@ -106,8 +106,6 @@ Settings and game data are stored in NVS (`Preferences`).
 
 ## Version history
 
-The full history is in [CHANGELOG.md](CHANGELOG.md) (in French).
-
 **V8 (27/12/2026)**
 
 - **No walking while asleep**: `isWalking` is now cleared on screen-off and on wake-up. Steps
@@ -118,7 +116,7 @@ The full history is in [CHANGELOG.md](CHANGELOG.md) (in French).
   taken just before wake-up and Pikachu is not asleep, the walking animation starts directly and
   lasts at least `WAKE_WALK_MIN_LOOPS` loops.
 
-According to the CHANGELOG, these V8 changes are compiled but have not been tested on the board.
+These V8 changes are compiled but have not been tested on the board.
 
 ## Animation behavior
 
