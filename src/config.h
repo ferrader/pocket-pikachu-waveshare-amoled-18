@@ -51,6 +51,16 @@ static constexpr uint32_t ALARM_VIB_MS      = 400;   // vibration au début de c
 static constexpr float    STEP_THRESHOLD_G = 3.0f / 9.81f;
 static constexpr uint32_t STEP_DELAY_MS    = 250;
 static constexpr uint32_t IMU_PERIOD_MS    = 10;    // 100 Hz
+// Réveil en marchant : pas horodatés (millis) pendant l'écran éteint, dans un tampon
+// circulaire de OFF_STEP_BUF entrées (RAM seulement). Au rallumage, plus de
+// WAKE_WALK_MIN_STEPS pas (strictement) dans les WAKE_WALK_WINDOW_MS précédentes ->
+// animation de marche directement.
+static constexpr uint8_t  OFF_STEP_BUF        = 32;
+static constexpr uint32_t WAKE_WALK_WINDOW_MS = 10000;
+static constexpr uint8_t  WAKE_WALK_MIN_STEPS = 5;
+// Marche lancée au rallumage : au moins ce nombre de boucles complètes de l'animation
+// (2 boucles de 3 s -> au moins 6 s).
+static constexpr uint8_t  WAKE_WALK_MIN_LOOPS = 2;
 
 
 // ---- Entrées (tactile + bouton BOOT) ----
@@ -58,7 +68,7 @@ static constexpr uint32_t HOLD_MS        = 800;   // appui long
 static constexpr int      FLICK_PX       = 40;    // glissé (pas simulé) au-delà de ce déplacement
 static constexpr uint32_t RESET_COMBO_MS = 3000;  // BOOT + doigt sur l'écran maintenus = RESET
 
-// ---- Économie de batterie (V7) ----
+// ---- Économie de batterie ----
 // Écran en veille : processeur ralenti et entrées lues moins souvent ; tout revient à la
 // normale au réveil. Pas de light sleep / deep sleep (podomètre et alarme continus).
 // Optimisation batterie : 160 MHz au lieu de 240 MHz écran allumé. Le bus APB reste à
@@ -78,8 +88,8 @@ static constexpr uint32_t SPK_IDLE_OFF_MS     = 2000;  // ampli coupé après 2 
 // false : comportement d'avant (codec toujours actif).
 static constexpr bool     AUDIO_CODEC_SUSPEND = true;
 
-// ---- Mode ÉCO (V8, page ECO des réglages, activé par défaut) ----
-// ECO OFF = exactement le comportement V7 ci-dessus. ECO ON ajoute :
+// ---- Mode ÉCO (page ECO des réglages, activé par défaut) ----
+// ECO OFF = exactement le comportement décrit ci-dessus. ECO ON ajoute :
 //  - luminosité réduite après ECO_DIM_AFTER_MS sans toucher l'écran ni BOOT (rétablie au
 //    premier contact, l'appui est traité normalement) + CPU à CPU_MHZ_SLEEP pendant ce temps ;
 //  - extinction de l'écran après ECO_SCREEN_OFF_MS au lieu de SCREEN_OFF_MS ;
@@ -96,7 +106,7 @@ static constexpr bool     ECO_LIGHT_SLEEP    = true;  // false : jamais de light
 static constexpr uint32_t ECO_SLEEP_MAX_MS   = 50;    // durée maximale d'un light sleep
 static constexpr uint32_t ECO_VBUS_CHECK_MS  = 2000;  // relecture de la présence USB (AXP2101)
 
-// ---- Optimisation batterie V9 (toutes actives seulement en mode ÉCO) ----
+// ---- Optimisation batterie (toutes actives seulement en mode ÉCO) ----
 // 1) Thème sombre AMOLED. Sur un AMOLED, un pixel noir est éteint et ne consomme rien ; le fond
 //    vert clair (COL_BG) allumait les 368 x 448 pixels en permanence. En ÉCO : fond noir, pixels
 //    « allumés » en vert LCD, pixels éteints en fantôme presque noir. Gain attendu : de l'ordre
@@ -110,9 +120,9 @@ static constexpr uint16_t DARK_PIX_ON        = 0x9DEE;  // pixel allumé : le ve
 static constexpr uint16_t DARK_PIX_OFF       = 0x0841;  // fantôme très sombre (presque gratuit)
 // 2) Light sleep aussi écran ALLUMÉ (sur batterie). L'AMOLED garde son image dans sa propre
 //    mémoire (GRAM) et le transfert QSPI est synchrone : le processeur peut dormir entre deux
-//    échantillons du podomètre au lieu de tourner dans delay(). Mêmes garde-fous que V8 (USB,
+//    échantillons du podomètre au lieu de tourner dans delay(). Mêmes garde-fous qu'écran éteint (USB,
 //    son, doigt posé, BOOT, alarme). Gain attendu : ~10 à 20 mA écran allumé.
-//    false : comportement V8 (delay(ECO_LOOP_MS) écran allumé).
+//    false : delay(ECO_LOOP_MS) écran allumé.
 static constexpr bool     ECO_LIGHT_SLEEP_SCREEN_ON = true;
 // 3) Podomètre échantillonné à 50 Hz au lieu de 100 Hz écran éteint : deux fois moins de
 //    réveils du light sleep. Un pas produit un pic d'accélération de ~100 ms et l'anti-rebond

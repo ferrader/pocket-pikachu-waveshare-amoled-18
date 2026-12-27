@@ -1,10 +1,10 @@
 #pragma once
 #include <stdint.h>
 
-// Économie de batterie (V7) : fréquence du processeur, cadence de lecture des entrées
+// Économie de batterie : fréquence du processeur, cadence de lecture des entrées
 // et alimentation de l'ampli du haut-parleur. Aucun light sleep / deep sleep : le
 // podomètre (échantillonnage IMU à 100 Hz) et la détection de l'alarme tournent
-// en permanence dans loop(), exactement comme en V6.
+// en permanence dans loop().
 namespace power {
 void begin();
 
@@ -17,19 +17,19 @@ bool isLowPower();
 // Faut-il lire les entrées (input::update()) à ce tour de loop() ?
 // Toujours vrai écran allumé ; écran en veille : toutes les INPUT_SLEEP_POLL_MS, ou
 // immédiatement si le contrôleur tactile signale un doigt posé (broche INT).
-// V8 : eco = true -> écran allumé, lecture toutes les ECO_INPUT_POLL_MS (immédiate si doigt
-// posé / BOOT appuyé). eco = false -> comportement V7 (chaque tour écran allumé).
+// eco = true -> écran allumé, lecture toutes les ECO_INPUT_POLL_MS (immédiate si doigt
+// posé / BOOT appuyé). eco = false -> lecture à chaque tour écran allumé.
 bool inputDue(bool screenAsleep, bool eco = false);
 
-// V8 : pause de fin de loop().
-//  - eco = false : delay(1) (V7) ;
+// Pause de fin de loop().
+//  - eco = false : delay(1) ;
 //  - eco = true, lightSleepOk = false : delay(ECO_LOOP_MS) ;
 //  - eco = true, lightSleepOk = true (écran éteint, rien en cours côté jeu) : light sleep
 //    jusqu'au prochain échantillon du podomètre (<= ECO_SLEEP_MAX_MS) si l'appareil est
 //    sur batterie (ni VBUS ni hôte USB), aucun son en cours, aucun doigt posé, BOOT relâché.
 //    Réveil anticipé par la broche INT du tactile ou par BOOT. Sinon simple delay.
-// V9 : screenAsleep indique l'état de l'écran ; écran allumé, le light sleep n'est tenté que si
-// ECO_LIGHT_SLEEP_SCREEN_ON (sinon delay(ECO_LOOP_MS) comme en V8).
+// screenAsleep indique l'état de l'écran ; écran allumé, le light sleep n'est tenté que si
+// ECO_LIGHT_SLEEP_SCREEN_ON (sinon delay(ECO_LOOP_MS)).
 void idle(bool eco, bool lightSleepOk, bool screenAsleep);
 
 // Statistiques (console série « d ») : nombre de light sleeps et temps total passé dedans.

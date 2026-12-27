@@ -46,9 +46,9 @@ int wifiZoneW(uint8_t icon) { return icon == 2 ? WIFI_ZONE_AP : WIFI_ZONE; }
 bool wantSleep = false;
 bool asleep = false;
 uint8_t savedBright = BRIGHT_ON;
-bool dimmed = false;              // V8 : assombri par le mode ÉCO
+bool dimmed = false;              // assombri par le mode ÉCO
 
-// V9 : palette courante (thème d'origine ou thème sombre AMOLED du mode ÉCO)
+// Palette courante (thème d'origine ou thème sombre AMOLED du mode ÉCO)
 bool dark = false;
 uint16_t colBg = COL_BG, colOn = COL_PIX_ON, colOff = COL_PIX_OFF;
 

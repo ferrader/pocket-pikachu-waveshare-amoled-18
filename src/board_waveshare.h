@@ -89,7 +89,7 @@ bool bootPressed();
 
 // ---- Batterie (AXP2101) ----
 int batteryLevel();            // 0..100, -1 si inconnue / pas de batterie
-// V8 : alimentation USB présente (AXP2101, registre 0x00 bit 5 « VBUS good » [H]).
+// Alimentation USB présente (AXP2101, registre 0x00 bit 5 « VBUS good » [H]).
 // PMU absent ou illisible : renvoie true (prudence : pas de light sleep).
 bool vbusPresent();
 // État brut de l'AXP2101 pour power::isCharging() & co. -1 si PMU absent ou lecture I2C ratée.

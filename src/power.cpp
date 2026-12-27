@@ -13,7 +13,7 @@ bool lowPower = false;
 uint32_t lastInputAt = 0;     // dernière lecture des entrées (millis)
 uint32_t soundEndAt = 0;      // fin prévue du dernier bip (millis)
 
-// V8 : light sleep
+// Light sleep
 bool wakeGpioOk = false;      // réveil par INT tactile / BOOT configuré
 bool vbusCached = true;       // USB présent (relu toutes les ECO_VBUS_CHECK_MS)
 uint32_t vbusReadAt = 0;
@@ -47,7 +47,7 @@ void begin() {
   // reste basse tant qu'un doigt est posé. La lire ne coûte qu'un accès registre, sans
   // I2C : on s'en sert pour ne rater aucun appui pendant la veille.
   setLowPower(false);
-  // V8 : sources de réveil du light sleep (niveau bas : doigt posé / BOOT appuyé). Seul le
+  // Sources de réveil du light sleep (niveau bas : doigt posé / BOOT appuyé). Seul le
   // type d'interruption de la broche change ; aucune ISR n'est activée, digitalRead() inchangé.
   bool ok = gpio_wakeup_enable((gpio_num_t)WS_PIN_BTN_BOOT, GPIO_INTR_LOW_LEVEL) == ESP_OK;
   if (board::touchEnabled())
@@ -66,7 +66,7 @@ bool isLowPower() { return lowPower; }
 
 bool inputDue(bool screenAsleep, bool eco) {
   const uint32_t now = millis();
-  if (!screenAsleep && !eco) { lastInputAt = now; return true; }   // V7 : chaque tour
+  if (!screenAsleep && !eco) { lastInputAt = now; return true; }   // hors ÉCO : chaque tour
   // Doigt posé (INT basse) ou BOOT appuyé : lecture immédiate et à chaque tour.
   if (board::touchIntActive() || board::bootPressed()) { lastInputAt = now; return true; }
   const uint32_t period = screenAsleep ? INPUT_SLEEP_POLL_MS : ECO_INPUT_POLL_MS;
@@ -75,13 +75,13 @@ bool inputDue(bool screenAsleep, bool eco) {
 }
 
 void idle(bool eco, bool lightSleepOk, bool screenAsleep) {
-  if (!eco) { delay(1); return; }   // V7
+  if (!eco) { delay(1); return; }   // hors ÉCO
   // Pause quand le matériel empêche le light sleep (USB, son, contact) : delay(1) écran éteint
-  // comme en V8 (cadence du podomètre et des entrées préservée), delay(ECO_LOOP_MS) écran allumé.
+  // (cadence du podomètre et des entrées préservée), delay(ECO_LOOP_MS) écran allumé.
   const uint32_t fallbackMs = screenAsleep ? 1 : ECO_LOOP_MS;
-  // V9 : light sleep aussi écran allumé si ECO_LIGHT_SLEEP_SCREEN_ON (l'AMOLED garde son image).
+  // Light sleep aussi écran allumé si ECO_LIGHT_SLEEP_SCREEN_ON (l'AMOLED garde son image).
   const bool allowed = ECO_LIGHT_SLEEP && wakeGpioOk && (screenAsleep || ECO_LIGHT_SLEEP_SCREEN_ON);
-  if (!lightSleepOk || !allowed) { delay(ECO_LOOP_MS); return; }   // V8
+  if (!lightSleepOk || !allowed) { delay(ECO_LOOP_MS); return; }
   // Conditions matérielles : son terminé et ampli coupé, aucun contact, sur batterie.
   if (board::audioPlaying() || board::audioAmpIsOn() || board::touchIntActive() ||
       board::bootPressed() || onUsbPower()) {

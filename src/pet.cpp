@@ -56,6 +56,32 @@ bool stopPlaying = false, isStudySleeping = false, throwTableOk = false;
 int consecutiveSteps = 0;
 uint32_t lastStepMs = 0;
 int sleepWakeBase = 0;         // pas au moment du réveil (sleeping)
+
+// Pas détectés écran éteint (Mode::OFF) : horodatages millis() dans un tampon circulaire
+// de taille fixe (OFF_STEP_BUF). Vidé à l'extinction et au rallumage : il ne contient que les
+// pas de la période écran éteint en cours. RAM seulement (perdu à une coupure d'alimentation).
+uint32_t offStepMs[OFF_STEP_BUF];
+uint8_t offStepHead = 0;       // prochaine case à écrire
+uint8_t offStepCount = 0;      // entrées valides (<= OFF_STEP_BUF)
+
+void offStepsClear() { offStepHead = 0; offStepCount = 0; }
+void offStepRecord(uint32_t now) {
+  offStepMs[offStepHead] = now;                    // écrase le plus ancien si plein
+  offStepHead = (offStepHead + 1) % OFF_STEP_BUF;
+  if (offStepCount < OFF_STEP_BUF) offStepCount++;
+}
+// Pas enregistrés dans les windowMs précédant now (du plus récent au plus ancien, arrêt au
+// premier trop vieux : horodatages croissants). Soustraction non signée : sûre au
+// débordement de millis().
+uint8_t offStepsWithin(uint32_t now, uint32_t windowMs) {
+  uint8_t n = 0;
+  for (uint8_t i = 0; i < offStepCount; i++) {
+    const uint8_t idx = (offStepHead + OFF_STEP_BUF - 1 - i) % OFF_STEP_BUF;
+    if (now - offStepMs[idx] > windowMs) break;
+    n++;
+  }
+  return n;
+}
 bool bathLookIsShower = true;
 
 // Cadeau
@@ -74,7 +100,7 @@ constexpr uint8_t SET_SOUND = 2;
 constexpr uint8_t SET_ALARM_VOL = 3;   // volume de la sonnerie de l'alarme (D.alarmVol)
 constexpr uint8_t SET_BRIGHT = 4;
 constexpr uint8_t SET_LIMIT = 5;
-constexpr uint8_t SET_ECO = 6;         // V8 : économie d'énergie ON / OFF
+constexpr uint8_t SET_ECO = 6;         // économie d'énergie ON / OFF
 constexpr uint8_t SET_THEME = 7;       // thème de couleurs Color / Dark
 constexpr uint8_t SET_WIFI_FORCE = 8;  // mode Wi-Fi AUTO / OFF / ON (D.wifiMode), juste avant WIFI
 constexpr uint8_t SET_WIFI = 9;        // informations Wi-Fi (lecture seule), juste avant RESET
@@ -142,10 +168,16 @@ uint32_t nowS() { return rtc::epoch(); }
 bool cookie(uint32_t until) { return until > nowS(); }
 void setCookie(uint32_t& until, uint32_t dur) { until = nowS() + dur; storage::markDirty(); }
 
-// Seuils selon la difficulté (settings.dificultyLevels[..].unlockAnims)
+// Seuils selon la difficulté (settings.dificultyLevels[..].unlockAnims), ligne = D.difficulty
+// (0 easy, 1 medium, 2 hard) : colonnes 0..2 = paliers reach150 / reach300 / reach450,
+// colonne 3 = fin de partie (10k / 100k / 1M pas).
 const int32_t UNLOCK[3][4] = {{1500, 3000, 4500, 10000},
                               {15000, 30000, 45000, 100000},
                               {150000, 300000, 450000, 1000000}};
+// Ligne de UNLOCK pour les paliers (colonnes 0..2 seulement) : en mode limitless, seuils du
+// mode difficile (ligne 2 : 150k / 300k / 450k) quelle que soit la difficulté choisie. La fin
+// de partie (colonne 3) reste lue avec D.difficulty.
+uint8_t unlockRow(uint8_t df) { return D.limitless ? 2 : df; }
 // Fin de partie effective : jamais en mode limitless (un reachEnd déjà enregistré est ignoré).
 bool endReached() { return D.reachEnd && !D.limitless; }
 
@@ -176,7 +208,7 @@ void vibrate(uint32_t ms) {
 }
 // Bip court non bloquant : board::audioTone() rend la main immédiatement (lecture gérée
 // par la tâche audio de board_waveshare) ; un nouveau bip remplace le précédent.
-// V7 : passe par power::tone(), qui rallume l'ampli s'il a été coupé entre deux bips.
+// Passe par power::tone(), qui rallume l'ampli s'il a été coupé entre deux bips.
 // Volume réglé par la page SOUND (D.vol, appliqué par applyVolume()) ; à 0 % aucun bip n'est
 // joué (silence total). Le vibreur n'est pas concerné.
 void beep(uint16_t freq = BEEP_FREQ_HZ) {
@@ -341,7 +373,7 @@ void drawGift() {
 }
 
 void showStepsCounter() { lcd::setSteps(D.steps); }
-// V8 : délai propre au mode ÉCO (ECO_SCREEN_OFF_MS), SCREEN_OFF_MS sinon.
+// Délai propre au mode ÉCO (ECO_SCREEN_OFF_MS), SCREEN_OFF_MS sinon.
 void armScreenOff() { offAt = millis() + (D.eco ? ECO_SCREEN_OFF_MS : SCREEN_OFF_MS); }
 
 // ------------------------------------------------------------------ déclarations
@@ -768,18 +800,42 @@ void walkingStop() {
   setTimer(T_AUX1, 2000, [] { basicAnim(true, false, true, true); });
 }
 
+// Marche lancée au rallumage (wake()) : elle ne s'arrête pas avant wakeWalkUntil, soit
+// WAKE_WALK_MIN_LOOPS boucles complètes de la séquence de walkingStart(). 0 = pas de minimum
+// (marche normale : comportement d'origine).
+uint32_t wakeWalkUntil = 0;
+// Durée d'une boucle de la séquence en cours : somme des durées de ses P.n images.
+uint32_t playerLoopMs() {
+  uint32_t ms = 0;
+  for (uint8_t k = 0; k < P.n; k++) ms += P.buf[k].ms;
+  return ms;
+}
+// Délai avant walkingStop() : 1 s après le dernier pas (d'origine), ou plus si le minimum de la
+// marche du rallumage n'est pas encore atteint.
+uint32_t walkStopDelay() {
+  if (wakeWalkUntil) {
+    const int32_t left = (int32_t)(wakeWalkUntil - millis());
+    if (left > 1000) return (uint32_t)left;
+  }
+  return 1000;
+}
+
 // walk() de l'original : compteurs, watts, paliers
 void countStep() {
   uint8_t df = D.difficulty;
-  int32_t limitMil = UNLOCK[df][3];
+  int32_t limitMil = UNLOCK[df][3];   // fin de partie : propre à la difficulté
+  uint8_t ur = unlockRow(df);          // paliers : ligne du mode difficile en limitless
   if (!D.limitless && D.totalSteps >= limitMil) { D.reachEnd = true; return; }
-  D.steps = D.steps < 99999 ? D.steps + 1 : 99999;
+  // Compteur affiché : plus de plafond à 99999 (paliers jusqu'à 1 000 000 pas) ; int32_t en
+  // mémoire et en NVS (putInt/getInt), affiché en entier par lcd::setSteps(). Seul garde-fou :
+  // pas de débordement de l'int32_t.
+  if (D.steps < INT32_MAX) D.steps++;
   D.totalSteps++;
   hackSteps++;
   if (++D.stepsToConvert >= 20) { D.stepsToConvert = 0; D.watts++; }
-  if (D.totalSteps > UNLOCK[df][0] && !D.reach150) { D.reach150 = true; D.today150Until = nowS() + COOKIE_1D; }
-  if (D.totalSteps > UNLOCK[df][1] && !D.reach300) { D.reach300 = true; D.today300Until = nowS() + COOKIE_1D; }
-  if (D.totalSteps > UNLOCK[df][2] && !D.reach450) { D.reach450 = true; D.today450Until = nowS() + COOKIE_1D; }
+  if (D.totalSteps > UNLOCK[ur][0] && !D.reach150) { D.reach150 = true; D.today150Until = nowS() + COOKIE_1D; }
+  if (D.totalSteps > UNLOCK[ur][1] && !D.reach300) { D.reach300 = true; D.today300Until = nowS() + COOKIE_1D; }
+  if (D.totalSteps > UNLOCK[ur][2] && !D.reach450) { D.reach450 = true; D.today450Until = nowS() + COOKIE_1D; }
   if (!D.limitless && D.totalSteps == limitMil) { D.reachEnd = true; storage::saveNow(); }
   storage::markDirty();
 }
@@ -1363,7 +1419,7 @@ uint32_t lastAlarmMinute = 0;     // minute (epoch/60) du dernier déclenchement
 
 void stopRinging() {
   ringing = false;
-  power::stopSound();   // V7 : sans relancer l'ampli s'il est déjà coupé
+  power::stopSound();   // sans relancer l'ampli s'il est déjà coupé
   applyVolume();        // fin de sonnerie : retour au volume général des bips
 }
 void wake();
@@ -1393,7 +1449,7 @@ void alarmLoop() {
   // Son : extrait ALARM_PCM lu en boucle par la tâche audio (non bloquant) jusqu'à stopRinging().
   // Volume dédié de la page ALARM VOL (D.alarmVol), rien à 0 % (la vibration reste).
   // Relancé si plus rien ne joue (1er passage, ou un bip a remplacé la lecture).
-  // V7 : power::playPcm() rallume l'ampli (wake() a déjà remis le CPU à 240 MHz).
+  // power::playPcm() rallume l'ampli (wake() a déjà remis le CPU à 240 MHz).
   if (D.alarmVol > 0 && !board::audioPlaying()) {
     applyAlarmVolume();
     power::playPcm(ALARM_PCM, ALARM_PCM_LEN, ALARM_PCM_RATE, true);
@@ -1822,6 +1878,9 @@ void switchOff() {
   isLateAwake = false;
   justRestarted = false;   // web : remis à zéro au rechargement de la page
   offAt = 0;
+  offStepsClear();         // nouvelle période écran éteint : tampon des pas vidé
+  wakeWalkUntil = 0;
+  isWalking = false;       // marche interrompue (son minuteur vient d'être effacé par clearAll())
   lcd::clear();
   lcd::setMenu(-1);
   lcd::setSteps(-1);
@@ -1829,6 +1888,12 @@ void switchOff() {
 }
 
 void wake() {
+  // Pas des WAKE_WALK_WINDOW_MS précédant le rallumage, détectés écran éteint ; tampon vidé
+  // ensuite (il ne sert qu'à ce rallumage).
+  const uint8_t recentSteps = offStepsWithin(millis(), WAKE_WALK_WINDOW_MS);
+  offStepsClear();
+  wakeWalkUntil = 0;
+  isWalking = false;   // aucune marche ne reprend d'avant l'extinction (le sommeil peut avoir commencé)
   lcd::setBacklight(true);
   applyDailyDecay();
   if (endReached()) { showEnd(); return; }
@@ -1838,6 +1903,33 @@ void wake() {
   menuSel = 0;
   lcd::setMenu(0);
   armScreenOff();
+  // Pikachu dort (même condition que basicAnim() -> sleeping()) : pas de marche du
+  // rallumage, réveil habituel (basicAnim() lance sleeping()).
+  const bool asleep = !justRestarted && !isLateAwake && isSleepTime(rtc::hour());
+  if (recentSteps > WAKE_WALK_MIN_STEPS && !asleep) {
+    // On marchait écran éteint : animation de marche directement (mêmes étapes que la
+    // transition vers la marche de onStep()), au lieu de l'écran de réveil habituel.
+    clearAll();
+    stopPlaying = false;
+    randomActivity = rnd(1, 20);
+    consecutiveSteps = 0;
+    isWalking = true;
+    offAt = 0;
+    walkingStart();
+    // Au moins WAKE_WALK_MIN_LOOPS boucles complètes, même sans autre pas (4 images x 750 ms
+    // = 3 s par boucle ; WAKE_WALK_MIN_LOOPS = 7 -> 21 s).
+    wakeWalkUntil = millis() + WAKE_WALK_MIN_LOOPS * playerLoopMs();
+    if (!wakeWalkUntil) wakeWalkUntil = 1;   // 0 réservé à « pas de minimum »
+    setTimer(T_ACTION, walkStopDelay(), [] {   // relancé à chaque pas par onStep() tant qu'on marche
+      clearAll();
+      isWalking = false;
+      wakeWalkUntil = 0;
+      consecutiveSteps = 0;
+      armScreenOff();
+      walkingStop();
+    });
+    return;
+  }
   setTimer(T_AUX1, 500, [] {
     stopPlaying = false;
     randomAnim = rnd(1, 10);
@@ -1878,6 +1970,13 @@ void onB() {
       }
       else if (setSel == SET_LIMIT) {
         D.limitless = !D.limitless;
+        // Activation : paliers acquis avec les seuils de la difficulté choisie remis à zéro s'ils
+        // ne sont pas atteints avec ceux du mode difficile (unlockRow()), comme au changement de
+        // difficulté (reach150 / reach300 seulement, reach450 n'y est pas remis à zéro).
+        if (D.limitless) {
+          if (D.totalSteps < UNLOCK[unlockRow(D.difficulty)][0]) { D.reach150 = false; D.today150Until = 0; }
+          if (D.totalSteps < UNLOCK[unlockRow(D.difficulty)][1]) { D.reach300 = false; D.today300Until = 0; }
+        }
         storage::saveNow();
         showSettings();
       }
@@ -1914,8 +2013,8 @@ void onB() {
       break;
     case Mode::SETTINGS_DIFF:
       D.difficulty = diffSel;
-      if (D.totalSteps < UNLOCK[diffSel][0]) { D.reach150 = false; D.today150Until = 0; }
-      if (D.totalSteps < UNLOCK[diffSel][1]) { D.reach300 = false; D.today300Until = 0; }
+      if (D.totalSteps < UNLOCK[unlockRow(diffSel)][0]) { D.reach150 = false; D.today150Until = 0; }
+      if (D.totalSteps < UNLOCK[unlockRow(diffSel)][1]) { D.reach300 = false; D.today300Until = 0; }
       storage::saveNow();
       showDiff(true);
       break;
@@ -2228,7 +2327,7 @@ void onEvent(Ev e) {
     return;
   }
   beep();   // bip à chaque appui de bouton (STEP_SIM / RESET exclus ci-dessus)
-  // V8 (mode ÉCO) : chaque appui repousse l'extinction déjà
+  // Mode ÉCO : chaque appui repousse l'extinction déjà
   // armée, pour que l'écran ne s'éteigne pas pendant qu'on s'en sert. Les modes qui désarment
   // l'extinction (jeu, cadeau, réglages d'heure...) le font ensuite dans leur gestionnaire.
   if (D.eco && offAt) armScreenOff();
@@ -2248,6 +2347,7 @@ void onEvent(Ev e) {
 // ShakingSteps() de l'original
 void onStep() {
   if (mode == Mode::RESTART || mode == Mode::POKEBALL || mode == Mode::CLOCK_SET) return;
+  if (mode == Mode::OFF) offStepRecord(millis());   // horodatage, écran éteint seulement
   countStep();
   if (endReached()) {
     if (mode != Mode::OFF && mode != Mode::END) showEnd();
@@ -2260,10 +2360,16 @@ void onStep() {
 
   if (mode != Mode::PET) { consecutiveSteps = 0; return; }   // pas d'action en menu / écran éteint
 
+  // Pikachu dort : jamais de marche (ni démarrage, ni reprise). Un isWalking resté vrai est
+  // abandonné sans walkingStop() (qui afficherait l'image de marche) ; les pas suivent la
+  // réaction habituelle du sommeil (stepReaction(), St::Sleeping).
+  if (st == St::Sleeping && isWalking) { isWalking = false; wakeWalkUntil = 0; }
+
   if (isWalking) {
-    setTimer(T_ACTION, 1000, [] {
+    setTimer(T_ACTION, walkStopDelay(), [] {
       clearAll();
       isWalking = false;
+      wakeWalkUntil = 0;
       consecutiveSteps = 0;
       armScreenOff();
       walkingStop();
@@ -2276,7 +2382,7 @@ void onStep() {
                               St::BuildingBlocks};
   bool allowed = false;
   for (St s : walkOk) if (s == st) allowed = true;
-  if (consecutiveSteps >= 20 && allowed) {
+  if (consecutiveSteps >= 20 && allowed && st != St::Sleeping) {
     clearAll();
     isWalking = true;
     offAt = 0;

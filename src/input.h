@@ -9,5 +9,5 @@ void begin();
 void update();      // à appeler UNE fois par loop() : lit le tactile et le bouton BOOT
 Ev poll();          // dépile un évènement (ne relit jamais les entrées), NONE si file vide
 void inject(Ev e);  // utilisé par la console série
-bool busy();        // V8 : doigt posé, BOOT appuyé ou évènement en file (activité en cours)
+bool busy();        // doigt posé, BOOT appuyé ou évènement en file (activité en cours)
 }

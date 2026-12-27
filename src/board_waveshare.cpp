@@ -267,7 +267,7 @@ void begin() {
   // Le FT3168 peut mettre ~200 ms à répondre après son reset (TCA9554) : réessais.
   for (int i = 0; i < 10 && !tpOk; ++i) { tpOk = i2cProbe(WS_ADDR_FT3168); if (!tpOk) delay(50); }
   if (tpOk) i2cWrite(WS_ADDR_FT3168, 0xA4, 0x00);
-  // V9 : passage automatique en mode « monitor » (balayage lent, basse consommation) quand
+  // Passage automatique en mode « monitor » (balayage lent, basse consommation) quand
   // aucun doigt n'est posé ; retour en mode actif au premier contact (registre G_CTRL [H]).
   if (tpOk && TOUCH_AUTO_MONITOR) {
     i2cWrite(WS_ADDR_FT3168, 0x86, 0x01);
