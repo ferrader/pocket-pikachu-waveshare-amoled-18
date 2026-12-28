@@ -4,6 +4,7 @@
 #include "display.h"
 #include <Arduino.h>
 #include "anims.h"
+#include "anims_color.h"
 #include "board_waveshare.h"
 #include "config.h"
 #include "power.h"
@@ -48,6 +49,11 @@ bool asleep = false;
 uint8_t savedBright = BRIGHT_ON;
 bool dimmed = false;              // assombri par le mode ÉCO
 
+// Image couleur du thème VColor (anims_color.h) : colorId = image à afficher (NONE = grille
+// 36 x 30 normale), colorShownId = image réellement à l'écran (NONE = grille normale à l'écran).
+uint16_t colorId = NONE, colorShownId = NONE;
+uint8_t colorW = 0, colorH = 0, colorShownW = 0, colorShownH = 0;
+
 // Palette courante (thème d'origine ou thème sombre AMOLED du mode ÉCO)
 bool dark = false;
 uint16_t colBg = COL_BG, colOn = COL_PIX_ON, colOff = COL_PIX_OFF;
@@ -85,6 +91,35 @@ inline bool pixOn(const uint8_t* b, int i) { return b[i >> 3] & (0x80 >> (i & 7)
 void drawPixel(int i, bool on) {
   fill(lcdOffX + (i % ANIM_W) * lcdScale, lcdOffY + (i / ANIM_W) * lcdScale,
        lcdScale - 1, lcdScale - 1, on ? colOn : colOff);
+}
+
+// Image couleur : pas de pixel (le plus grand qui tient dans la zone de la grille 36 x 30 :
+// 9 px pour 40 x 32 en portrait), carré de pas - 1 (espace de 1 px comme drawPixel()),
+// image centrée dans la zone de la grille.
+int colorPitch(uint8_t w, uint8_t h) {
+  const int p = min(ANIM_W * lcdScale / w, ANIM_H * lcdScale / h);
+  return p < 2 ? 2 : p;
+}
+uint16_t colorOf(uint8_t idx) {
+  if (VCOLOR_WHITE_AS_OFF && idx == ANIMC_COL_WHITE) return colOff;
+  return ANIMC_PALETTE[idx & 0x03];
+}
+// full : zone de la grille effacée puis tous les pixels dessinés ; sinon seuls les pixels
+// dont la couleur diffère de l'image affichée (colorShownId, même taille) sont redessinés.
+void drawColor(bool full) {
+  const uint8_t* f = animColorFrame(colorId);
+  const uint8_t* old = full ? nullptr : animColorFrame(colorShownId);
+  if (full) fill(lcdOffX, lcdOffY, ANIM_W * lcdScale, ANIM_H * lcdScale, colBg);
+  if (!f || colorW == 0 || colorH == 0) return;
+  const int p = colorPitch(colorW, colorH);
+  const int ox = lcdOffX + (ANIM_W * lcdScale - colorW * p) / 2;
+  const int oy = lcdOffY + (ANIM_H * lcdScale - colorH * p) / 2;
+  for (int y = 0; y < colorH; ++y)
+    for (int x = 0; x < colorW; ++x) {
+      const uint8_t idx = animColorIndexAt(f, colorW, x, y);
+      if (old && idx == animColorIndexAt(old, colorW, x, y)) continue;
+      fill(ox + x * p, oy + y * p, p - 1, p - 1, colorOf(idx));
+    }
 }
 
 // Texte centré sur (cx, cy) dans la police 6 x 8 agrandie
@@ -281,18 +316,21 @@ void begin() {
   fullRedraw = true;
 }
 
-void clear() { memset(fb, 0, sizeof(fb)); }
+void clear() { colorId = NONE; memset(fb, 0, sizeof(fb)); }
 void fillAll() {
+  colorId = NONE;
   memset(fb, 0xFF, sizeof(fb));
   fb[ANIM_FRAME_BYTES - 1] &= 0xFF << ((ANIM_FRAME_BYTES * 8) - ANIM_W * ANIM_H);
 }
 void orFrame(uint16_t id) {
   const uint8_t* f = animFrame(id);
+  colorId = NONE;   // toute image de la grille remplace l'image couleur
   if (!f) return;
   for (int i = 0; i < ANIM_FRAME_BYTES; ++i) fb[i] |= f[i];
 }
 void showFrame(uint16_t id) { clear(); orFrame(id); }
 void setPixel(int x, int y, bool on) {
+  colorId = NONE;
   if (x < 0 || x >= ANIM_W || y < 0 || y >= ANIM_H) return;
   const int i = y * ANIM_W + x;
   if (on) fb[i >> 3] |= (0x80 >> (i & 7));
@@ -302,23 +340,38 @@ void setPixel(int x, int y, bool on) {
 void present() {
   if (asleep) return;   // rien à dessiner écran éteint ; tout est redessiné au réveil
   if (fullRedraw) fill(0, 0, scrW, scrH, colBg);
-  const bool dateOn = date[0] != 0;
-  const bool dateDirty = fullRedraw || strcmp(date, dateShown) != 0;
-  for (int b = 0; b < ANIM_FRAME_BYTES; ++b) {
-    if (!fullRedraw && fb[b] == shown[b]) continue;
-    for (int k = 0; k < 8; ++k) {
-      int i = b * 8 + k;
-      if (i >= ANIM_W * ANIM_H) break;
-      bool now = pixOn(fb, i);
-      if (dateOn && i < DATE_ROWS * ANIM_W) continue;   // zone occupée par la date
-      if (fullRedraw || now != pixOn(shown, i)) drawPixel(i, now);
+  if (colorId != NONE) {
+    // Thème VColor : image couleur à la place de la grille (date ignorée : jamais affichée
+    // en même temps, elle est redessinée au retour de la grille).
+    const bool full = fullRedraw || colorShownId == NONE || colorW != colorShownW || colorH != colorShownH;
+    if (full || colorId != colorShownId) drawColor(full);
+    colorShownId = colorId;
+    colorShownW = colorW;
+    colorShownH = colorH;
+  } else {
+    // Retour de la grille après une image couleur : zone effacée, grille entièrement redessinée.
+    const bool gridFull = fullRedraw || colorShownId != NONE;
+    if (!fullRedraw && colorShownId != NONE)
+      fill(lcdOffX, lcdOffY, ANIM_W * lcdScale, ANIM_H * lcdScale, colBg);
+    colorShownId = NONE;
+    const bool dateOn = date[0] != 0;
+    const bool dateDirty = gridFull || strcmp(date, dateShown) != 0;
+    for (int b = 0; b < ANIM_FRAME_BYTES; ++b) {
+      if (!gridFull && fb[b] == shown[b]) continue;
+      for (int k = 0; k < 8; ++k) {
+        int i = b * 8 + k;
+        if (i >= ANIM_W * ANIM_H) break;
+        bool now = pixOn(fb, i);
+        if (dateOn && i < DATE_ROWS * ANIM_W) continue;   // zone occupée par la date
+        if (gridFull || now != pixOn(shown, i)) drawPixel(i, now);
+      }
+      shown[b] = fb[b];
     }
-    shown[b] = fb[b];
-  }
-  if (dateDirty) {
-    if (dateOn) drawDate();
-    else for (int i = 0; i < DATE_ROWS * ANIM_W; ++i) drawPixel(i, pixOn(fb, i));   // date retirée
-    strcpy(dateShown, date);
+    if (dateDirty) {
+      if (dateOn) drawDate();
+      else for (int i = 0; i < DATE_ROWS * ANIM_W; ++i) drawPixel(i, pixOn(fb, i));   // date retirée
+      strcpy(dateShown, date);
+    }
   }
   if (fullRedraw || menuSel != menuShown || menuAll != menuAllShown) {
     drawMenu();
@@ -363,6 +416,13 @@ void setBacklight(bool on) {
   fullRedraw = true;
 }
 bool isAsleep() { return asleep; }
+void showColorFrame(uint16_t id, uint8_t w, uint8_t h) {
+  memset(fb, 0, sizeof(fb));   // grille vide derrière l'image couleur
+  colorId = id;
+  colorW = w;
+  colorH = h;
+}
+bool colorActive() { return colorId != NONE; }
 void setMenu(int8_t sel, bool allOn) { menuSel = sel; menuAll = allOn; }
 void setSteps(int32_t s) { steps = s; }
 void setWifi(bool connected) { wifi = connected; }

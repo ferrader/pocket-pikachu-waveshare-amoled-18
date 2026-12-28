@@ -50,6 +50,14 @@ struct PetData {
   // Thème de couleurs (page THEME des réglages) : true « Dark » (thème sombre AMOLED),
   // false « Color » (palette d'origine). Clé NVS "thm" ; clé absente -> Dark.
   bool     darkTheme = true;
+  // Thème « VColor » (page THEME, après Color et Dark) : palette Color pour tout l'écran et
+  // animations couleur (anims_color.*) pour Pikachu. Indépendant de darkTheme (non modifié).
+  // Clé NVS "vcol" ; clé absente -> désactivé.
+  bool     vColorTheme = false;
+  // Thème de test « VTest » (page THEME, après VColor) : VColor dont l'écran de Pikachu
+  // n'affiche que l'animation couleur IceCream. Actif seulement avec vColorTheme (palette
+  // Color). Clé NVS "vtst" ; clé absente -> désactivé.
+  bool     vTestTheme = false;
   // Mode Wi-Fi (page WIFI MODE des réglages) : WIFI_SET_AUTO (USB seul), WIFI_SET_OFF
   // (jamais) ou WIFI_SET_ON (aussi sur batterie si > WIFI_FORCE_BATT_MIN_PCT), voir
   // wifi_config.h. Clé NVS "wfMode" ; clé absente -> ancienne clé booléenne "wfForce"
@@ -64,4 +72,7 @@ void markDirty();             // sauvegarde différée (<= NVS_COMMIT_MS)
 void saveNow();               // sauvegarde immédiate
 void loop();                  // à appeler dans loop()
 void resetAll();              // équivalent localStorage.clear()
+// Palette sombre réellement appliquée : thème Dark choisi et pas VColor (VColor utilise
+// toujours la palette Color, sans modifier darkTheme).
+inline bool darkPalette() { return d.darkTheme && !d.vColorTheme; }
 }

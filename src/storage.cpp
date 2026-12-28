@@ -65,6 +65,8 @@ void begin() {
   d.limitless  = prefs.getBool("lim", false);   // clé absente -> désactivé
   d.eco        = prefs.getBool("eco", true);    // clé absente -> mode ÉCO activé
   d.darkTheme  = prefs.getBool("thm", true);    // clé absente -> thème Dark
+  d.vColorTheme = prefs.getBool("vcol", false); // clé absente -> pas de thème VColor
+  d.vTestTheme = prefs.getBool("vtst", false);  // clé absente -> pas de thème VTest
   // Mode Wi-Fi : clé absente (anciens réglages) -> ancienne option booléenne "wfForce"
   // (vraie -> ON, fausse ou absente -> AUTO).
   if (prefs.isKey("wfMode")) d.wifiMode = prefs.getUChar("wfMode", WIFI_SET_AUTO);
@@ -121,6 +123,8 @@ void saveNow() {
   prefs.putBool("lim", d.limitless);
   prefs.putBool("eco", d.eco);
   prefs.putBool("thm", d.darkTheme);
+  prefs.putBool("vcol", d.vColorTheme);
+  prefs.putBool("vtst", d.vTestTheme);
   prefs.putUChar("wfMode", d.wifiMode);
   dirty = false;
   lastCommit = millis();
@@ -143,6 +147,8 @@ void resetAll() {
   const bool lim = d.limitless;   // réglage de l'appareil, conservé comme le volume
   const bool eco = d.eco;         // idem pour le mode ÉCO
   const bool thm = d.darkTheme;   // idem pour le thème de couleurs
+  const bool vcol = d.vColorTheme;   // idem pour le thème VColor
+  const bool vtst = d.vTestTheme;    // idem pour le thème VTest
   const uint8_t wfm = d.wifiMode;   // idem pour le mode Wi-Fi
   prefs.clear();
   d = PetData();
@@ -157,6 +163,8 @@ void resetAll() {
   d.limitless = lim;
   d.eco = eco;
   d.darkTheme = thm;
+  d.vColorTheme = vcol;
+  d.vTestTheme = vtst;
   d.wifiMode = wfm;
   saveNow();
 }

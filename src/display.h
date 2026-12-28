@@ -19,6 +19,12 @@ void setBrightness(uint8_t v);         // 0..255 ; 0 = rétroéclairage coupé (
 // toucher au réglage mémorisé ; false la rétablit. Le réveil de veille annule l'assombrissement.
 void setDimmed(bool dim);
 bool isDimmed();
+// Image couleur (thème VColor) : frameId de anims_color.h (FC_*), w x h pixels (40 x 32),
+// dessinée à la place de la grille 36 x 30, pas de pixel réduit (9 px pour 40 x 32 en
+// portrait), carrés séparés d'un espace de 1 px sur le fond du thème. Remplacée par la
+// grille normale dès que clear(), fillAll(), orFrame(), showFrame() ou setPixel() est appelé.
+void showColorFrame(uint16_t colorFrameId, uint8_t w, uint8_t h);
+bool colorActive();                   // vrai si une image couleur est affichée (ou à afficher)
 // Thème sombre AMOLED (fond noir). Un changement provoque un redessin complet.
 void setDarkTheme(bool dark);
 // Indicateurs latéraux (barre de menu et compteur de pas de l'original)

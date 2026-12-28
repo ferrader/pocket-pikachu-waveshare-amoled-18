@@ -18,7 +18,7 @@ void setup() {
   board::audioSetVolume(SPEAKER_VOLUME);
   lcd::begin();
   storage::begin();
-  lcd::setDarkTheme(storage::d.darkTheme);   // thème choisi (page THEME) : pas de flash vert au démarrage
+  lcd::setDarkTheme(storage::darkPalette());   // thème choisi (page THEME) : pas de flash vert au démarrage
   rtc::begin();               // RTC PCF85063 (RTC_NXP_Arduino), après board::begin() (bus I2C)
   pedometer::begin();
   input::begin();
@@ -30,10 +30,11 @@ static uint32_t lastActivity = 0;   // dernier contact (doigt / BOOT / évèneme
 
 void loop() {
   const bool eco = storage::d.eco;   // page ECO des réglages
-  // Thème de couleurs choisi dans la page THEME des réglages (Color / Dark), indépendant du
-  // mode ÉCO ; bascule immédiate (redessin complet). Podomètre à 50 Hz écran éteint
+  // Thème de couleurs choisi dans la page THEME des réglages (Color / Dark / VColor),
+  // indépendant du mode ÉCO ; bascule immédiate (redessin complet). VColor : palette Color
+  // (le thème Dark n'est jamais réappliqué). Podomètre à 50 Hz écran éteint
   // en mode ÉCO (moins de réveils du light sleep).
-  lcd::setDarkTheme(storage::d.darkTheme);
+  lcd::setDarkTheme(storage::darkPalette());
   pedometer::setSlow(eco && lcd::isAsleep());
   // Écran en veille, la lecture I2C du tactile n'est faite que toutes les
   // INPUT_SLEEP_POLL_MS, ou tout de suite si un doigt est posé (broche INT du tactile)

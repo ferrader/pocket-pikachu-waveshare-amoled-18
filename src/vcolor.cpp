@@ -1,0 +1,153 @@
+// Thème VColor : table des correspondances image d'origine -> animation couleur (voir vcolor.h).
+#include "vcolor.h"
+#include "anims.h"
+#include "anims_color.h"
+
+namespace vcolor {
+namespace {
+// Images particulières (prioritaires sur la table par animation ci-dessous).
+struct FrameMap { uint16_t f; uint8_t ac; };
+const FrameMap FRAMES[] = {
+  // Debout, amitié normale : regard vers le joueur après des pas -> gros plan « normal »
+  {F_STANDBASIC_LOOK, AC_FRIENDLYPIKACHU},
+  // Amitié « like » : regard gauche / droite puis contentement
+  {F_STANDLIKE_LOOKLEFT, AC_VERYFRIENDLYPIKACHU}, {F_STANDLIKE_LOOKRIGHT, AC_VERYFRIENDLYPIKACHU},
+  {F_STANDLIKE_HAPPYSTAND1, AC_VERYFRIENDLYPIKACHU}, {F_STANDLIKE_HAPPYSTAND2, AC_VERYFRIENDLYPIKACHU},
+  // Amitié « love » : salut
+  {F_STANDLOVE_HELLOLEFT, AC_WAVING}, {F_STANDLOVE_HELLORIGHT, AC_WAVING},
+  // Lettre terminée, montrée au joueur
+  {F_LETTER_LETTER, AC_PRESENTTHANKYOU},
+  // Sucette / glace
+  {F_LICKING_LOLLYPOP1, AC_JUICE}, {F_LICKING_LOLLYPOP2, AC_JUICE},
+  {F_LICKING_LOLLYPOPFALL, AC_FALLSOVERWALK},
+  {F_LICKING_ICECREAM1, AC_ICECREAM}, {F_LICKING_ICECREAM2, AC_ICECREAM},
+  {F_LICKING_ICECREAMFALL, AC_FALLSOVERWALK},
+  // Études
+  {F_STUDY_STUDYASKHISTORY, AC_HEADING}, {F_STUDY_STUDYASKMATHS, AC_HEADING},
+  {F_STUDY_STUDYASKENGLISH, AC_HEADING},
+  {F_STUDY_STUDYANSWERHISTORY, AC_PRESENTWINK}, {F_STUDY_STUDYANSWERMATHS, AC_PRESENTWINK},
+  {F_STUDY_STUDYANSWERENGLISH, AC_PRESENTWINK},
+  {F_STUDY_STUDYSLEEP1, AC_PIKACHUSLEEPS}, {F_STUDY_STUDYSLEEP2, AC_PIKACHUSLEEPS},
+  {F_STUDY_STUDYAWAKE, AC_WAKINGPIKACHU},
+  // Cubes : la tour tombe
+  {F_BUILDINGBLOCKS_FALL, AC_PULLUPSLOST},
+  // Sommeil : coucher (bâillement), entrée au lit / réveillé par des pas
+  {F_SLEEP_GOINGTOSLEEP, AC_YAWN},
+  {F_SLEEP_ENTERINGBED, AC_WAKINGPIKACHU},
+  // Repas : un plat par aliment, colère (table renversée)
+  {F_EATING_EATINGTOAST, AC_EATAPPLE}, {F_EATING_NOMNOMTOAST, AC_EATAPPLE},
+  {F_EATING_NOMNOMTOAST2, AC_EATAPPLE},
+  {F_EATING_EATINGONIGIRI, AC_POKEMONFOOD}, {F_EATING_NONOMONIGIRI, AC_POKEMONFOOD},
+  {F_EATING_NONOMONIGIRI2, AC_POKEMONFOOD},
+  {F_EATING_EATINGCHOPSTICKS, AC_MEALTIME}, {F_EATING_NOMNOMCHOPSTICKS, AC_MEALTIME},
+  {F_EATING_NOMNOMCHOPSTICKS2, AC_MEALTIME},
+  {F_EATING_ANGRYTOAST, AC_GRUMPYPIKACHU}, {F_EATING_ANGRYONIGIRI, AC_GRUMPYPIKACHU},
+  {F_EATING_ANGRY2, AC_GRUMPYPIKACHU}, {F_EATING_ANGRY3, AC_GRUMPYPIKACHU},
+};
+
+// Animation d'origine (A_*) -> animation couleur, pour toutes ses autres images.
+struct AnimMap { uint16_t a; uint8_t ac; };
+const AnimMap ANIMS_MAP[] = {
+  {A_STANDBASIC, AC_GREETINGS},          // debout, amitié normale
+  {A_STANDMAD, AC_GRUMPYPIKACHU},        // debout, fâché
+  {A_STANDLIKE, AC_COMEHERE},            // debout, amitié « like »
+  {A_STANDLOVE, AC_DANCETWO},            // debout, amitié « love » (queue qui remue)
+  {A_STANDLEFT, AC_PIKACHUBACK},         // Pikachu est parti (clignote avec l'écran vide)
+  {A_BACKFROMLEFT, AC_FALLSOVERRUN},     // retour : chute, étourdi
+  {A_WALK, AC_PIKACHUWALKS},             // marche
+  {A_HAPPY1, AC_YAWN},                   // yawnAnim()
+  {A_HAPPY2, AC_DANCE},                  // happySteps()
+  {A_TONGUEMAD, AC_GRUMPYPIKACHU},       // tongueAnim() (cadeau de 0)
+  {A_HEARTSMILES, AC_VERYHAPPYPIKACHU},  // heartSmiles()
+  {A_BACKFLIP, AC_AEROBICSUP},           // backFlip()
+  {A_LETTER, AC_WRITINGNAME},            // writingLetter() (écriture)
+  {A_PIANO, AC_RADIO},                   // playPiano()
+  {A_FLYING, AC_SWING},                  // flying()
+  {A_DIVING, AC_BUOYS},                  // diving()
+  {A_ROLLINGBALL, AC_ROLLING},           // rollingBall()
+  {A_HORN, AC_AEROBICSLEFT},             // playingHorn()
+  {A_STUDY, AC_WRITINGNAME},             // study() (au bureau)
+  {A_FLYINGKITE, AC_FISHINGPOKE},        // flyKite() (rapide : voir animFor())
+  {A_YOYO, AC_YOYO},                     // playingYoyo()
+  {A_RADIOCONTROL, AC_JUICE},            // playingRC()
+  {A_COMPUTER, AC_ARTTIME},              // computer()
+  {A_SANDCASTLE, AC_DIGGINGSAND},        // sandcastle() (après pas : DiggingDiglett, voir showF())
+  {A_READING, AC_NICETOMEETYOU},         // reading()
+  {A_BUILDINGBLOCKS, AC_PULLUPSMIDDLE},  // buildingBlocks()
+  {A_SLEEP, AC_PIKACHUSLEEPS},           // sleeping()
+  {A_BRUSHTEETH, AC_BRUSHTEETH},         // brushTeeth()
+  {A_BATH, AC_BATHTIME},                 // bathTime() (douche et bain)
+  {A_WATCHTV, AC_POKEBALLTV},            // watchTV()
+};
+
+// Plages d'images (indices 0-based inclusifs : image 1 = 0) jouées dans l'animation couleur
+// pour une image d'origine donnée. Image absente : toute l'animation, sauf si une autre image
+// de la séquence en cours (même animation couleur) a une plage (voir showF() de pet.cpp).
+// kind : thème et cas de l'entrée (VColor sans / après détection de pas, ou VTest sans /
+// après détection de pas).
+enum : uint8_t { R_VCOLOR, R_VTEST_NORMAL, R_VTEST_STEPS, R_VCOLOR_STEPS };
+constexpr uint16_t ANY_F = 0xFFFE;   // toute image d'origine (y compris BLANK en VTest)
+struct FrameRangeMap { uint16_t f; uint8_t ac; uint8_t kind; uint8_t first, last; };
+const FrameRangeMap RANGES[] = {
+  // watchTV() normale (STAND1/STAND2) : images 1 à 2 de PokeBallTV.
+  // F_WATCHTV_STAND1 est commune aux deux séquences : plage prise dans la séquence.
+  {F_WATCHTV_STAND2, AC_POKEBALLTV, R_VCOLOR, 0, 1},
+  // watchTV(true) après détection de pas (STAND1/JUMP) : images 1 à 6 de PokeBallTV.
+  {F_WATCHTV_JUMP, AC_POKEBALLTV, R_VCOLOR, 0, 5},
+  // computer() normale (STAND/LOOKUP) : images 1 à 2 d'ArtTime.
+  // F_COMPUTER_STAND est commune aux deux séquences : plage prise dans la séquence.
+  {F_COMPUTER_LOOKUP, AC_ARTTIME, R_VCOLOR, 0, 1},
+  // computer(true) après détection de pas (STAND/TABTAB) : images 1 à 4 d'ArtTime.
+  {F_COMPUTER_TABTAB, AC_ARTTIME, R_VCOLOR, 0, 3},
+  // sandcastle(true) après détection de pas (SAND1/SAND2, mêmes images que la version
+  // normale) : images 1 à 4 de DiggingDiglett (choisie par showF() de pet.cpp pendant
+  // SAND_STEPS_MS). La version normale garde DiggingSand entière (pas d'entrée).
+  {F_SANDCASTLE_SAND1, AC_DIGGINGDIGLETT, R_VCOLOR, 0, 3},
+  {F_SANDCASTLE_SAND2, AC_DIGGINGDIGLETT, R_VCOLOR, 0, 3},
+  // Juice (sucette LOLLYPOP1/2 et voiture télécommandée RADIOCONTROL_*, seules images
+  // associées à AC_JUICE) : images 1 à 3 sans pas ; images 1 à 5 après détection de pas
+  // pendant JUICE_STEPS_MS (playingRC(true), voir rcAfterSteps() de pet.cpp).
+  {ANY_F, AC_JUICE, R_VCOLOR, 0, 2},
+  {ANY_F, AC_JUICE, R_VCOLOR_STEPS, 0, 4},
+  // Thème VTest (Juice seule, toute image d'origine), sans détection de pas : images 1 à 3.
+  {ANY_F, AC_JUICE, R_VTEST_NORMAL, 0, 2},
+  // Thème VTest, après détection de pas : images 1 à 5 pendant VTEST_STEPS_MS (pet.cpp).
+  {ANY_F, AC_JUICE, R_VTEST_STEPS, 0, 4},
+};
+
+bool inAnim(uint16_t a, uint16_t f) {
+  if (a >= ANIM_COUNT) return false;
+  for (uint16_t i = 0; i < ANIMS[a].count; ++i)
+    if (ANIMS[a].frames[i] == f) return true;
+  return false;
+}
+}  // namespace
+
+uint8_t animFor(uint16_t f, bool still) {
+  if (f >= ANIM_FRAME_COUNT) return NONE;   // écran vide (BLANK) : comme le thème Color
+  // Arrêt de la marche (walkingStop() : image fixe) : debout, plus de marche.
+  if (still && f == F_WALK_STAND) return AC_GREETINGS;
+  // Cerf-volant rapide (flyKite(true)) : 8 images vers la gauche, 9 vers la droite.
+  if ((f >= F_FLYINGKITE_KITELEFTFAST1 && f < F_FLYINGKITE_KITELEFTFAST1 + 8) ||
+      (f >= F_FLYINGKITE_KITERIGHTFAST1 && f < F_FLYINGKITE_KITERIGHTFAST1 + 9))
+    return AC_FISHINGCAN;
+  for (const FrameMap& m : FRAMES)
+    if (m.f == f) return m.ac;
+  for (const AnimMap& m : ANIMS_MAP)
+    if (inAnim(m.a, f)) return m.ac;
+  return NONE;
+}
+
+// Plage d'images [first, last] de l'animation couleur ac pour l'image d'origine f ;
+// false si f n'a pas de plage propre. vtest : thème VTest ; afterSteps : après des pas.
+bool frameRange(uint16_t f, uint8_t ac, uint8_t& first, uint8_t& last, bool vtest,
+                bool afterSteps) {
+  const uint8_t kind = !vtest ? (afterSteps ? R_VCOLOR_STEPS : R_VCOLOR)
+                               : (afterSteps ? R_VTEST_STEPS : R_VTEST_NORMAL);
+  for (const FrameRangeMap& m : RANGES)
+    if (m.kind == kind && m.ac == ac && (m.f == f || m.f == ANY_F)) {
+      first = m.first; last = m.last; return true;
+    }
+  return false;
+}
+}  // namespace vcolor

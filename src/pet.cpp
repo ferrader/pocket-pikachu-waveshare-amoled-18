@@ -10,6 +10,11 @@
 #include <time.h>
 #include "board_waveshare.h"
 #include "anims.h"
+#include "anims_color.h"   // thème VColor : animations couleur
+#include "vcolor.h"        // thème VColor : correspondances image d'origine -> animation couleur
+// Plage d'images [first, last] (vcolor.cpp, déclarée ici : vcolor.h inchangé).
+namespace vcolor { bool frameRange(uint16_t f, uint8_t ac, uint8_t& first, uint8_t& last,
+                                   bool vtest = false, bool afterSteps = false); }
 #include "config.h"
 #include "display.h"
 #include "power.h"
@@ -101,7 +106,7 @@ constexpr uint8_t SET_ALARM_VOL = 3;   // volume de la sonnerie de l'alarme (D.a
 constexpr uint8_t SET_BRIGHT = 4;
 constexpr uint8_t SET_LIMIT = 5;
 constexpr uint8_t SET_ECO = 6;         // économie d'énergie ON / OFF
-constexpr uint8_t SET_THEME = 7;       // thème de couleurs Color / Dark
+constexpr uint8_t SET_THEME = 7;       // thème de couleurs Color / Dark / VColor
 constexpr uint8_t SET_WIFI_FORCE = 8;  // mode Wi-Fi AUTO / OFF / ON (D.wifiMode), juste avant WIFI
 constexpr uint8_t SET_WIFI = 9;        // informations Wi-Fi (lecture seule), juste avant RESET
 constexpr uint8_t SET_RESET = 10;      // RESET : STEP (compteur de pas) ou ALL (partie), dernière page
@@ -234,7 +239,98 @@ struct Player {
   Fn then = nullptr;
 } P;
 
-void showF(uint16_t f) { if (f == BLANK) lcd::clear(); else lcd::showFrame(f); }
+// Thème VColor : animation couleur affichée à la place des images de Pikachu. Le Player
+// ci-dessus continue de dérouler la séquence d'origine (durées, fin, bips, minuteurs
+// inchangés) ; chaque image d'origine affichée choisit l'animation couleur équivalente
+// (vcolor::animFor()), jouée en boucle avec ses propres durées par colorLoop(). Une image
+// d'origine qui correspond à l'animation couleur déjà jouée la laisse continuer.
+struct ColorPlayer {
+  uint8_t anim = vcolor::NONE;   // AC_* en cours (NONE : rien)
+  uint16_t i = 0;                // image courante
+  uint32_t t0 = 0;               // début de l'image courante
+  uint16_t first = 0, last = 0;  // plage d'images jouée en boucle (indices inclusifs)
+} CP;
+// Thème de test VTest (VColor + D.vTestTheme) : l'écran de Pikachu n'affiche que Juice :
+// images 1 à 3 sans pas, images 1 à 5 pendant VTEST_STEPS_MS = JUICE_STEPS_MS après une
+// réaction aux pas (stepReaction(), même signal et même délai que playingRC(true) en
+// VColor). Voir vTestAnim() et les entrées VTest de vcolor::RANGES.
+bool vTestOn() { return D.vColorTheme && D.vTestTheme; }
+constexpr uint32_t VTEST_STEPS_MS = 3000;   // = JUICE_STEPS_MS
+bool vtestSteps = false;      // état « après pas » en cours
+uint32_t vtestStepsAt = 0;    // début de l'état « après pas »
+bool vtestAfterSteps() {
+  if (vtestSteps && millis() - vtestStepsAt >= VTEST_STEPS_MS) vtestSteps = false;
+  return vtestSteps;
+}
+// Thème VColor : château de sable après une réaction aux pas (sandcastle(true)) ->
+// DiggingDiglett (images 1 à 4) pendant SAND_STEPS_MS, puis DiggingSand. Le Pikachu
+// d'origine reste en mode rapide 6000 ms (stepReaction()), comme dans le thème Color.
+constexpr uint32_t SAND_STEPS_MS = 3000;
+bool sandSteps = false;       // état « après pas » du château de sable en cours
+uint32_t sandStepsAt = 0;     // début de l'état « après pas »
+bool sandAfterSteps() {
+  if (sandSteps && (st != St::Sandcastle || millis() - sandStepsAt >= SAND_STEPS_MS))
+    sandSteps = false;
+  return sandSteps;
+}
+// Thème VColor : voiture télécommandée après une réaction aux pas (playingRC(true)) ->
+// Juice images 1 à 5 pendant JUICE_STEPS_MS, puis images 1 à 3. Le Pikachu d'origine
+// garde le rythme rapide de playingRC(true), comme dans le thème Color.
+constexpr uint32_t JUICE_STEPS_MS = 3000;
+bool rcSteps = false;         // état « après pas » de la voiture télécommandée en cours
+uint32_t rcStepsAt = 0;       // début de l'état « après pas »
+bool rcAfterSteps() {
+  if (rcSteps && (st != St::PlayingRC || millis() - rcStepsAt >= JUICE_STEPS_MS))
+    rcSteps = false;
+  return rcSteps;
+}
+// VTest : toujours Juice, quelle que soit l'image d'origine ; la plage (1 à 3, ou 1 à 5
+// après pas) est choisie par colorRangeFor() selon vtestAfterSteps().
+uint8_t vTestAnim() { return (uint8_t)AC_JUICE; }
+// Plage d'images [first, last] de l'animation couleur a pour l'image d'origine f.
+void colorRangeFor(uint16_t f, uint8_t a, bool still, uint16_t& first, uint16_t& last);
+void showF(uint16_t f, bool still);   // défini plus bas (argument par défaut : voir ci-dessous)
+void colorShowCurrent() {
+  const AnimColorInfo& a = ANIMS_COLOR[CP.anim];
+  lcd::showColorFrame(animColorFrameIdOf(CP.anim, CP.i), a.w, a.h);
+}
+void colorLoop() {
+  if (CP.anim == vcolor::NONE) return;
+  if (!D.vColorTheme || !lcd::colorActive()) { CP.anim = vcolor::NONE; return; }   // remplacée
+  if (mode != Mode::PET) return;   // écran quitté (menu en cours d'affichage) : image figée
+  const uint32_t now = millis();
+  if (vTestOn()) {   // VTest : animation et plage selon l'état « après pas » (peut changer sans showF())
+    const uint8_t a = vTestAnim();
+    uint16_t first, last;
+    colorRangeFor(BLANK, a, true, first, last);
+    if (a != CP.anim || first != CP.first || last != CP.last) {
+      CP.anim = a; CP.first = first; CP.last = last; CP.i = first; CP.t0 = now;
+      colorShowCurrent();
+      return;
+    }
+  }
+  // Château de sable : fin de l'état « après pas » -> retour à DiggingSand sans attendre
+  // le prochain changement d'image d'origine (VTest : géré ci-dessus).
+  if (!vTestOn() && CP.anim == AC_DIGGINGDIGLETT && !sandAfterSteps() && P.active && P.i < P.n) {
+    showF(P.buf[P.i].f, false);
+    return;
+  }
+  // Juice (VColor) : fin de l'état « après pas » -> retour aux images 1 à 3 sans attendre
+  // le prochain changement d'image d'origine.
+  if (!vTestOn() && CP.anim == AC_JUICE && P.active && P.i < P.n) {
+    uint16_t first, last;
+    colorRangeFor(P.buf[P.i].f, AC_JUICE, false, first, last);
+    if (first != CP.first || last != CP.last) { showF(P.buf[P.i].f, false); return; }
+  }
+  if (now - CP.t0 < animColorDurationOf(CP.anim, CP.i)) return;
+  CP.t0 = now;
+  if (CP.first == CP.last) return;   // plage d'une seule image : rien à changer
+  if (++CP.i > CP.last) CP.i = CP.first;
+  colorShowCurrent();
+}
+// Image d'origine f (ou BLANK) ; still : image fixe (still()). Thème VColor, écran de
+// Pikachu : animation couleur équivalente s'il y en a une, sinon rendu d'origine.
+void showF(uint16_t f, bool still = false);
 void stopPlayer() { P.active = false; P.then = nullptr; P.limitAt = 0; }
 void seqClear() { stopPlayer(); P.n = 0; }
 void seqAdd(uint16_t f, uint16_t ms) { if (P.n < 64) P.buf[P.n++] = {f, ms}; }
@@ -250,7 +346,7 @@ void play(std::initializer_list<Step> s, bool loop, Fn then = nullptr, uint32_t 
   for (const Step& x : s) seqAdd(x.f, x.ms);
   seqStart(loop, then, limitMs);
 }
-void still(uint16_t f) { stopPlayer(); showF(f); }
+void still(uint16_t f) { stopPlayer(); showF(f, true); }
 
 void playerLoop() {
   if (!P.active) return;
@@ -269,6 +365,46 @@ void playerLoop() {
   // Marche : un bip court au moment où une image de pas (walking1/walking2) apparaît.
   // Exécuté uniquement au changement d'image -> un seul bip par pas, non bloquant.
   if (st == St::Walking && (f == F_WALK_WALKING1 || f == F_WALK_WALKING2)) beep(WALK_BEEP_HZ);
+}
+
+void showF(uint16_t f, bool still) {
+  if (D.vColorTheme && mode == Mode::PET) {
+    // VTest : Juice pour toute image d'origine (y compris BLANK) (vTestAnim()). VColor,
+    // château de sable après pas : DiggingDiglett pendant SAND_STEPS_MS.
+    const uint8_t a = vTestOn()         ? vTestAnim()
+                      : sandAfterSteps() ? (uint8_t)AC_DIGGINGDIGLETT
+                                         : vcolor::animFor(f, still);
+    if (a != vcolor::NONE) {
+      uint16_t first, last;
+      colorRangeFor(f, a, still, first, last);
+      // même animation et même plage : elle continue
+      if (a == CP.anim && first == CP.first && last == CP.last && lcd::colorActive()) return;
+      CP.anim = a;
+      CP.first = first;
+      CP.last = last;
+      CP.i = first;
+      CP.t0 = millis();
+      colorShowCurrent();
+      return;
+    }
+  }
+  CP.anim = vcolor::NONE;
+  if (f == BLANK) lcd::clear(); else lcd::showFrame(f);
+}
+void colorRangeFor(uint16_t f, uint8_t a, bool still, uint16_t& first, uint16_t& last) {
+  // Plage d'images : celle de f, sinon celle d'une autre image de la séquence en cours
+  // (même animation couleur), sinon toute l'animation. Juice (VColor et VTest) : images
+  // 1 à 3 sans pas, 1 à 5 après pas (rcAfterSteps() en VColor, vtestAfterSteps() en VTest).
+  const bool vt = vTestOn();
+  const bool steps = vt ? vtestAfterSteps() : (a == AC_JUICE && rcAfterSteps());
+  const uint16_t cnt = ANIMS_COLOR[a].count;
+  uint8_t rf = 0, rl = 0;
+  bool ranged = vcolor::frameRange(f, a, rf, rl, vt, steps);
+  for (uint8_t k = 0; !ranged && !still && k < P.n; ++k)
+    if (vcolor::animFor(P.buf[k].f, false) == a) ranged = vcolor::frameRange(P.buf[k].f, a, rf, rl);
+  first = ranged ? rf : 0; last = ranged ? rl : cnt - 1;
+  if (last >= cnt) last = cnt - 1;
+  if (first > last) first = last;
 }
 
 // ------------------------------------------------------------------ minuteurs
@@ -535,6 +671,8 @@ void lickingThrow() {
 }
 void sandcastle(bool fast = false) {
   st = St::Sandcastle;
+  sandSteps = fast;             // thème VColor : DiggingDiglett après pas (SAND_STEPS_MS)
+  if (fast) sandStepsAt = millis();
   uint16_t ms = fast ? 500 : 2000;
   play({{F_SANDCASTLE_SAND1, ms}, {F_SANDCASTLE_SAND2, ms}}, true);
 }
@@ -613,6 +751,8 @@ void flyKite(bool fast = false) {
 }
 void playingRC(bool fast = false) {
   st = St::PlayingRC;
+  rcSteps = fast;               // thème VColor : Juice images 1 à 5 après pas (JUICE_STEPS_MS)
+  if (fast) rcStepsAt = millis();
   uint16_t sp = fast ? 400 : 800, back = fast ? 1200 : 2400;
   seqClear();
   for (int k = 0; k < 10; ++k) seqAdd(F_RADIOCONTROL_RADIO1 + k, (k == 4 || k == 9) ? back + sp : sp);
@@ -852,6 +992,8 @@ void showEnd() {
 
 // Action différée après une série de pas (ShakingSteps : actionTimeOut)
 void stepReaction() {
+  vtestSteps = true;            // thème VTest : Juice images 1 à 5 (VTEST_STEPS_MS)
+  vtestStepsAt = millis();
   switch (st) {
     case St::Left:
       if (consecutiveSteps >= 20) backFromLeft();
@@ -1180,14 +1322,17 @@ void showEcoSetting() {
   drawText("ECO", 5, 8);
   drawText(D.eco ? "ON" : "OFF", 5, 16);
 }
-// Page THEME (après ECO), même mise en page : en-tête OPTIONS, « > THEME » puis « Color » ou
-// « Dark » en dessous. B bascule entre les deux ; la palette change aussitôt.
+// Page THEME (après ECO), même mise en page : en-tête OPTIONS, « > THEME » puis « Color »,
+// « Dark », « VColor » ou « VTest » en dessous. B fait défiler Color -> Dark -> VColor ->
+// VTest -> Color ; la palette change aussitôt. VColor : palette Color + animations couleur de
+// Pikachu (D.vColorTheme), D.darkTheme n'est pas modifié en passant à VColor. VTest : VColor
+// + D.vTestTheme (Juice seule).
 void showThemeSetting() {
   still(BLANK);
   drawSettingsHeader();                                     // en-tête (sans curseur ni flèche)
   blitRect(F_SETTINGSBACKUP_SOUND, 0, 17, 3, 3, 0, 9);       // curseur « > »
   drawText("THEME", 5, 8);
-  drawText(D.darkTheme ? "Dark" : "Color", 5, 16);
+  drawText(vTestOn() ? "VTest" : (D.vColorTheme ? "VColor" : (D.darkTheme ? "Dark" : "Color")), 5, 16);
 }
 // Page WIFI MODE (après THEME, avant WIFI) : en-tête OPTIONS, « > WIFI » puis « MODE » et
 // le libellé du mode en dessous (AUTO, FORCE OFF, FORCE ON). B fait défiler D.wifiMode
@@ -1987,8 +2132,11 @@ void onB() {
         showSettings();
       }
       else if (setSel == SET_THEME) {
-        D.darkTheme = !D.darkTheme;
-        lcd::setDarkTheme(D.darkTheme);   // redessin complet avec la nouvelle palette
+        if (vTestOn()) { D.vTestTheme = false; D.vColorTheme = false; D.darkTheme = false; }   // VTest -> Color
+        else if (D.vColorTheme) D.vTestTheme = true;                         // VColor -> VTest
+        else if (!D.darkTheme) D.darkTheme = true;                            // Color -> Dark
+        else { D.vColorTheme = true; D.vTestTheme = false; }                  // Dark -> VColor
+        lcd::setDarkTheme(storage::darkPalette());   // redessin complet avec la nouvelle palette
         storage::saveNow();
         showSettings();
       }
@@ -2408,6 +2556,7 @@ void loop() {
   timerLoop();        // minuteur : décompte et sonnerie, écran allumé ou non
   timersLoop();
   playerLoop();
+  colorLoop();        // thème VColor : images des animations couleur
   dynamicScreens();
   if (offAt && (int32_t)(now - offAt) >= 0 && mode != Mode::OFF) { switchOff(); }
   if (mode == Mode::PET || mode == Mode::STATE) lcd::setMenu(menuSel);

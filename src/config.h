@@ -12,6 +12,10 @@ static constexpr int      ICON_SCALE      = 2;  // agrandissement des pictogramm
 static constexpr uint16_t COL_BG     = 0x9DEE;  // vert LCD
 static constexpr uint16_t COL_PIX_ON = 0x18C3;  // pixel allumé
 static constexpr uint16_t COL_PIX_OFF= 0x94AC;  // pixel éteint (léger fantôme)
+// Thème VColor (animations couleur 40 x 32 de anims_color.*) : les pixels blancs (fond des
+// images, ANIMC_COL_WHITE) sont dessinés comme les pixels éteints de la grille Color
+// (COL_PIX_OFF, fantôme sur fond COL_BG). false : blanc de ANIMC_PALETTE.
+static constexpr bool     VCOLOR_WHITE_AS_OFF = true;
 static constexpr uint8_t  BRIGHT_ON  = 110;     // luminosité au démarrage (la veille coupe
                                                 // l'écran puis restaure la luminosité d'avant)
 
