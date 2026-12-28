@@ -274,7 +274,8 @@ bool sandAfterSteps() {
   return sandSteps;
 }
 // Thème VColor : voiture télécommandée après une réaction aux pas (playingRC(true)) ->
-// Juice images 1 à 5 pendant JUICE_STEPS_MS, puis images 1 à 3. Le Pikachu d'origine
+// SurfSuccess (images 1 à 5) pendant JUICE_STEPS_MS au lieu de SurfFirstTime (images 1
+// à 3), puis SurfFirstTime (même mécanisme que les cubes). Le Pikachu d'origine
 // garde le rythme rapide de playingRC(true), comme dans le thème Color.
 constexpr uint32_t JUICE_STEPS_MS = 3000;
 bool rcSteps = false;         // état « après pas » de la voiture télécommandée en cours
@@ -284,9 +285,61 @@ bool rcAfterSteps() {
     rcSteps = false;
   return rcSteps;
 }
-// VTest : toujours Juice, quelle que soit l'image d'origine ; la plage (1 à 3, ou 1 à 5
+// Thème VColor : salut après une réaction aux pas (standLoveLook()) -> Waving images 1 à 4
+// pendant WAVING_STEPS_MS, puis images 1 à 3 (même mécanisme que la voiture télécommandée).
+constexpr uint32_t WAVING_STEPS_MS = 3000;   // = JUICE_STEPS_MS
+bool wavingSteps = false;     // état « après pas » du salut en cours
+uint32_t wavingStepsAt = 0;   // début de l'état « après pas »
+bool wavingAfterSteps() {
+  if (wavingSteps && (st != St::StandLove || millis() - wavingStepsAt >= WAVING_STEPS_MS))
+    wavingSteps = false;
+  return wavingSteps;
+}
+// Thème VColor : cubes après une réaction aux pas (buildingBlocksThrow()) -> PullUpsSuccess
+// pendant BLOCKS_STEPS_MS au lieu de PullUpsLost (sauf F_BUILDINGBLOCKS_FALL), puis
+// PullUpsLost (même mécanisme que le salut, fenêtre dédiée).
+constexpr uint32_t BLOCKS_STEPS_MS = 3000;   // = WAVING_STEPS_MS
+bool blocksSteps = false;     // état « après pas » des cubes en cours
+uint32_t blocksStepsAt = 0;   // début de l'état « après pas »
+bool blocksAfterSteps() {
+  if (blocksSteps && (st != St::Busy || millis() - blocksStepsAt >= BLOCKS_STEPS_MS))
+    blocksSteps = false;
+  return blocksSteps;
+}
+// Thème VColor : lecture après une réaction aux pas (stepReaction(), St::Reading) ->
+// HulaHoop joué plus vite pendant READING_STEPS_MS (durées d'image divisées par deux, au
+// moins READING_FAST_MIN_MS), puis durées d'origine (même mécanisme que le salut).
+constexpr uint32_t READING_STEPS_MS = 3000;   // = WAVING_STEPS_MS
+constexpr uint16_t READING_FAST_MIN_MS = 100;
+bool readingSteps = false;    // état « après pas » de la lecture en cours
+uint32_t readingStepsAt = 0;  // début de l'état « après pas »
+bool readingAfterSteps() {
+  if (readingSteps && (st != St::Reading || millis() - readingStepsAt >= READING_STEPS_MS))
+    readingSteps = false;
+  return readingSteps;
+}
+// Durée de l'image i de l'animation couleur a : celle du GIF (animColorDurationOf()), sauf
+// HulaHoop pendant la fenêtre de pas de la lecture (VColor, hors VTest) : moitié, >= 100 ms.
+uint16_t colorFrameMs(uint8_t a, uint16_t i) {
+  const uint16_t d = animColorDurationOf(a, i);
+  if (a == AC_HULAHOOP && !vTestOn() && readingAfterSteps())
+    return d / 2 > READING_FAST_MIN_MS ? d / 2 : (d < READING_FAST_MIN_MS ? d : READING_FAST_MIN_MS);
+  return d;
+}
+// Animation couleur VColor de l'image d'origine f : PullUpsSuccess à la place de
+// PullUpsLost pendant la fenêtre de pas des cubes (F_BUILDINGBLOCKS_FALL exclue) ;
+// SurfSuccess à la place de SurfFirstTime pendant la fenêtre de pas de la voiture
+// télécommandée.
+uint8_t vColorAnim(uint16_t f, bool still) {
+  const uint8_t a = vcolor::animFor(f, still);
+  if (a == AC_PULLUPSLOST && f != F_BUILDINGBLOCKS_FALL && blocksAfterSteps())
+    return (uint8_t)AC_PULLUPSSUCCESS;
+  if (a == AC_SURFFIRSTTIME && rcAfterSteps()) return (uint8_t)AC_SURFSUCCESS;
+  return a;
+}
+// VTest : toujours Waving, quelle que soit l'image d'origine ; la plage (1 à 3, ou 1 à 4
 // après pas) est choisie par colorRangeFor() selon vtestAfterSteps().
-uint8_t vTestAnim() { return (uint8_t)AC_JUICE; }
+uint8_t vTestAnim() { return (uint8_t)AC_WAVING; }
 // Plage d'images [first, last] de l'animation couleur a pour l'image d'origine f.
 void colorRangeFor(uint16_t f, uint8_t a, bool still, uint16_t& first, uint16_t& last);
 void showF(uint16_t f, bool still);   // défini plus bas (argument par défaut : voir ci-dessous)
@@ -315,14 +368,26 @@ void colorLoop() {
     showF(P.buf[P.i].f, false);
     return;
   }
-  // Juice (VColor) : fin de l'état « après pas » -> retour aux images 1 à 3 sans attendre
-  // le prochain changement d'image d'origine.
-  if (!vTestOn() && CP.anim == AC_JUICE && P.active && P.i < P.n) {
+  // Juice / Waving (VColor) : fin de l'état « après pas » -> retour aux images 1 à 3 sans
+  // attendre le prochain changement d'image d'origine.
+  if (!vTestOn() && (CP.anim == AC_JUICE || CP.anim == AC_WAVING) && P.active && P.i < P.n) {
     uint16_t first, last;
-    colorRangeFor(P.buf[P.i].f, AC_JUICE, false, first, last);
+    colorRangeFor(P.buf[P.i].f, CP.anim, false, first, last);
     if (first != CP.first || last != CP.last) { showF(P.buf[P.i].f, false); return; }
   }
-  if (now - CP.t0 < animColorDurationOf(CP.anim, CP.i)) return;
+  // Cubes (VColor) : fin de l'état « après pas » -> retour à PullUpsLost sans attendre le
+  // prochain changement d'image d'origine.
+  if (!vTestOn() && CP.anim == AC_PULLUPSSUCCESS && !blocksAfterSteps() && P.active && P.i < P.n) {
+    showF(P.buf[P.i].f, false);
+    return;
+  }
+  // Voiture télécommandée (VColor) : fin de l'état « après pas » -> retour à SurfFirstTime
+  // sans attendre le prochain changement d'image d'origine.
+  if (!vTestOn() && CP.anim == AC_SURFSUCCESS && !rcAfterSteps() && P.active && P.i < P.n) {
+    showF(P.buf[P.i].f, false);
+    return;
+  }
+  if (now - CP.t0 < colorFrameMs(CP.anim, CP.i)) return;
   CP.t0 = now;
   if (CP.first == CP.last) return;   // plage d'une seule image : rien à changer
   if (++CP.i > CP.last) CP.i = CP.first;
@@ -370,10 +435,12 @@ void playerLoop() {
 void showF(uint16_t f, bool still) {
   if (D.vColorTheme && mode == Mode::PET) {
     // VTest : Juice pour toute image d'origine (y compris BLANK) (vTestAnim()). VColor,
-    // château de sable après pas : DiggingDiglett pendant SAND_STEPS_MS.
+    // château de sable après pas : DiggingDiglett pendant SAND_STEPS_MS ; cubes après pas :
+    // PullUpsSuccess pendant BLOCKS_STEPS_MS ; voiture télécommandée après pas : SurfSuccess
+    // pendant JUICE_STEPS_MS (vColorAnim()).
     const uint8_t a = vTestOn()         ? vTestAnim()
                       : sandAfterSteps() ? (uint8_t)AC_DIGGINGDIGLETT
-                                         : vcolor::animFor(f, still);
+                                         : vColorAnim(f, still);
     if (a != vcolor::NONE) {
       uint16_t first, last;
       colorRangeFor(f, a, still, first, last);
@@ -393,10 +460,16 @@ void showF(uint16_t f, bool still) {
 }
 void colorRangeFor(uint16_t f, uint8_t a, bool still, uint16_t& first, uint16_t& last) {
   // Plage d'images : celle de f, sinon celle d'une autre image de la séquence en cours
-  // (même animation couleur), sinon toute l'animation. Juice (VColor et VTest) : images
-  // 1 à 3 sans pas, 1 à 5 après pas (rcAfterSteps() en VColor, vtestAfterSteps() en VTest).
+  // (même animation couleur), sinon toute l'animation. Juice : images 1 à 3 (VColor), 1 à 3
+  // sans pas et 1 à 5 après pas (vtestAfterSteps(), VTest). SurfFirstTime / SurfSuccess
+  // (voiture télécommandée) : images 1 à 3 sans pas, 1 à 5 après pas (rcAfterSteps()).
+  // Waving : images 1 à 3 sans pas, 1 à 4 après pas (wavingAfterSteps() en VColor,
+  // vtestAfterSteps() en VTest). PullUpsSuccess (cubes) : images 1 à 6 après pas
+  // (blocksAfterSteps()).
   const bool vt = vTestOn();
-  const bool steps = vt ? vtestAfterSteps() : (a == AC_JUICE && rcAfterSteps());
+  const bool steps = vt ? vtestAfterSteps()
+                        : ((a == AC_SURFSUCCESS && rcAfterSteps()) || (a == AC_WAVING && wavingAfterSteps()) ||
+                           (a == AC_PULLUPSSUCCESS && blocksAfterSteps()));
   const uint16_t cnt = ANIMS_COLOR[a].count;
   uint8_t rf = 0, rl = 0;
   bool ranged = vcolor::frameRange(f, a, rf, rl, vt, steps);
@@ -569,6 +642,8 @@ void standLove() {
 }
 void standLoveLook() {
   st = St::StandLove;
+  wavingSteps = true;           // thème VColor : Waving images 1 à 4 après pas (WAVING_STEPS_MS)
+  wavingStepsAt = millis();
   play({{F_STANDLOVE_HELLOLEFT, 500}, {F_STANDLOVE_HELLORIGHT, 500},
         {F_STANDLOVE_HELLOLEFT, 500}, {F_STANDLOVE_HELLORIGHT, 500}}, false, standLove);
 }
@@ -701,6 +776,8 @@ void buildingBlocks() {
 }
 void buildingBlocksThrow() {
   st = St::Busy;
+  blocksSteps = true;           // thème VColor : PullUpsSuccess après pas (BLOCKS_STEPS_MS)
+  blocksStepsAt = millis();
   seqClear();
   for (int k = 1; k < 18; ++k) seqAdd(k % 2 == 0 ? F_BUILDINGBLOCKS_SHAKE : F_BUILDINGBLOCKS_HOLDTRY, 125);
   seqAdd(F_BUILDINGBLOCKS_HOLDTRY, 1000);
@@ -751,7 +828,7 @@ void flyKite(bool fast = false) {
 }
 void playingRC(bool fast = false) {
   st = St::PlayingRC;
-  rcSteps = fast;               // thème VColor : Juice images 1 à 5 après pas (JUICE_STEPS_MS)
+  rcSteps = fast;               // thème VColor : SurfSuccess après pas (JUICE_STEPS_MS)
   if (fast) rcStepsAt = millis();
   uint16_t sp = fast ? 400 : 800, back = fast ? 1200 : 2400;
   seqClear();
@@ -1013,6 +1090,8 @@ void stepReaction() {
       setTimer(T_AUX1, 6000, [] { sandcastle(false); });
       break;
     case St::Reading:
+      readingSteps = true;      // thème VColor : HulaHoop plus rapide (READING_STEPS_MS)
+      readingStepsAt = millis();
       still(F_READING_NEXTPAGE);
       setTimer(T_AUX1, 1100, [] { reading(); });
       break;
@@ -1322,17 +1401,16 @@ void showEcoSetting() {
   drawText("ECO", 5, 8);
   drawText(D.eco ? "ON" : "OFF", 5, 16);
 }
-// Page THEME (après ECO), même mise en page : en-tête OPTIONS, « > THEME » puis « Color »,
-// « Dark », « VColor » ou « VTest » en dessous. B fait défiler Color -> Dark -> VColor ->
-// VTest -> Color ; la palette change aussitôt. VColor : palette Color + animations couleur de
-// Pikachu (D.vColorTheme), D.darkTheme n'est pas modifié en passant à VColor. VTest : VColor
-// + D.vTestTheme (Juice seule).
+// Page THEME (après ECO), même mise en page : en-tête OPTIONS, « > THEME » puis « Original »,
+// « Color », « Dark » ou « VTest » en dessous. B fait défiler Original -> Color -> Dark ->
+// VTest -> Original ; la palette change aussitôt. Color (D.vColorTheme) : palette Original +
+// animations couleur de Pikachu. VTest : Color + D.vTestTheme (Juice seule).
 void showThemeSetting() {
   still(BLANK);
   drawSettingsHeader();                                     // en-tête (sans curseur ni flèche)
   blitRect(F_SETTINGSBACKUP_SOUND, 0, 17, 3, 3, 0, 9);       // curseur « > »
   drawText("THEME", 5, 8);
-  drawText(vTestOn() ? "VTest" : (D.vColorTheme ? "VColor" : (D.darkTheme ? "Dark" : "Color")), 5, 16);
+  drawText(vTestOn() ? "VTest" : (D.vColorTheme ? "Color" : (D.darkTheme ? "Dark" : "Original")), 5, 16);
 }
 // Page WIFI MODE (après THEME, avant WIFI) : en-tête OPTIONS, « > WIFI » puis « MODE » et
 // le libellé du mode en dessous (AUTO, FORCE OFF, FORCE ON). B fait défiler D.wifiMode
@@ -2132,10 +2210,10 @@ void onB() {
         showSettings();
       }
       else if (setSel == SET_THEME) {
-        if (vTestOn()) { D.vTestTheme = false; D.vColorTheme = false; D.darkTheme = false; }   // VTest -> Color
-        else if (D.vColorTheme) D.vTestTheme = true;                         // VColor -> VTest
-        else if (!D.darkTheme) D.darkTheme = true;                            // Color -> Dark
-        else { D.vColorTheme = true; D.vTestTheme = false; }                  // Dark -> VColor
+        if (vTestOn()) { D.vTestTheme = false; D.vColorTheme = false; D.darkTheme = false; }   // VTest -> Original
+        else if (D.vColorTheme) { D.vColorTheme = false; D.vTestTheme = false; D.darkTheme = true; } // Color -> Dark
+        else if (D.darkTheme) { D.darkTheme = false; D.vColorTheme = true; D.vTestTheme = true; }    // Dark -> VTest
+        else { D.vColorTheme = true; D.vTestTheme = false; D.darkTheme = false; }                    // Original -> Color
         lcd::setDarkTheme(storage::darkPalette());   // redessin complet avec la nouvelle palette
         storage::saveNow();
         showSettings();

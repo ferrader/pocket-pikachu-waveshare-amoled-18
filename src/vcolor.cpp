@@ -19,9 +19,7 @@ const FrameMap FRAMES[] = {
   {F_LETTER_LETTER, AC_PRESENTTHANKYOU},
   // Sucette / glace
   {F_LICKING_LOLLYPOP1, AC_JUICE}, {F_LICKING_LOLLYPOP2, AC_JUICE},
-  {F_LICKING_LOLLYPOPFALL, AC_FALLSOVERWALK},
   {F_LICKING_ICECREAM1, AC_ICECREAM}, {F_LICKING_ICECREAM2, AC_ICECREAM},
-  {F_LICKING_ICECREAMFALL, AC_FALLSOVERWALK},
   // Études
   {F_STUDY_STUDYASKHISTORY, AC_HEADING}, {F_STUDY_STUDYASKMATHS, AC_HEADING},
   {F_STUDY_STUDYASKENGLISH, AC_HEADING},
@@ -34,15 +32,13 @@ const FrameMap FRAMES[] = {
   // Sommeil : coucher (bâillement), entrée au lit / réveillé par des pas
   {F_SLEEP_GOINGTOSLEEP, AC_YAWN},
   {F_SLEEP_ENTERINGBED, AC_WAKINGPIKACHU},
-  // Repas : un plat par aliment, colère (table renversée)
+  // Repas : un plat par aliment (colère / table renversée : images d'origine)
   {F_EATING_EATINGTOAST, AC_EATAPPLE}, {F_EATING_NOMNOMTOAST, AC_EATAPPLE},
   {F_EATING_NOMNOMTOAST2, AC_EATAPPLE},
   {F_EATING_EATINGONIGIRI, AC_POKEMONFOOD}, {F_EATING_NONOMONIGIRI, AC_POKEMONFOOD},
   {F_EATING_NONOMONIGIRI2, AC_POKEMONFOOD},
   {F_EATING_EATINGCHOPSTICKS, AC_MEALTIME}, {F_EATING_NOMNOMCHOPSTICKS, AC_MEALTIME},
   {F_EATING_NOMNOMCHOPSTICKS2, AC_MEALTIME},
-  {F_EATING_ANGRYTOAST, AC_GRUMPYPIKACHU}, {F_EATING_ANGRYONIGIRI, AC_GRUMPYPIKACHU},
-  {F_EATING_ANGRY2, AC_GRUMPYPIKACHU}, {F_EATING_ANGRY3, AC_GRUMPYPIKACHU},
 };
 
 // Animation d'origine (A_*) -> animation couleur, pour toutes ses autres images.
@@ -51,7 +47,7 @@ const AnimMap ANIMS_MAP[] = {
   {A_STANDBASIC, AC_GREETINGS},          // debout, amitié normale
   {A_STANDMAD, AC_GRUMPYPIKACHU},        // debout, fâché
   {A_STANDLIKE, AC_COMEHERE},            // debout, amitié « like »
-  {A_STANDLOVE, AC_DANCETWO},            // debout, amitié « love » (queue qui remue)
+  {A_STANDLOVE, AC_WAVING},              // debout, amitié « love » (queue qui remue)
   {A_STANDLEFT, AC_PIKACHUBACK},         // Pikachu est parti (clignote avec l'écran vide)
   {A_BACKFROMLEFT, AC_FALLSOVERRUN},     // retour : chute, étourdi
   {A_WALK, AC_PIKACHUWALKS},             // marche
@@ -69,11 +65,11 @@ const AnimMap ANIMS_MAP[] = {
   {A_STUDY, AC_WRITINGNAME},             // study() (au bureau)
   {A_FLYINGKITE, AC_FISHINGPOKE},        // flyKite() (rapide : voir animFor())
   {A_YOYO, AC_YOYO},                     // playingYoyo()
-  {A_RADIOCONTROL, AC_JUICE},            // playingRC()
+  {A_RADIOCONTROL, AC_SURFFIRSTTIME},    // playingRC() (après pas : AC_SURFSUCCESS, voir RANGES)
   {A_COMPUTER, AC_ARTTIME},              // computer()
   {A_SANDCASTLE, AC_DIGGINGSAND},        // sandcastle() (après pas : DiggingDiglett, voir showF())
-  {A_READING, AC_NICETOMEETYOU},         // reading()
-  {A_BUILDINGBLOCKS, AC_PULLUPSMIDDLE},  // buildingBlocks()
+  {A_READING, AC_HULAHOOP},              // reading()
+  {A_BUILDINGBLOCKS, AC_PULLUPSLOST},    // buildingBlocks() (après pas : AC_PULLUPSSUCCESS, voir RANGES)
   {A_SLEEP, AC_PIKACHUSLEEPS},           // sleeping()
   {A_BRUSHTEETH, AC_BRUSHTEETH},         // brushTeeth()
   {A_BATH, AC_BATHTIME},                 // bathTime() (douche et bain)
@@ -104,15 +100,34 @@ const FrameRangeMap RANGES[] = {
   // SAND_STEPS_MS). La version normale garde DiggingSand entière (pas d'entrée).
   {F_SANDCASTLE_SAND1, AC_DIGGINGDIGLETT, R_VCOLOR, 0, 3},
   {F_SANDCASTLE_SAND2, AC_DIGGINGDIGLETT, R_VCOLOR, 0, 3},
-  // Juice (sucette LOLLYPOP1/2 et voiture télécommandée RADIOCONTROL_*, seules images
-  // associées à AC_JUICE) : images 1 à 3 sans pas ; images 1 à 5 après détection de pas
-  // pendant JUICE_STEPS_MS (playingRC(true), voir rcAfterSteps() de pet.cpp).
+  // Juice (sucette LOLLYPOP1/2, seules images associées à AC_JUICE en VColor) : images 1 à 3.
+  // L'entrée « après pas » n'est plus atteinte en VColor depuis que la voiture
+  // télécommandée utilise SurfFirstTime / SurfSuccess (conservée telle quelle).
   {ANY_F, AC_JUICE, R_VCOLOR, 0, 2},
   {ANY_F, AC_JUICE, R_VCOLOR_STEPS, 0, 4},
+  // Voiture télécommandée (playingRC()) : SurfFirstTime (images 1 à 3) sans pas ; après
+  // détection de pas, SurfSuccess (images 1 à 5) pendant JUICE_STEPS_MS (playingRC(true),
+  // choisie par showF(), voir rcAfterSteps() et vColorAnim() de pet.cpp).
+  {ANY_F, AC_SURFFIRSTTIME, R_VCOLOR, 0, 2},
+  {ANY_F, AC_SURFSUCCESS, R_VCOLOR_STEPS, 0, 4},
+  // Waving (amitié « love » : standLove() et salut HELLOLEFT/HELLORIGHT) : images 1 à 3
+  // sans pas ; images 1 à 4 après détection de pas pendant WAVING_STEPS_MS
+  // (standLoveLook(), voir wavingAfterSteps() de pet.cpp).
+  {ANY_F, AC_WAVING, R_VCOLOR, 0, 2},
+  {ANY_F, AC_WAVING, R_VCOLOR_STEPS, 0, 3},
+  // Cubes (buildingBlocks()) : PullUpsLost sans pas ; après détection de pas, PullUpsSuccess
+  // (images 1 à 6) pendant BLOCKS_STEPS_MS (choisie par showF(), voir blocksAfterSteps() de
+  // pet.cpp). F_BUILDINGBLOCKS_FALL garde PullUpsLost (table FRAMES).
+  {ANY_F, AC_PULLUPSSUCCESS, R_VCOLOR_STEPS, 0, 5},
   // Thème VTest (Juice seule, toute image d'origine), sans détection de pas : images 1 à 3.
   {ANY_F, AC_JUICE, R_VTEST_NORMAL, 0, 2},
   // Thème VTest, après détection de pas : images 1 à 5 pendant VTEST_STEPS_MS (pet.cpp).
   {ANY_F, AC_JUICE, R_VTEST_STEPS, 0, 4},
+  // Thème VTest, Waving (affichée pour toute image d'origine, vTestAnim() de pet.cpp) :
+  // images 1 à 3 sans pas ; images 1 à 4 après détection de pas pendant WAVING_STEPS_MS
+  // (wavingAfterSteps() de pet.cpp).
+  {ANY_F, AC_WAVING, R_VTEST_NORMAL, 0, 2},
+  {ANY_F, AC_WAVING, R_VTEST_STEPS, 0, 3},
 };
 
 bool inAnim(uint16_t a, uint16_t f) {

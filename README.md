@@ -1,11 +1,29 @@
-# Pocket Pikachu – Waveshare ESP32-S3-Touch-AMOLED-1.8
+# Pocket Pikachu – Waveshare ESP32-S3-Touch-AMOLED-1.8 (color)
 
 A personal port of the web emulator
 [Pocket-pikachu-emulator](https://github.com/Alberto-rp/Pocket-pikachu-emulator) (a Pikachu
-pedometer / virtual pet) to the **Waveshare ESP32-S3-Touch-AMOLED-1.8** board (1.8″ AMOLED,
-368 × 448). Written in C++ with the Arduino framework and PlatformIO. The original 36 × 30 pixel
-LCD is drawn on the AMOLED with 10 × 10 px pixels; board-specific code is isolated in
-`src/board_waveshare.*`.
+pedometer / virtual pet) to the **Waveshare ESP32-S3-Touch-AMOLED-1.8** board (ESP32-S3,
+1.8″ AMOLED, 368 × 448). Written in C++ with the Arduino framework and PlatformIO. The original
+36 × 30 pixel LCD is drawn on the AMOLED with 10 × 10 px pixels; board-specific code is isolated
+in `src/board_waveshare.*`.
+
+This version adds **color animations** (four-color palette: white, black, yellow, brown) that
+replace Pikachu's original monochrome frames when the **Color** theme is selected.
+
+## Themes
+
+The theme is chosen in **Settings > THEME** (B moves to the next theme, the screen is redrawn at
+once). Themes are listed in cycle order:
+
+| Theme | Description |
+|---|---|
+| **Original** | Original monochrome images with the light palette. |
+| **Color** | Color animations (VColor): each original Pikachu frame is replaced by an equivalent color animation from `src/anims_color.*`. Light palette for the rest of the screen. |
+| **Dark** | Original images with the dark AMOLED palette (default on a fresh install). |
+| **VTest** | Test theme: `AC_WAVING` is shown for every original image, frames 1–3 normally and frames 1–4 in the window after a step reaction. |
+
+After VTest, the cycle returns to Original. The choice is saved in NVS (`thm`, `vcol`, `vtst`
+keys).
 
 ## Hardware and build
 
@@ -68,6 +86,7 @@ On the Pikachu screen:
 
 Pages, browsed with A / C, B acts on the page: DIFF LEVEL, REL DROP, SOUND, ALARM VOL, BRIGHT,
 LIMITLESS, ECO, THEME, WIFI MODE, WIFI (read-only), RESET.
+THEME cycles through Original, Color, Dark and VTest (see [Themes](#themes)).
 
 ### RESET
 
@@ -98,7 +117,8 @@ LIMITLESS, ECO, THEME, WIFI MODE, WIFI (read-only), RESET.
   (easy / medium / hard). The last threshold ends the game.
 - **LIMITLESS mode** (Settings): no end of game. Tiers use the hard-mode thresholds whatever the
   difficulty.
-- **Power saving**: ECO mode (dimming, screen off, light sleep on battery), dark theme.
+- **Power saving**: ECO mode (dimming, screen off, light sleep on battery), Dark theme.
+- **Themes**: Original, Color (color animations), Dark and VTest (see [Themes](#themes)).
 - **Wi-Fi**: up to 5 saved networks, configuration web page, fallback access point, WIFI MODE
   AUTO / FORCE OFF / FORCE ON.
 
@@ -168,6 +188,57 @@ walking animation if you were walking with the screen off. **Sleep** blocks walk
   `src/pet.cpp`. Check those files for current values rather than relying on copies.
 - Steps in menus, with the screen off or in other states are counted without any reaction.
   Steps are ignored during RESTART, POKEBALL and time setting.
+
+## Color animations (VColor)
+
+The color animations come from the GIFs in `anims_colors_gifs/`, converted into
+`src/anims_color.h` / `src/anims_color.cpp` (generated files: 58 animations `AC_*`, 223
+frames `FC_*`, 2 bits per pixel, frame durations taken from the GIFs). The game logic does not
+change: the original state machine still plays its frame sequences, timers and beeps. Only the
+rendering of Pikachu's screen changes.
+
+- **Mapping, `src/vcolor.cpp`**: `vcolor::animFor()` returns the color animation for an
+  original frame (`F_*` from `anims.h`). A frame table (`FRAMES`) has priority over a
+  per-animation table (`ANIMS_MAP`). If there is no match, the original frame is drawn. The
+  `RANGES` table limits some animations to a range of frames (for example `AC_POKEBALLTV`
+  frames 1–2 normally and 1–6 after steps), with separate entries for Color / VTest and
+  without / after steps.
+- **Dispatch, `src/pet.cpp`**: `showF()` picks the color animation (`vTestAnim()` in VTest,
+  `vColorAnim()` in Color), `colorRangeFor()` picks the frame range, and `colorLoop()` plays it
+  in a loop with its own frame durations (`colorFrameMs()`).
+- **Windows after step detection**: when a step reaction happens in some states, a short window
+  (3 s, constants `*_STEPS_MS` in `src/pet.cpp`) switches to another animation or range, then
+  `colorLoop()` goes back to the normal one without waiting for the next original frame:
+  - sandcastle: `AC_DIGGINGSAND` → `AC_DIGGINGDIGLETT` (`sandAfterSteps()`);
+  - remote-control car: `AC_SURFFIRSTTIME` → `AC_SURFSUCCESS` (`rcAfterSteps()`);
+  - building blocks: `AC_PULLUPSLOST` → `AC_PULLUPSSUCCESS` (`blocksAfterSteps()`);
+  - "loves" greeting: `AC_WAVING` frames 1–3 → 1–4 (`wavingAfterSteps()`);
+  - reading: `AC_HULAHOOP` played twice as fast (`readingAfterSteps()`);
+  - VTest: `AC_WAVING` frames 1–3 → 1–4 (`vtestAfterSteps()`).
+
+The full mapping table is documented in
+[`docs/correspondence-animations-color-vcolor-en.pdf`](docs/correspondence-animations-color-vcolor-en.pdf).
+
+## TODO
+
+Color animations defined in `src/anims_color.h` but not used anywhere in `src/*.cpp` (searched
+as whole words outside their definition, computed from the code on 28/12/2026):
+
+- [ ] AC_DANCETWO — Pikachu dances, arms waving and eyes closed; could vary `AC_DANCE` in happy reactions.
+- [ ] AC_FALLSOVERWALK — trips while walking, falls flat, gets up dizzy; could end a walk or replace the return from "gone".
+- [ ] AC_FIREWORKS — Pikachu from behind watching fireworks in a night sky; good for an evening or celebration event.
+- [ ] AC_FISHINGLOST — fishing, the line goes slack and the catch is lost; could be a kite failure or a lost slot game.
+- [ ] AC_NICETOMEETYOU — side view, smiling and lifting its head; useful for hatching or the first greeting of a new game.
+- [ ] AC_NIGHTTIMEVIEW — Pikachu from behind looking at a starry sky; good for going to bed or a night idle.
+- [ ] AC_PRESENTHAPPY — close-up, smiling then eyes closed; could be a reaction to a medium watt gift.
+- [ ] AC_PRESENTTHANKS — close-up, pleased then eyes closed; could be a reaction to a small watt gift.
+- [ ] AC_PRESENTVERYHAPPY — close-up, very happy with open mouth; could be a reaction to a large watt gift.
+- [ ] AC_PULLUPSMIDDLE — pull-ups on a bar, halfway; could sit between `AC_PULLUPSLOST` and `AC_PULLUPSSUCCESS`.
+- [ ] AC_SKIPPING — jumping rope; could be a new activity or a step reaction.
+- [ ] AC_SPARKLER — holding a sparkler; good for a summer evening event.
+- [ ] AC_SURFMIDDLE — wipes out in the water and disappears; could be an intermediate step between `AC_SURFFIRSTTIME` and `AC_SURFSUCCESS`.
+- [ ] AC_VERYHAPPY — zooms in to a full-screen face that smiles then laughs; good for the "loves" friendship level or a big gift.
+- [ ] AC_WAVE — gets up from a crouch and waves both arms; could be another greeting.
 
 ## License
 
