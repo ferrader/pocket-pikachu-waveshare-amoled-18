@@ -126,7 +126,7 @@ Settings and game data are stored in NVS (`Preferences`).
 
 ## Version history
 
-**V8 (27/12/2026)**
+**27/12/2026**
 
 - **No walking while asleep**: `isWalking` is now cleared on screen-off and on wake-up. Steps
   received while Pikachu is sleeping never start or resume the walking animation.
@@ -136,7 +136,7 @@ Settings and game data are stored in NVS (`Preferences`).
   taken just before wake-up and Pikachu is not asleep, the walking animation starts directly and
   lasts at least `WAKE_WALK_MIN_LOOPS` loops.
 
-These V8 changes are compiled but have not been tested on the board.
+These changes are compiled but have not been tested on the board.
 
 ## Animation behavior
 
@@ -211,34 +211,45 @@ rendering of Pikachu's screen changes.
   `colorLoop()` goes back to the normal one without waiting for the next original frame:
   - sandcastle: `AC_DIGGINGSAND` → `AC_DIGGINGDIGLETT` (`sandAfterSteps()`);
   - remote-control car: `AC_SURFFIRSTTIME` → `AC_SURFSUCCESS` (`rcAfterSteps()`);
-  - building blocks: `AC_PULLUPSLOST` → `AC_PULLUPSSUCCESS` (`blocksAfterSteps()`);
   - "loves" greeting: `AC_WAVING` frames 1–3 → 1–4 (`wavingAfterSteps()`);
   - reading: `AC_HULAHOOP` played twice as fast (`readingAfterSteps()`);
   - VTest: `AC_WAVING` frames 1–3 → 1–4 (`vtestAfterSteps()`).
+- **Played once at the end of the current loop** (Color theme, not VTest), after a step reaction:
+  - building blocks: `AC_PULLUPSSUCCESS` once, then back to `AC_PULLUPSLOST`; after a throw,
+    Pikachu goes back to the blocks instead of `basicAnim()`;
+  - tooth brushing: `AC_BRUSHTEETH` frames 1–2 in a loop, frames 1–5 once after steps;
+  - night view: `AC_FIREWORKS` once after `AC_NIGHTTIMEVIEW`, or frame 4 of `AC_SPARKLER` held 2 s.
+- **Color-only sequences**: going to bed (`AC_YAWN`, then `AC_WAKINGPIKACHU` frames 4 → 1 and a
+  3 → 1 loop), sleep (`AC_PIKACHUSLEEPS` frames 1–3; frame 4 held 5 s after 3 steps; 3 more steps
+  wake Pikachu through frame 4 of `AC_WAKINGPIKACHU`), night view at 20:00 with tier 300 once
+  bath and brushing are done (`St::NightView`), and `AC_VERYHAPPY` for the hearts gift reaction.
+  See the behavior diagram (zone K) and the two PDF documents.
 
 The full mapping table is documented in
-[`docs/correspondence-animations-color-vcolor-en.pdf`](docs/correspondence-animations-color-vcolor-en.pdf).
+[`CORRESPONDANCE_ANIMATIONS.pdf`](CORRESPONDANCE_ANIMATIONS.pdf), and the gift reactions in both
+themes in [`COMPARAISON_CADEAU.pdf`](COMPARAISON_CADEAU.pdf).
 
 ## TODO
 
 Color animations defined in `src/anims_color.h` but not used anywhere in `src/*.cpp` (searched
-as whole words outside their definition, computed from the code on 28/12/2026):
+as whole words outside comments, computed from the code on 29/12/2026):
 
 - [ ] AC_DANCETWO — Pikachu dances, arms waving and eyes closed; could vary `AC_DANCE` in happy reactions.
 - [ ] AC_FALLSOVERWALK — trips while walking, falls flat, gets up dizzy; could end a walk or replace the return from "gone".
-- [ ] AC_FIREWORKS — Pikachu from behind watching fireworks in a night sky; good for an evening or celebration event.
 - [ ] AC_FISHINGLOST — fishing, the line goes slack and the catch is lost; could be a kite failure or a lost slot game.
-- [ ] AC_NICETOMEETYOU — side view, smiling and lifting its head; useful for hatching or the first greeting of a new game.
-- [ ] AC_NIGHTTIMEVIEW — Pikachu from behind looking at a starry sky; good for going to bed or a night idle.
+- [ ] AC_FRIENDLYPIKACHU — close-up, friendly; formerly used for the standing look.
 - [ ] AC_PRESENTHAPPY — close-up, smiling then eyes closed; could be a reaction to a medium watt gift.
-- [ ] AC_PRESENTTHANKS — close-up, pleased then eyes closed; could be a reaction to a small watt gift.
+- [ ] AC_PRESENTTHANKS — close-up, pleased then eyes closed (100 ms frames); could be a reaction to a small watt gift.
 - [ ] AC_PRESENTVERYHAPPY — close-up, very happy with open mouth; could be a reaction to a large watt gift.
 - [ ] AC_PULLUPSMIDDLE — pull-ups on a bar, halfway; could sit between `AC_PULLUPSLOST` and `AC_PULLUPSSUCCESS`.
+- [ ] AC_ROLLING — rolling ball; the ball gift reaction now uses `AC_HEADING`.
 - [ ] AC_SKIPPING — jumping rope; could be a new activity or a step reaction.
-- [ ] AC_SPARKLER — holding a sparkler; good for a summer evening event.
 - [ ] AC_SURFMIDDLE — wipes out in the water and disappears; could be an intermediate step between `AC_SURFFIRSTTIME` and `AC_SURFSUCCESS`.
-- [ ] AC_VERYHAPPY — zooms in to a full-screen face that smiles then laughs; good for the "loves" friendship level or a big gift.
 - [ ] AC_WAVE — gets up from a crouch and waves both arms; could be another greeting.
+
+Seven more are mapped in `src/vcolor.cpp` but disabled by the temporary "debug VColor" mode
+(original monochrome frames shown instead): `AC_COMEHERE`, `AC_FALLSOVERRUN`, `AC_GREETINGS`,
+`AC_GRUMPYPIKACHU`, `AC_PIKACHUBACK`, `AC_PRESENTWINK`, `AC_VERYFRIENDLYPIKACHU`.
 
 ## License
 

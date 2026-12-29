@@ -39,14 +39,16 @@ enum class St : uint8_t {   // animStatus de l'original quand Mode == PET
   None, Stand, StandMad, StandLike, StandLove, Left, BackFromLeft, Sleeping, Eating, BrushTeeth,
   BathTime, Licking, Sandcastle, Reading, WatchTV, Computer, BuildingBlocks, Studying,
   SleepStudying, FlyKite, FlyKiteFast, PlayingRC, PlayingYoyo, Walking, YawnHappy, Tongue,
-  HappySteps, HeartSmiles, WriteLetter, BackFlip, Piano, Flying, Diving, RollingBall, Horn, Busy
+  HappySteps, HeartSmiles, WriteLetter, BackFlip, Piano, Flying, Diving, RollingBall, Horn, Busy,
+  NightView   // thème Color (hors VTest), reach300, 20 h, bain et brossage faits : nightView()
 };
 const char* const ST_NAMES[] = {
   "none", "stand", "standMad", "standLike", "standLove", "left", "backFromLeft", "sleeping",
   "eating", "brushTeeth", "bathTime", "licking", "sandcastle", "reading", "watchTV", "computer",
   "buildingBlocks", "studying", "sleepStudying", "flyKite", "flyKiteFast", "playingRC",
   "playingYoyo", "walking", "yawnHappy", "tongueAnim", "happySteps", "heartSmiles",
-  "writeLetter", "backFlip", "piano", "flying", "diving", "rollingBall", "playingHorn", "busy"};
+  "writeLetter", "backFlip", "piano", "flying", "diving", "rollingBall", "playingHorn", "busy",
+  "nightView"};
 
 Mode mode = Mode::OFF;
 St st = St::None;
@@ -250,6 +252,15 @@ struct ColorPlayer {
   uint32_t t0 = 0;               // début de l'image courante
   uint16_t first = 0, last = 0;  // plage d'images jouée en boucle (indices inclusifs)
 } CP;
+// Thème VColor (hors VTest), image d'origine F_SLEEP_GOINGTOSLEEP : séquence « une fois puis
+// boucle » (showF() la démarre, colorLoop() l'avance) : Yawn entière une fois, puis
+// WakingPikachu images 4 à 1 une fois (en descendant), puis images 3 à 1 en boucle tant que
+// l'image d'origine reste affichée. Tout autre showF() y met fin.
+enum : uint8_t { GTS_NONE, GTS_YAWN, GTS_WAKE_DOWN, GTS_WAKE_LOOP };
+uint8_t gtsPhase = GTS_NONE;
+// Réveil tardif (sleepLateWake(), Color hors VTest) : même séquence sans Yawn (directement
+// WakingPikachu 4 -> 1 puis 3 -> 1 en boucle). Positionné juste avant still() par sleepLateWake().
+bool gtsNoYawn = false;
 // Thème de test VTest (VColor + D.vTestTheme) : l'écran de Pikachu n'affiche que Juice :
 // images 1 à 3 sans pas, images 1 à 5 pendant VTEST_STEPS_MS = JUICE_STEPS_MS après une
 // réaction aux pas (stepReaction(), même signal et même délai que playingRC(true) en
@@ -295,16 +306,65 @@ bool wavingAfterSteps() {
     wavingSteps = false;
   return wavingSteps;
 }
-// Thème VColor : cubes après une réaction aux pas (buildingBlocksThrow()) -> PullUpsSuccess
-// pendant BLOCKS_STEPS_MS au lieu de PullUpsLost (sauf F_BUILDINGBLOCKS_FALL), puis
-// PullUpsLost (même mécanisme que le salut, fenêtre dédiée).
-constexpr uint32_t BLOCKS_STEPS_MS = 3000;   // = WAVING_STEPS_MS
-bool blocksSteps = false;     // état « après pas » des cubes en cours
-uint32_t blocksStepsAt = 0;   // début de l'état « après pas »
+// Thème VColor : cubes après une réaction aux pas (buildingBlocksThrow()) -> succès en
+// attente (blocksPending) ; à la fin du cycle de PullUpsLost en cours (colorLoop()),
+// PullUpsSuccess joue une fois en entier depuis sa première image, puis PullUpsLost.
+// Plus de fenêtre de durée fixe : l'état ne dure que tant qu'on reste sur les cubes
+// (lancer St::Busy ou boucle St::BuildingBlocks).
+bool blocksPending = false;   // succès demandé, en attente de la fin du cycle de PullUpsLost
+bool blocksSteps = false;     // PullUpsSuccess en cours
 bool blocksAfterSteps() {
-  if (blocksSteps && (st != St::Busy || millis() - blocksStepsAt >= BLOCKS_STEPS_MS))
-    blocksSteps = false;
+  if (st != St::Busy && st != St::BuildingBlocks) blocksPending = blocksSteps = false;
   return blocksSteps;
+}
+// Thème Color (hors VTest), palier reach300, de 20 h à 21 h, bain et brossage faits
+// (cookies D.bathUntil et D.brushUntil, voir basicAnim()) : vue de nuit (St::NightView,
+// nightView()), NighttimeView (AC_NIGHTTIMEVIEW, 2 images) en boucle. Détection de pas
+// (stepReaction()) -> feu d'artifice en attente (nightFwPending) ; à la fin du cycle de
+// NighttimeView en cours (colorLoop()), Fireworks (AC_FIREWORKS, 4 images) joue une seule
+// fois, puis retour au comportement normal (nightFireworksDone() -> basicAnim()).
+bool nightFwPending = false;  // feu d'artifice demandé, en attente de la fin du cycle
+bool nightFw = false;         // Fireworks en cours
+void nightFireworksDone();    // défini après nightView()
+// Vue de nuit, variante Sparkler (AC_SPARKLER, 4 images) : tirée au sort avec NighttimeView à
+// chaque démarrage (nightView()). Images 1 à 3 en boucle (colorRangeFor()) ; détection de pas
+// -> à la fin de la boucle en cours, image 4 pendant NIGHT_SPK_HOLD_MS (colorFrameMs()), puis
+// reprise des images 1 à 3 (colorLoop()).
+constexpr uint16_t NIGHT_SPK_HOLD_MS = 2000;
+constexpr uint16_t NIGHT_SPK_LOOP_LAST = 2;   // image 3 (indice 0-based)
+constexpr uint16_t NIGHT_SPK_HOLD_IDX = 3;    // image 4 (indice 0-based)
+bool nightSparkler = false;   // variante tirée : Sparkler (sinon NighttimeView)
+bool nightSpkPending = false; // image 4 demandée, en attente de la fin de la boucle 1 à 3
+bool nightSpkHold = false;    // image 4 affichée (NIGHT_SPK_HOLD_MS)
+// Thème Color (hors VTest), sommeil (St::Sleeping, sleepLoop()) : PikachuSleeps
+// (AC_PIKACHUSLEEPS, 4 images) en boucle sur les images 1 à 3 (colorRangeFor()). Après
+// SLEEP_HOLD_STEPS pas (onStep()) : image 4 demandée (SLP_PENDING), affichée à la fin de la
+// boucle 1 à 3 en cours (colorLoop()), seule pendant SLEEP_HOLD_MS (colorFrameMs()) ; à sa fin,
+// si au moins SLEEP_WAKE_STEPS pas de plus ont été comptés pendant l'image 4 (pas qui
+// continuent), image 4 seule de WakingPikachu (AC_WAKINGPIKACHU, durée du GIF : 500 ms) puis
+// réveil direct (sleepColorWake()) ; sinon reprise de la boucle 1 à 3. Les pas qui
+// s'arrêtent (stepReaction()) remettent le compteur à zéro. Tout showF() hors sommeil y met fin.
+constexpr uint16_t SLEEP_HOLD_MS = 5000;   // fenêtre « si cela continue » (SLEEP_WAKE_STEPS pas)
+constexpr uint16_t SLEEP_LOOP_LAST = 2;   // image 3 (indice 0-based)
+constexpr uint16_t SLEEP_HOLD_IDX = 3;    // image 4 (indice 0-based)
+constexpr uint8_t SLEEP_HOLD_STEPS = 3;   // pas pendant la boucle 1 à 3 -> image 4 (fin de boucle)
+constexpr uint8_t SLEEP_WAKE_STEPS = 3;   // pas pendant l'image 4 -> WakingPikachu
+constexpr uint16_t SLEEP_WAKE_IDX = 3;    // WakingPikachu : image 4 (indice 0-based) seule
+enum : uint8_t { SLP_NONE, SLP_PENDING, SLP_HOLD, SLP_WAKE };
+uint8_t slpPhase = SLP_NONE;
+uint8_t slpSteps = 0;         // pas comptés pendant le sommeil (depuis le dernier changement)
+void sleepLateWake();         // défini avec stepReaction()
+void sleepColorWake();        // idem (réveil direct, thème Color)
+// Thème Color (hors VTest) : brossage des dents (brushTeeth()) -> BrushTeeth images 1 à 2 en
+// boucle (vcolor::RANGES). Détection de pas (stepReaction()) -> lecture complète en attente
+// (brushPending) ; à la fin de la boucle 1 à 2 en cours (colorLoop()), images 1 à 5 une seule
+// fois (brushFull), puis retour à la boucle 1 à 2. Remis à zéro par clearAll() et dès qu'on
+// quitte St::BrushTeeth.
+bool brushPending = false;    // lecture 1 à 5 demandée, en attente de la fin de la boucle 1 à 2
+bool brushFull = false;       // lecture 1 à 5 en cours
+bool brushAfterSteps() {
+  if (st != St::BrushTeeth) brushPending = brushFull = false;
+  return brushFull;
 }
 // Thème VColor : lecture après une réaction aux pas (stepReaction(), St::Reading) ->
 // HulaHoop joué plus vite pendant READING_STEPS_MS (durées d'image divisées par deux, au
@@ -322,19 +382,34 @@ bool readingAfterSteps() {
 // HulaHoop pendant la fenêtre de pas de la lecture (VColor, hors VTest) : moitié, >= 100 ms.
 uint16_t colorFrameMs(uint8_t a, uint16_t i) {
   const uint16_t d = animColorDurationOf(a, i);
+  // Vue de nuit, Sparkler : image 4 tenue NIGHT_SPK_HOLD_MS après une détection de pas.
+  if (a == AC_SPARKLER && st == St::NightView && nightSpkHold && i == NIGHT_SPK_HOLD_IDX)
+    return NIGHT_SPK_HOLD_MS;
+  // Sommeil (Color) : image 4 de PikachuSleeps tenue SLEEP_HOLD_MS après SLEEP_HOLD_STEPS pas.
+  if (a == AC_PIKACHUSLEEPS && st == St::Sleeping && slpPhase == SLP_HOLD && i == SLEEP_HOLD_IDX)
+    return SLEEP_HOLD_MS;
   if (a == AC_HULAHOOP && !vTestOn() && readingAfterSteps())
     return d / 2 > READING_FAST_MIN_MS ? d / 2 : (d < READING_FAST_MIN_MS ? d : READING_FAST_MIN_MS);
   return d;
 }
 // Animation couleur VColor de l'image d'origine f : PullUpsSuccess à la place de
-// PullUpsLost pendant la fenêtre de pas des cubes (F_BUILDINGBLOCKS_FALL exclue) ;
-// SurfSuccess à la place de SurfFirstTime pendant la fenêtre de pas de la voiture
-// télécommandée.
+// PullUpsLost tant que le succès des cubes est en cours (F_BUILDINGBLOCKS_FALL comprise,
+// pour qu'il joue en entier) ; SurfSuccess à la place de SurfFirstTime pendant la fenêtre
+// de pas de la voiture télécommandée. Réaction au cadeau heartSmiles(true) (giftReaction()) :
+// VeryHappy (AC_VERYHAPPY, 6 images) à la place de VeryHappyPikachu ; heartSmiles() lancée par
+// randomGreeting() garde VeryHappyPikachu.
+bool giftHeartSmiles = false;   // heartSmiles() lancée par giftReaction()
 uint8_t vColorAnim(uint16_t f, bool still) {
+  // Vue de nuit (St::NightView, nightView()) : NighttimeView en boucle (Fireworks une fois
+  // après une détection de pas) ou Sparkler selon le tirage, quelle que soit l'image
+  // d'origine affichée.
+  if (st == St::NightView)
+    return (uint8_t)(nightFw ? AC_FIREWORKS : (nightSparkler ? AC_SPARKLER : AC_NIGHTTIMEVIEW));
   const uint8_t a = vcolor::animFor(f, still);
-  if (a == AC_PULLUPSLOST && f != F_BUILDINGBLOCKS_FALL && blocksAfterSteps())
+  if (a == AC_PULLUPSLOST && blocksAfterSteps())
     return (uint8_t)AC_PULLUPSSUCCESS;
   if (a == AC_SURFFIRSTTIME && rcAfterSteps()) return (uint8_t)AC_SURFSUCCESS;
+  if (a == AC_VERYHAPPYPIKACHU && st == St::HeartSmiles && giftHeartSmiles) return (uint8_t)AC_VERYHAPPY;
   return a;
 }
 // VTest : toujours Waving, quelle que soit l'image d'origine ; la plage (1 à 3, ou 1 à 4
@@ -389,7 +464,155 @@ void colorLoop() {
   }
   if (now - CP.t0 < colorFrameMs(CP.anim, CP.i)) return;
   CP.t0 = now;
+  // Coucher (VColor, F_SLEEP_GOINGTOSLEEP) : Yawn 1 -> 3 une fois, WakingPikachu 4 -> 1 une
+  // fois, puis WakingPikachu 3 -> 1 en boucle (voir gtsPhase).
+  if (gtsPhase != GTS_NONE && !vTestOn() && (CP.anim == AC_YAWN || CP.anim == AC_WAKINGPIKACHU)) {
+    const uint16_t wl = ANIMS_COLOR[AC_WAKINGPIKACHU].count - 1;   // dernière image (4 -> 3)
+    if (gtsPhase == GTS_YAWN) {
+      if (CP.i < CP.last) ++CP.i;
+      else { gtsPhase = GTS_WAKE_DOWN; CP.anim = AC_WAKINGPIKACHU; CP.first = 0;
+             CP.last = wl < 3 ? wl : 3; CP.i = CP.last; }
+    } else if (gtsPhase == GTS_WAKE_DOWN) {
+      if (CP.i > CP.first) --CP.i;
+      else { gtsPhase = GTS_WAKE_LOOP; CP.first = 0; CP.last = wl < 2 ? wl : 2; CP.i = CP.last; }
+    } else {   // GTS_WAKE_LOOP
+      if (CP.i > CP.first) --CP.i; else CP.i = CP.last;
+    }
+    colorShowCurrent();
+    return;
+  }
+  // Sommeil (Color, St::Sleeping) : fin de l'image 4 de PikachuSleeps -> WakingPikachu si les
+  // pas ont continué, sinon reprise de la boucle 1 à 3 ; WakingPikachu jouée une seule fois,
+  // puis réveil normal (sleepLateWake()). Voir slpPhase.
+  if (slpPhase != SLP_NONE && !vTestOn() && st == St::Sleeping) {
+    // image 4 demandée : affichée à la fin de la boucle 1 à 3 en cours (sinon avance normale)
+    if (slpPhase == SLP_PENDING && CP.anim == AC_PIKACHUSLEEPS && CP.i >= CP.last) {
+      slpPhase = SLP_HOLD;
+      slpSteps = 0;   // la fenêtre « si cela continue » commence avec l'image 4
+      CP.first = CP.last = CP.i = SLEEP_HOLD_IDX;
+      colorShowCurrent();
+      return;
+    }
+    if (slpPhase == SLP_HOLD && CP.anim == AC_PIKACHUSLEEPS) {
+      const uint16_t wl = ANIMS_COLOR[AC_WAKINGPIKACHU].count - 1;
+      if (slpSteps >= SLEEP_WAKE_STEPS) {   // image 4 seule de WakingPikachu
+        slpPhase = SLP_WAKE;
+        CP.anim = AC_WAKINGPIKACHU; CP.first = CP.last = SLEEP_WAKE_IDX < wl ? SLEEP_WAKE_IDX : wl;
+        slpSteps = 0;
+        CP.i = CP.first;
+        colorShowCurrent();
+        return;
+      } else {
+        slpPhase = SLP_NONE;
+        const uint16_t sl = ANIMS_COLOR[AC_PIKACHUSLEEPS].count - 1;
+        CP.first = 0; CP.last = SLEEP_LOOP_LAST < sl ? SLEEP_LOOP_LAST : sl;
+      }
+      slpSteps = 0;
+      CP.i = 0;
+      colorShowCurrent();
+      return;
+    }
+    if (slpPhase == SLP_WAKE && CP.anim == AC_WAKINGPIKACHU) {   // image 4 affichée 500 ms
+      slpPhase = SLP_NONE;
+      slpSteps = 0;
+      sleepColorWake();
+      return;
+    }
+  }
+  // Cubes (VColor) : succès en attente -> à la fin du cycle de PullUpsLost en cours,
+  // PullUpsSuccess démarre depuis sa première image (showF() -> vColorAnim()).
+  if (!vTestOn() && CP.anim == AC_PULLUPSLOST && CP.i >= CP.last && blocksPending &&
+      (st == St::Busy || st == St::BuildingBlocks) && P.active && P.i < P.n) {
+    blocksPending = false;
+    blocksSteps = true;
+    showF(P.buf[P.i].f, false);
+    return;
+  }
+  // Vue de nuit (Color, St::NightView) : feu d'artifice en attente -> à la fin du cycle de
+  // NighttimeView en cours (dernière image affichée pendant toute sa durée), Fireworks
+  // démarre depuis sa première image.
+  if (!vTestOn() && st == St::NightView && CP.anim == AC_NIGHTTIMEVIEW && nightFwPending &&
+      CP.i >= CP.last) {
+    nightFwPending = false;
+    nightFw = true;
+    CP.anim = AC_FIREWORKS; CP.first = 0; CP.last = ANIMS_COLOR[AC_FIREWORKS].count - 1;
+    CP.i = 0;
+    colorShowCurrent();
+    return;
+  }
+  // Vue de nuit : Fireworks jouée une seule fois (pas de rebouclage) ; à la fin de sa
+  // dernière image, retour au comportement normal.
+  if (!vTestOn() && st == St::NightView && CP.anim == AC_FIREWORKS && nightFw && CP.i >= CP.last) {
+    nightFireworksDone();
+    return;
+  }
+  // Vue de nuit, Sparkler : image 4 demandée -> à la fin de la boucle 1 à 3 en cours
+  // (image 3 affichée pendant toute sa durée), image 4 seule, tenue NIGHT_SPK_HOLD_MS.
+  if (!vTestOn() && st == St::NightView && CP.anim == AC_SPARKLER && nightSpkPending &&
+      !nightSpkHold && CP.i >= CP.last && NIGHT_SPK_HOLD_IDX < ANIMS_COLOR[AC_SPARKLER].count) {
+    nightSpkPending = false;
+    nightSpkHold = true;
+    CP.first = CP.last = CP.i = NIGHT_SPK_HOLD_IDX;
+    colorShowCurrent();
+    return;
+  }
+  // Vue de nuit, Sparkler : fin de l'image 4 -> reprise de la boucle sur les images 1 à 3.
+  // Placé avant le test « plage d'une seule image » (l'image 4 est une plage d'une image).
+  if (!vTestOn() && st == St::NightView && CP.anim == AC_SPARKLER && nightSpkHold) {
+    nightSpkHold = false;
+    uint16_t first, last;
+    colorRangeFor(F_STANDBASIC_STAND, AC_SPARKLER, true, first, last);
+    CP.first = first; CP.last = last; CP.i = first;
+    colorShowCurrent();
+    return;
+  }
+  // Brossage des dents (Color) : lecture 1 à 5 demandée -> à la fin de la boucle 1 à 2 en
+  // cours (image 2 affichée pendant toute sa durée), images 1 à 5 depuis la première.
+  if (!vTestOn() && CP.anim == AC_BRUSHTEETH && !brushAfterSteps() && brushPending &&
+      CP.i >= CP.last) {
+    brushPending = false;
+    brushFull = true;
+    uint16_t first, last;
+    colorRangeFor(F_BRUSHTEETH_BRUSH1, AC_BRUSHTEETH, true, first, last);   // 1 à 5
+    CP.first = first; CP.last = last; CP.i = first;
+    colorShowCurrent();
+    return;
+  }
+  // Brossage des dents : images 1 à 5 jouées une seule fois (pas de rebouclage) ; à la fin
+  // de l'image 5, retour à la boucle sur les images 1 à 2.
+  if (!vTestOn() && CP.anim == AC_BRUSHTEETH && brushAfterSteps() && CP.i >= CP.last) {
+    brushFull = false;
+    uint16_t first, last;
+    colorRangeFor(F_BRUSHTEETH_BRUSH1, AC_BRUSHTEETH, true, first, last);   // 1 à 2
+    CP.first = first; CP.last = last; CP.i = first;
+    colorShowCurrent();
+    return;
+  }
   if (CP.first == CP.last) return;   // plage d'une seule image : rien à changer
+  // Cubes (VColor) : PullUpsSuccess jouée une seule fois ; à la fin de sa dernière image,
+  // fin de l'état « après pas » et retour à la boucle PullUpsLost (pas de rebouclage).
+  if (!vTestOn() && CP.anim == AC_PULLUPSSUCCESS && CP.i >= CP.last && P.active && P.i < P.n) {
+    blocksSteps = false;
+    showF(P.buf[P.i].f, false);
+    return;
+  }
+  // Regard après pas (VColor, F_STANDBASIC_LOOK : NiceToMeetYou images 2 à 3) : un seul
+  // passage, puis image 3 figée (plage réduite à l'image en cours, déjà affichée : le test
+  // « plage d'une seule image » ci-dessus bloque ensuite tout changement). Elle reste jusqu'au
+  // prochain showF() (basicAnim() -> standBasic() : plage 1,1, donc retour à l'image 2).
+  if (!vTestOn() && CP.anim == AC_NICETOMEETYOU && CP.first == 1 && CP.i >= CP.last) {
+    CP.first = CP.last = CP.i;
+    return;
+  }
+  // Chute de la sucette / de la glace (VColor, lickingThrow() : Juice / IceCream images 4 à
+  // 5) : un seul passage, puis image 5 figée jusqu'à la fin de la séquence (rappel de
+  // lickingThrow()). Plage CP.first..CP.last conservée (pas réduite comme pour NiceToMeetYou) :
+  // le test Juice « fin de l'état après pas » ci-dessus ne voit ainsi aucun changement de plage
+  // et ne relance pas showF() (qui reviendrait à l'image 4).
+  if (!vTestOn() && CP.i >= CP.last && P.active && P.i < P.n &&
+      ((CP.anim == AC_JUICE && P.buf[P.i].f == F_LICKING_LOLLYPOPFALL) ||
+       (CP.anim == AC_ICECREAM && P.buf[P.i].f == F_LICKING_ICECREAMFALL)))
+    return;
   if (++CP.i > CP.last) CP.i = CP.first;
   colorShowCurrent();
 }
@@ -433,19 +656,45 @@ void playerLoop() {
 }
 
 void showF(uint16_t f, bool still) {
+  const uint8_t gts = gtsPhase;   // séquence de coucher en cours (VColor) ; arrêtée par défaut
+  gtsPhase = GTS_NONE;
+  const uint8_t slp = slpPhase;   // image 4 / WakingPikachu du sommeil (Color) ; arrêtée par défaut
+  slpPhase = SLP_NONE;
   if (D.vColorTheme && mode == Mode::PET) {
     // VTest : Juice pour toute image d'origine (y compris BLANK) (vTestAnim()). VColor,
     // château de sable après pas : DiggingDiglett pendant SAND_STEPS_MS ; cubes après pas :
-    // PullUpsSuccess pendant BLOCKS_STEPS_MS ; voiture télécommandée après pas : SurfSuccess
+    // PullUpsSuccess une fois (fin de cycle de PullUpsLost) ; voiture télécommandée après pas : SurfSuccess
     // pendant JUICE_STEPS_MS (vColorAnim()).
     const uint8_t a = vTestOn()         ? vTestAnim()
                       : sandAfterSteps() ? (uint8_t)AC_DIGGINGDIGLETT
                                          : vColorAnim(f, still);
     if (a != vcolor::NONE) {
+      // Sommeil (Color, hors VTest) : image 4 ou WakingPikachu en cours (slpPhase) ; les images
+      // de sleepLoop() qui défilent (PikachuSleeps) la laissent continuer.
+      if (!vTestOn() && slp != SLP_NONE && st == St::Sleeping && a == AC_PIKACHUSLEEPS &&
+          CP.anim != vcolor::NONE && lcd::colorActive()) { slpPhase = slp; return; }
+      // Coucher (VColor, hors VTest) : séquence Yawn puis WakingPikachu (gtsPhase,
+      // colorLoop()) ; déjà en cours : elle continue.
+      if (!vTestOn() && f == F_SLEEP_GOINGTOSLEEP && a == AC_YAWN) {
+        if (gts != GTS_NONE && CP.anim != vcolor::NONE && lcd::colorActive()) { gtsPhase = gts; return; }
+        if (gtsNoYawn) {   // réveil tardif : pas de Yawn, WakingPikachu 4 -> 1 directement
+          gtsNoYawn = false;
+          const uint16_t wl = ANIMS_COLOR[AC_WAKINGPIKACHU].count - 1;
+          gtsPhase = GTS_WAKE_DOWN;
+          CP.anim = AC_WAKINGPIKACHU; CP.first = 0; CP.last = wl < 3 ? wl : 3; CP.i = CP.last; CP.t0 = millis();
+          colorShowCurrent();
+          return;
+        }
+        gtsPhase = GTS_YAWN;
+        CP.anim = a; CP.first = 0; CP.last = ANIMS_COLOR[a].count - 1; CP.i = 0; CP.t0 = millis();
+        colorShowCurrent();
+        return;
+      }
       uint16_t first, last;
       colorRangeFor(f, a, still, first, last);
-      // même animation et même plage : elle continue
-      if (a == CP.anim && first == CP.first && last == CP.last && lcd::colorActive()) return;
+      // même animation et même plage : elle continue (sauf en sortie de la séquence de
+      // coucher : redémarrage, comme avant, p. ex. WakingPikachu de F_SLEEP_ENTERINGBED)
+      if (gts == GTS_NONE && a == CP.anim && first == CP.first && last == CP.last && lcd::colorActive()) return;
       CP.anim = a;
       CP.first = first;
       CP.last = last;
@@ -465,17 +714,25 @@ void colorRangeFor(uint16_t f, uint8_t a, bool still, uint16_t& first, uint16_t&
   // (voiture télécommandée) : images 1 à 3 sans pas, 1 à 5 après pas (rcAfterSteps()).
   // Waving : images 1 à 3 sans pas, 1 à 4 après pas (wavingAfterSteps() en VColor,
   // vtestAfterSteps() en VTest). PullUpsSuccess (cubes) : images 1 à 6 après pas
-  // (blocksAfterSteps()).
+  // (blocksAfterSteps()). BrushTeeth : images 1 à 2, 1 à 5 pendant la lecture après pas
+  // (brushAfterSteps()).
   const bool vt = vTestOn();
   const bool steps = vt ? vtestAfterSteps()
                         : ((a == AC_SURFSUCCESS && rcAfterSteps()) || (a == AC_WAVING && wavingAfterSteps()) ||
-                           (a == AC_PULLUPSSUCCESS && blocksAfterSteps()));
+                           (a == AC_PULLUPSSUCCESS && blocksAfterSteps()) ||
+                           (a == AC_BRUSHTEETH && brushAfterSteps()));
   const uint16_t cnt = ANIMS_COLOR[a].count;
   uint8_t rf = 0, rl = 0;
   bool ranged = vcolor::frameRange(f, a, rf, rl, vt, steps);
   for (uint8_t k = 0; !ranged && !still && k < P.n; ++k)
     if (vcolor::animFor(P.buf[k].f, false) == a) ranged = vcolor::frameRange(P.buf[k].f, a, rf, rl);
   first = ranged ? rf : 0; last = ranged ? rl : cnt - 1;
+  // Vue de nuit, Sparkler (Color hors VTest) : boucle sur les images 1 à 3 (l'image 4 n'est
+  // jouée qu'après une détection de pas, voir colorLoop()).
+  if (!vt && st == St::NightView && a == AC_SPARKLER) { first = 0; last = NIGHT_SPK_LOOP_LAST; }
+  // Sommeil, PikachuSleeps (Color hors VTest) : boucle sur les images 1 à 3 (l'image 4 n'est
+  // jouée qu'après SLEEP_HOLD_STEPS pas, voir slpPhase et colorLoop()).
+  if (!vt && st == St::Sleeping && a == AC_PIKACHUSLEEPS) { first = 0; last = SLEEP_LOOP_LAST; }
   if (last >= cnt) last = cnt - 1;
   if (first > last) first = last;
 }
@@ -491,7 +748,7 @@ void timersLoop() {
   for (auto& t : T)
     if (t.on && (int32_t)(now - t.at) >= 0) { t.on = false; if (t.fn) t.fn(); }
 }
-void clearAll() { stopPlayer(); clearAllTimers(); }
+void clearAll() { stopPlayer(); clearAllTimers(); brushPending = brushFull = false; }
 
 // ------------------------------------------------------------------ affichages composés
 void orDigit(uint16_t animId, int digit) { lcd::orFrame(animFrameIdOf(animId, digit)); }
@@ -668,6 +925,7 @@ uint16_t slp1 = F_SLEEP_FRONTSLEEP, slp2 = F_SLEEP_FRONTSLEEP2;
 void sleepLoop() { play({{slp1, 1200}, {slp2, 1200}}, true); }
 void sleeping() {
   st = St::Sleeping;
+  slpSteps = 0;   // thème Color : compteur de pas du sommeil (image 4, voir slpPhase)
   int h = rtc::hour();
   bool goneSleep = cookie(D.sleepUntil);
   if ((!goneSleep && h == sleepHour()) || randomAnim <= 3) { slp1 = F_SLEEP_FRONTSLEEP; slp2 = F_SLEEP_FRONTSLEEP2; }
@@ -727,6 +985,26 @@ void bathTime() {
   else play({{F_BATH_BATH1, 700}, {F_BATH_BATH2, 700}}, true);
   setCookie(D.bathUntil, COOKIE_1H);
 }
+// Vue de nuit (thème Color hors VTest, reach300, 20 h, bain et brossage faits : appelée par
+// basicAnim() seulement). Image d'origine fixe F_STANDBASIC_STAND (rendu de secours si
+// l'animation couleur n'est pas affichée) ; vColorAnim() la remplace par NighttimeView en
+// boucle (toute l'animation : pas d'entrée RANGES pour AC_NIGHTTIMEVIEW) ou par Sparkler
+// (images 1 à 3, colorRangeFor()), tirée au sort à chaque démarrage (une chance sur deux).
+void nightView() {
+  st = St::NightView;
+  nightFwPending = false;
+  nightFw = false;
+  nightSparkler = rnd(1, 2) == 2;
+  nightSpkPending = false;
+  nightSpkHold = false;
+  still(F_STANDBASIC_STAND);
+}
+// Fin de Fireworks (colorLoop()) : retour au comportement normal, comme après le regard
+// de St::Stand (basicAnim() : NighttimeView de nouveau avant 21 h, sommeil à 21 h).
+void nightFireworksDone() {
+  nightFw = false;
+  basicAnim(true, false, true);
+}
 
 // ------------------------------------------------------------------ activités
 bool lickIsLolly = true;
@@ -738,7 +1016,10 @@ void licking() {
 }
 void lickingThrow() {
   st = St::Busy;
-  play({{(uint16_t)(lickIsLolly ? F_LICKING_LOLLYPOPFALL : F_LICKING_ICECREAMFALL), 3000}}, false, [] {
+  // Chute : 3000 ms (Original, VTest) ; 2000 ms en thème VColor hors VTest (Juice / IceCream
+  // images 4 à 5 une fois, puis image 5 figée : voir colorLoop()).
+  const uint16_t fallMs = (D.vColorTheme && !vTestOn()) ? 2000 : 3000;
+  play({{(uint16_t)(lickIsLolly ? F_LICKING_LOLLYPOPFALL : F_LICKING_ICECREAMFALL), fallMs}}, false, [] {
     addFriendship(-30);
     randomAnim = rnd(1, 10);
     basicAnim(true, false, true, true);
@@ -776,8 +1057,7 @@ void buildingBlocks() {
 }
 void buildingBlocksThrow() {
   st = St::Busy;
-  blocksSteps = true;           // thème VColor : PullUpsSuccess après pas (BLOCKS_STEPS_MS)
-  blocksStepsAt = millis();
+  blocksPending = true;         // thème VColor : PullUpsSuccess à la fin du cycle de PullUpsLost
   seqClear();
   for (int k = 1; k < 18; ++k) seqAdd(k % 2 == 0 ? F_BUILDINGBLOCKS_SHAKE : F_BUILDINGBLOCKS_HOLDTRY, 125);
   seqAdd(F_BUILDINGBLOCKS_HOLDTRY, 1000);
@@ -785,6 +1065,9 @@ void buildingBlocksThrow() {
   seqStart(false, [] {
     addFriendship(-30);
     randomAnim = rnd(1, 10);
+    // Thème VColor (hors VTest) : retour à la boucle des cubes (PullUpsLost) au lieu de
+    // basicAnim(), qui passerait en St::Stand (regard F_STANDBASIC_LOOK aux pas suivants).
+    if (D.vColorTheme && !vTestOn()) { buildingBlocks(); return; }
     basicAnim(true, false, true, true);
   });
 }
@@ -870,8 +1153,9 @@ void happySteps() {
         {F_HAPPY2_LEFTSTEP, 1000}, {F_HAPPY2_START, 1000}, {F_HAPPY2_RIGHTSTEP, 1000},
         {F_HAPPY2_START, 1000}, {F_HAPPY2_LEFTSTEP, 1000}, {F_HAPPY2_START, 1}}, false, afterGreetingDelayed2);
 }
-void heartSmiles() {
+void heartSmiles(bool fromGift = false) {
   st = St::HeartSmiles;
+  giftHeartSmiles = fromGift;   // thème Color : VeryHappy pour le cadeau (vColorAnim())
   play({{F_HEARTSMILES_STAND, 1000}, {F_HEARTSMILES_LOVERIGHT, 1000}, {F_HEARTSMILES_STAND, 1000},
         {F_HEARTSMILES_LOVELEFT, 1000}, {F_HEARTSMILES_STAND, 1000}, {F_HEARTSMILES_LOVERIGHT, 1000},
         {F_HEARTSMILES_STAND, 1000}}, false, afterGreetingDelayed1);
@@ -947,9 +1231,9 @@ void giftReaction(int amount, int originalState) {
   if (amount == 0) tongueAnim();
   else if (amount < 100) yawnAnim();
   else if (amount < 300) happySteps();
-  else if (amount < 400) { if (r >= 5) heartSmiles(); else backFlip(); }
-  else if (amount < 500) { if (r <= 4 || originalState == 1) heartSmiles(); else if (r <= 8) backFlip(); else writingLetter(); }
-  else if (amount < 700) { if (r <= 3) heartSmiles(); else if (r <= 6) backFlip(); else writingLetter(); }
+  else if (amount < 400) { if (r >= 5) heartSmiles(true); else backFlip(); }
+  else if (amount < 500) { if (r <= 4 || originalState == 1) heartSmiles(true); else if (r <= 8) backFlip(); else writingLetter(); }
+  else if (amount < 700) { if (r <= 3) heartSmiles(true); else if (r <= 6) backFlip(); else writingLetter(); }
   else if (amount < 800) { if (r <= 4) rollingBall(); else if (r <= 8) diving(); else flying(); }
   else if (amount < 899) { if (r <= 3) playPiano(); else if (r <= 6) flying(); else if (r <= 8) diving(); else rollingBall(); }
   else { if (r <= 2) playPiano(); else if (r <= 4) flying(); else if (r <= 6) diving(); else if (r <= 8) rollingBall(); else playingHorn(); }
@@ -979,6 +1263,15 @@ void basicAnim(bool avoidActivity, bool avoidSleep, bool avoidGreeting, bool avo
   bool t150 = cookie(D.today150Until), t300 = cookie(D.today300Until), t450 = cookie(D.today450Until);
   if (!justRestarted && isBathHour(h) && (!bathed || !brushed)) {
     if (!bathed) bathTime(); else brushTeeth();
+    return;
+  }
+  // Thème Color (hors VTest), palier reach300, de 20 h à 21 h (isBathHour()), bain ET
+  // brossage faits : vue de nuit (NighttimeView en boucle) au lieu de la télévision / voiture
+  // télécommandée / pose debout. Les cookies d'une heure posés à 20 h ne peuvent dater que de
+  // la journée en cours. Tant que l'un des deux manque, le bloc ci-dessus garde la main.
+  if (!justRestarted && D.vColorTheme && !vTestOn() && D.reach300 && isBathHour(h) &&
+      bathed && brushed) {
+    nightView();
     return;
   }
   if (!avoidActivity && isYoyoKiteHour(h) && randomAnim >= 4 &&
@@ -1067,6 +1360,31 @@ void showEnd() {
   armScreenOff();   // l'écran de fin s'éteint comme les autres (sinon allumé indéfiniment)
 }
 
+// Réveil par des pas (St::Sleeping) : Pikachu reste éveillé (isLateAwake), image du coucher
+// 2000 ms, puis amitié -200 et retour au comportement normal. Appelé par stepReaction() et,
+// thème Color, à la fin de WakingPikachu (colorLoop(), voir slpPhase).
+void sleepLateWake() {
+  isLateAwake = true;
+  clearAll();
+  gtsNoYawn = D.vColorTheme && !vTestOn();   // Color : réveil sans Yawn (voir showF())
+  still(F_SLEEP_GOINGTOSLEEP);
+  gtsNoYawn = false;
+  setTimer(T_AUX2, 2000, [] {
+    addFriendship(-200);   // réveiller Pikachu fait baisser l'amitié
+    basicAnim(true, true, true, true);
+  });
+}
+// Thème Color (hors VTest), fin de l'image 4 de WakingPikachu (colorLoop(), voir slpPhase) :
+// réveil direct, sans image du coucher ni Yawn : Pikachu éveillé (isLateAwake), amitié -200
+// (comme sleepLateWake()), puis comportement normal.
+void sleepColorWake() {
+  isLateAwake = true;
+  clearAll();
+  addFriendship(-200);   // réveiller Pikachu fait baisser l'amitié
+  basicAnim(true, true, true, true);
+  consecutiveSteps = 0;   // comme après le réveil de stepReaction()
+}
+
 // Action différée après une série de pas (ShakingSteps : actionTimeOut)
 void stepReaction() {
   vtestSteps = true;            // thème VTest : Juice images 1 à 5 (VTEST_STEPS_MS)
@@ -1106,6 +1424,9 @@ void stepReaction() {
     case St::BrushTeeth:
       brushTeeth(true);
       setTimer(T_AUX1, 4000, [] { brushTeeth(false); });
+      // Thème Color (hors VTest) : BrushTeeth images 1 à 5 une fois à la fin de la boucle 1 à 2
+      // en cours (colorLoop()) ; pas pendant la lecture 1 à 5 : ignorés (pas de rebouclage).
+      if (D.vColorTheme && !vTestOn() && !brushFull) brushPending = true;
       break;
     case St::BuildingBlocks: stopPlaying = true; buildingBlocksThrow(); break;
     case St::Licking: stopPlaying = true; lickingThrow(); break;
@@ -1123,6 +1444,13 @@ void stepReaction() {
       lcd::clear();
       setTimer(T_AUX1, 500, [] { flyKite(true); });
       break;
+    case St::NightView:
+      // Vue de nuit : Fireworks une fois à la fin du cycle de NighttimeView en cours
+      // (colorLoop()) ; pas pendant Fireworks : ignorés (pas de rebouclage). Sparkler :
+      // image 4 à la fin de la boucle 1 à 3 en cours ; pas pendant l'image 4 : ignorés.
+      if (nightSparkler) { if (!nightSpkHold) nightSpkPending = true; }
+      else if (!nightFw) nightFwPending = true;
+      break;
     case St::BathTime:
       clearAll();
       still(bathLookIsShower ? F_BATH_SHOWERLOOK : F_BATH_BATHLOOK);
@@ -1132,6 +1460,12 @@ void stepReaction() {
       if (consecutiveSteps >= 15 && throwTableOk) { clearAll(); eatingThrowTable(); }
       break;
     case St::Sleeping:
+      // Thème Color (hors VTest) : les pas se sont arrêtés -> compteur de l'image 4 remis à
+      // zéro ; image 4 ou WakingPikachu en cours (slpPhase) : colorLoop() décide de la suite.
+      if (D.vColorTheme && !vTestOn()) {
+        slpSteps = 0;
+        if (slpPhase != SLP_NONE) break;
+      }
       if (consecutiveSteps >= 15) {
         sleepWakeBase = consecutiveSteps;
         clearAll();
@@ -1141,13 +1475,7 @@ void stepReaction() {
             randomAnim = rnd(1, 10);   // change la position de sommeil
             basicAnim(true);
           } else {
-            isLateAwake = true;
-            clearAll();
-            still(F_SLEEP_GOINGTOSLEEP);
-            setTimer(T_AUX2, 2000, [] {
-              addFriendship(-200);   // réveiller Pikachu fait baisser l'amitié
-              basicAnim(true, true, true, true);
-            });
+            sleepLateWake();
           }
           consecutiveSteps = 0;
         });
@@ -2590,6 +2918,19 @@ void onStep() {
   // abandonné sans walkingStop() (qui afficherait l'image de marche) ; les pas suivent la
   // réaction habituelle du sommeil (stepReaction(), St::Sleeping).
   if (st == St::Sleeping && isWalking) { isWalking = false; wakeWalkUntil = 0; }
+
+  // Thème Color (hors VTest), sommeil : SLEEP_HOLD_STEPS pas pendant la boucle 1 à 3 de
+  // PikachuSleeps -> image 4 à la fin de la boucle en cours (SLP_PENDING, colorLoop()), tenue
+  // SLEEP_HOLD_MS ; les pas comptés pendant l'image 4
+  // décident ensuite de WakingPikachu (colorLoop(), voir slpPhase). La réaction habituelle
+  // (stepReaction(), minuteur T_ACTION ci-dessous) reste armée.
+  if (st == St::Sleeping && D.vColorTheme && !vTestOn()) {
+    if (slpSteps < 255) ++slpSteps;
+    if (slpPhase == SLP_NONE && slpSteps >= SLEEP_HOLD_STEPS && CP.anim == AC_PIKACHUSLEEPS &&
+        lcd::colorActive() && SLEEP_HOLD_IDX < ANIMS_COLOR[AC_PIKACHUSLEEPS].count) {
+      slpPhase = SLP_PENDING;   // l'image 4 attend la fin de la boucle 1 à 3 en cours
+    }
+  }
 
   if (isWalking) {
     setTimer(T_ACTION, walkStopDelay(), [] {
