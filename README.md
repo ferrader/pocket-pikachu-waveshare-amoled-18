@@ -7,23 +7,37 @@ pedometer / virtual pet) to the **Waveshare ESP32-S3-Touch-AMOLED-1.8** board (E
 36 × 30 pixel LCD is drawn on the AMOLED with 10 × 10 px pixels; board-specific code is isolated
 in `src/board_waveshare.*`.
 
-This version adds **color animations** (four-color palette: white, black, yellow, brown) that
+This port adds **color animations** (four-color palette: white, black, yellow, brown) that
 replace Pikachu's original monochrome frames when the **Color** theme is selected.
+
+## Documentation
+
+- [Animation behavior diagram](images/behavior_diagram_en.svg) (`images/behavior_diagram_en.svg`)
+- Original frame → color animation mapping:
+  [`docs/COMPARAISON_ANIMATIONS.md`](docs/COMPARAISON_ANIMATIONS.md) ·
+  [`docs/COMPARAISON_ANIMATIONS.pdf`](docs/COMPARAISON_ANIMATIONS.pdf)
+- Gift reactions in each theme:
+  [`docs/COMPARAISON_GIFT.md`](docs/COMPARAISON_GIFT.md) ·
+  [`docs/COMPARAISON_GIFT.pdf`](docs/COMPARAISON_GIFT.pdf)
 
 ## Themes
 
 The theme is chosen in **Settings > THEME** (B moves to the next theme, the screen is redrawn at
-once). Themes are listed in cycle order:
+once with the new palette). Themes in cycle order:
 
 | Theme | Description |
 |---|---|
 | **Original** | Original monochrome images with the light palette. |
-| **Color** | Color animations (VColor): each original Pikachu frame is replaced by an equivalent color animation from `src/anims_color.*`. Light palette for the rest of the screen. |
-| **Dark** | Original images with the dark AMOLED palette (default on a fresh install). |
-| **VTest** | Test theme: `AC_WAVING` is shown for every original image, frames 1–3 normally and frames 1–4 in the window after a step reaction. |
+| **Color** | Light palette for the whole screen, and Pikachu's frames replaced by color animations (`src/anims_color.*`, mapping in `src/vcolor.cpp`). Some sequences and gift reactions are specific to this theme (see [Color theme](#color-theme)). |
+| **Dark** | Original monochrome images with the dark AMOLED palette. Default on a fresh install. |
+| **VTest** | Test theme: the Pikachu screen only plays the original **A_HAPPY1** sequence, in monochrome, in a loop (see [VTest theme](#vtest-theme)). |
 
 After VTest, the cycle returns to Original. The choice is saved in NVS (`thm`, `vcol`, `vtst`
-keys).
+keys; a missing `thm` key selects Dark).
+
+In every theme the game logic is the same: state machine, timers, friendship, beeps. Only the
+rendering of Pikachu's screen changes, except for the Color-only sequences and gift reactions
+described below.
 
 ## Hardware and build
 
@@ -45,7 +59,7 @@ From `platformio.ini`:
 | Platform | `espressif32` |
 | Board | `waveshare_esp32_s3_touch_amoled_18` |
 | Framework | `arduino` |
-| Libraries | `moononournation/GFX Library for Arduino@^1.6.0`, `teddokano/RTC_NXP_Arduino@^1.1.3` |
+| Libraries | `moononournation/GFX Library for Arduino`, `teddokano/RTC_NXP_Arduino` |
 | Upload port | `/dev/ttyACM0` |
 | Pre-build script | `tools/pio_skip_lib_tests.py` |
 
@@ -100,13 +114,14 @@ THEME cycles through Original, Color, Dark and VTest (see [Themes](#themes)).
 - **Friendship**: five states (gone, angry, normal, likes, loves) driven by a friendship value.
   It drops by 100 per day when REL DROP is on, and changes with gifts and some reactions.
 - **Sleep**: Pikachu sleeps during sleep hours. Steps can wake it up, or drag it out of bed
-  (friendship penalty).
+  (friendship −200).
 - **Meals and hygiene**: meals, tooth brushing, shower / bath and lollipop / ice cream at set
   hours, with one-hour "cookies" so they are not repeated.
 - **Activities**: sandcastle, reading, building blocks, studying, kite, yo-yo, TV, RC car,
   computer, depending on the hour, random draws and unlocked tiers.
-- **Greetings and gifts**: random greetings at set hours. In the Gift menu you give watts, and
-  Pikachu reacts depending on the amount.
+- **Greetings and gifts**: random greetings at set hours. In the Gift menu you give watts
+  (0 to 999); a gift of 0 lowers friendship by 100, any other amount raises it by the amount
+  given. Pikachu reacts depending on the amount and the theme.
 - **Walking with the pedometer**: the QMI8658 accelerometer counts steps. 20 steps = 1 watt
   (the in-game currency). Pikachu walks when you walk (see [Animation behavior](#animation-behavior)).
 - **Slot machine game** that uses watts.
@@ -118,57 +133,22 @@ THEME cycles through Original, Color, Dark and VTest (see [Themes](#themes)).
 - **LIMITLESS mode** (Settings): no end of game. Tiers use the hard-mode thresholds whatever the
   difficulty.
 - **Power saving**: ECO mode (dimming, screen off, light sleep on battery), Dark theme.
-- **Themes**: Original, Color (color animations), Dark and VTest (see [Themes](#themes)).
 - **Wi-Fi**: up to 5 saved networks, configuration web page, fallback access point, WIFI MODE
   AUTO / FORCE OFF / FORCE ON.
 
 Settings and game data are stored in NVS (`Preferences`).
 
-## Version history
-
-**27/12/2026**
-
-- **No walking while asleep**: `isWalking` is now cleared on screen-off and on wake-up. Steps
-  received while Pikachu is sleeping never start or resume the walking animation.
-- **LIMITLESS**: when it is turned on, tiers 150 and 300 (and their daily cookies) are reset if
-  the total step count is below the hard-mode thresholds. Tier 450 is kept.
-- **Wake-up walk**: steps taken while the screen is off are timestamped. If enough steps were
-  taken just before wake-up and Pikachu is not asleep, the walking animation starts directly and
-  lasts at least `WAKE_WALK_MIN_LOOPS` loops.
-
-These changes are compiled but have not been tested on the board.
-
 ## Animation behavior
 
 Pikachu's animations are driven by a non-blocking state machine in `src/pet.cpp`. When the pet
 screen is shown, `basicAnim()` picks the animation: it tests a list of priorities from top to
-bottom (P1 to P11) and runs the first one whose condition is true. The conditions use the RTC
-hour, the friendship value, one-hour or one-day "cookies", random draws and unlocked tiers.
-Steps cause a delayed reaction that depends on the current state. A long enough run of steps
-switches some states to **walking**. Waking the screen redraws the animation, or starts a
+bottom and runs the first one whose condition is true. The conditions use the RTC hour, the
+friendship value, one-hour or one-day "cookies", random draws and unlocked tiers. Steps cause a
+delayed reaction (`stepReaction()`) that depends on the current state. A long enough run of
+steps switches some states to **walking**. Waking the screen redraws the animation, or starts a
 walking animation if you were walking with the screen off. **Sleep** blocks walking entirely.
 
 ![Animation behavior diagram](images/behavior_diagram_en.svg)
-
-### Diagram zones
-
-- **A. Startup, new game and end of game**: power-on, RESET, the Poké Ball and hatching
-  sequence, and the end-of-game screen.
-- **B. Screen off and wake-up**: what `switchOff()` resets and what `wake()` does, including the
-  daily friendship drop and the wake-up walk.
-- **C. basicAnim()**: the P1–P11 priority list that chooses the next animation.
-- **D. Friendship and idling**: the Gone, Angry, Standing, Likes and Loves states, and the
-  return from "gone" after 20 steps.
-- **E. Sleep**: going to bed, sleeping, waking up and being dragged out of bed by steps.
-- **F. Meals, hygiene, snack**: meals (and the flipped table), tooth brushing, shower / bath,
-  lollipop / ice cream.
-- **G. Activities**: sandcastle, reading, blocks, studying, TV, kite, yo-yo, RC car and
-  computer, with their step reactions.
-- **H. Walking**: what starts the walking animation, what stops it, and which states can switch
-  to it.
-- **I. Greetings and gift reactions**: random greetings (P10) and the reactions to watt gifts.
-- **J. Animation tiers and LIMITLESS mode**: tier thresholds by difficulty and the effect of
-  LIMITLESS.
 
 ### Key rules
 
@@ -177,79 +157,175 @@ walking animation if you were walking with the screen off. **Sleep** blocks walk
   reaction instead (wake-up or dragged out of bed).
 - **Walking triggers** (screen on, pet screen, not asleep):
   - **20 consecutive steps** while Pikachu is in one of the states allowed to walk (`walkOk`
-    list in `onStep()`). The walk stops 1 s after the last step.
+    list in `onStep()`). The walk stops shortly after the last step.
   - **On wake-up**: if more than `WAKE_WALK_MIN_STEPS` steps were recorded with the screen off
-    in the last `WAKE_WALK_WINDOW_MS`, the walking animation starts directly. It lasts **at least
-    `WAKE_WALK_MIN_LOOPS` (2) full animation loops**, even if you stop walking.
+    in the last `WAKE_WALK_WINDOW_MS`, the walking animation starts directly. It lasts at least
+    `WAKE_WALK_MIN_LOOPS` full animation loops, even if you stop walking.
 - **LIMITLESS**: no end of game. Tiers use the hard-mode thresholds (`unlockRow()`). When it is
-  turned on, tiers 150 and 300 are reset if the total is below those thresholds.
+  turned on, tiers 150 and 300 (and their daily cookies) are reset if the total is below those
+  thresholds; tier 450 is kept.
 - **Thresholds and timings** (step detection, walk triggers, screen-off delays, etc.) are defined
   in [`src/config.h`](src/config.h). Tier thresholds are in the `UNLOCK` table in
   `src/pet.cpp`. Check those files for current values rather than relying on copies.
 - Steps in menus, with the screen off or in other states are counted without any reaction.
   Steps are ignored during RESTART, POKEBALL and time setting.
 
-## Color animations (VColor)
+## Color theme
 
 The color animations come from the GIFs in `anims_colors_gifs/`, converted into
-`src/anims_color.h` / `src/anims_color.cpp` (generated files: 58 animations `AC_*`, 223
-frames `FC_*`, 2 bits per pixel, frame durations taken from the GIFs). The game logic does not
-change: the original state machine still plays its frame sequences, timers and beeps. Only the
-rendering of Pikachu's screen changes.
+`src/anims_color.h` / `src/anims_color.cpp` (generated files: 58 animations `AC_*`, 223 frames
+`FC_*`, 2 bits per pixel, frame durations taken from the GIFs).
 
-- **Mapping, `src/vcolor.cpp`**: `vcolor::animFor()` returns the color animation for an
-  original frame (`F_*` from `anims.h`). A frame table (`FRAMES`) has priority over a
-  per-animation table (`ANIMS_MAP`). If there is no match, the original frame is drawn. The
-  `RANGES` table limits some animations to a range of frames (for example `AC_POKEBALLTV`
-  frames 1–2 normally and 1–6 after steps), with separate entries for Color / VTest and
-  without / after steps.
-- **Dispatch, `src/pet.cpp`**: `showF()` picks the color animation (`vTestAnim()` in VTest,
-  `vColorAnim()` in Color), `colorRangeFor()` picks the frame range, and `colorLoop()` plays it
-  in a loop with its own frame durations (`colorFrameMs()`).
-- **Windows after step detection**: when a step reaction happens in some states, a short window
-  (3 s, constants `*_STEPS_MS` in `src/pet.cpp`) switches to another animation or range, then
-  `colorLoop()` goes back to the normal one without waiting for the next original frame:
-  - sandcastle: `AC_DIGGINGSAND` → `AC_DIGGINGDIGLETT` (`sandAfterSteps()`);
-  - remote-control car: `AC_SURFFIRSTTIME` → `AC_SURFSUCCESS` (`rcAfterSteps()`);
-  - "loves" greeting: `AC_WAVING` frames 1–3 → 1–4 (`wavingAfterSteps()`);
-  - reading: `AC_HULAHOOP` played twice as fast (`readingAfterSteps()`);
-  - VTest: `AC_WAVING` frames 1–3 → 1–4 (`vtestAfterSteps()`).
-- **Played once at the end of the current loop** (Color theme, not VTest), after a step reaction:
-  - building blocks: `AC_PULLUPSSUCCESS` once, then back to `AC_PULLUPSLOST`; after a throw,
-    Pikachu goes back to the blocks instead of `basicAnim()`;
-  - tooth brushing: `AC_BRUSHTEETH` frames 1–2 in a loop, frames 1–5 once after steps;
-  - night view: `AC_FIREWORKS` once after `AC_NIGHTTIMEVIEW`, or frame 4 of `AC_SPARKLER` held 2 s.
-- **Color-only sequences**: going to bed (`AC_YAWN`, then `AC_WAKINGPIKACHU` frames 4 → 1 and a
-  3 → 1 loop), sleep (`AC_PIKACHUSLEEPS` frames 1–3; frame 4 held 5 s after 3 steps; 3 more steps
-  wake Pikachu through frame 4 of `AC_WAKINGPIKACHU`), night view at 20:00 with tier 300 once
-  bath and brushing are done (`St::NightView`), and `AC_VERYHAPPY` for the hearts gift reaction.
-  See the behavior diagram (zone K) and the two PDF documents.
+### How the mapping works
 
-The full mapping table is documented in
-[`CORRESPONDANCE_ANIMATIONS.pdf`](CORRESPONDANCE_ANIMATIONS.pdf), and the gift reactions in both
-themes in [`COMPARAISON_CADEAU.pdf`](COMPARAISON_CADEAU.pdf).
+- **`src/vcolor.cpp`**: `vcolor::animFor()` returns the color animation for an original frame
+  (`F_*` from `anims.h`). The per-frame table `FRAMES` has priority over the per-animation table
+  `ANIMS_MAP`. If there is no match, the original monochrome frame is drawn. The `RANGES` table
+  limits some animations to a range of frames, with separate entries without / after steps.
+- **`src/pet.cpp`**: `showF()` picks the color animation (`vColorAnim()`), `colorRangeFor()`
+  picks the frame range, and `colorLoop()` plays it in a loop with the GIF frame durations
+  (`colorFrameMs()`). A blank original frame stays blank, except for the kite (see below).
+
+Some mappings are disabled in `src/vcolor.cpp` (marked "debug VColor"), so these states keep
+the **original monochrome frames** in the Color theme: standing with "likes" friendship, Pikachu
+gone and its return, tongue and heart-smiles greetings, studying, the finished letter, the
+walk-stop frame, and the angry meal / flipped table.
+
+### Main mappings
+
+| Original | Color animation |
+|---|---|
+| Standing, normal friendship (`A_STANDBASIC`) | `AC_NICETOMEETYOU` frame 2 held; frames 2–3 when Pikachu looks at you after steps |
+| Standing, "loves" (`A_STANDLOVE`, hello frames) | `AC_WAVING` frames 1–3; frames 1–4 for 3 s after a step reaction |
+| Angry (`A_STANDMAD`) | `AC_PIKACHUBACK`, see below |
+| Walking (`A_WALK`) | `AC_PIKACHUWALKS` |
+| Greeting `A_HAPPY1` (`yawnAnim()`) | `AC_ROLLING`, whole animation in a loop |
+| Greeting `A_HAPPY2` (`happySteps()`) | `AC_DANCE` or `AC_DANCETWO`, see below |
+| Reading (`A_READING`) | `AC_HULAHOOP` or `AC_SKIPPING`, see below |
+| Kite (`A_FLYINGKITE`, normal and fast) | `AC_FISHINGPOKE`, see below |
+| Back flip, letter writing, piano, flying, diving, rolling ball, horn | `AC_AEROBICSUP`, `AC_WRITINGNAME`, `AC_RADIO`, `AC_SWING`, `AC_BUOYS`, `AC_HEADING`, `AC_AEROBICSLEFT` |
+| Yo-yo, computer, TV | `AC_YOYO`; `AC_ARTTIME` frames 1–2 (1–4 after steps); `AC_POKEBALLTV` frames 1–2 (1–6 after steps) |
+| Sandcastle | `AC_DIGGINGSAND`; `AC_DIGGINGDIGLETT` frames 1–4 for 3 s after a step reaction |
+| RC car | `AC_SURFFIRSTTIME` frames 1–3; `AC_SURFSUCCESS` frames 1–5 for 3 s after a step reaction |
+| Building blocks | `AC_PULLUPSLOST`; after a step reaction, `AC_PULLUPSSUCCESS` once at the end of the current loop |
+| Meals (toast, onigiri, chopsticks) | `AC_EATAPPLE`, `AC_POKEMONFOOD`, `AC_MEALTIME` |
+| Lollipop / ice cream | `AC_JUICE` frames 1–3 / `AC_ICECREAM`; the fall plays frames 4–5 (fall shortened to 2 s) |
+| Tooth brushing | `AC_BRUSHTEETH` frames 1–2 in a loop; after a step reaction, frames 1–5 once at the end of the current loop |
+| Shower / bath | `AC_BATHTIME` |
+| Going to bed, sleeping | `AC_YAWN`, `AC_WAKINGPIKACHU`, `AC_PIKACHUSLEEPS`, see below |
+
+The full table is in [`docs/COMPARAISON_ANIMATIONS.md`](docs/COMPARAISON_ANIMATIONS.md)
+([PDF](docs/COMPARAISON_ANIMATIONS.pdf)).
+
+### A_HAPPY1 and A_HAPPY2 greetings
+
+- **A_HAPPY1** (`yawnAnim()`, random greeting before tier 300): `AC_ROLLING` plays in full, in a
+  loop, for the length of the original sequence.
+- **A_HAPPY2** (`happySteps()`, random greeting from tier 300 until tier 450): `AC_DANCE` or `AC_DANCETWO` is
+  drawn at random and played in a loop. A step asks for the other dance: it starts from its first
+  frame at the end of the current cycle, without interrupting it. If the original sequence ends
+  while a switch is pending, or before the dance started by a step has finished its first cycle,
+  the return to the normal behavior waits for the end of that cycle; further steps are then
+  ignored.
+
+### Reading (A_READING)
+
+`AC_HULAHOOP` or `AC_SKIPPING` is drawn at random when reading starts, and drawn again at each
+page turn (step reaction), the page-turn frame included. The drawn animation plays in full, in a
+loop, with the GIF durations. A step during `AC_SKIPPING` switches to `AC_HULAHOOP` at the end of
+the current loop; steps during `AC_HULAHOOP` are ignored.
+
+### Kite
+
+For the normal and fast kite, `AC_FISHINGPOKE` frames 1–2 play in a loop for every original
+frame, blank frames included. A step asks for a draw: at the end of the current 1–2 loop,
+`AC_FISHINGPOKE`, `AC_FISHINGCAN` or `AC_FISHINGLOST` (at random) plays once in full, its last
+frame held 1 s longer, then the 1–2 loop resumes. Steps during the drawn animation are ignored.
+The step reaction still switches to the fast kite after 500 ms, without the blank screen of the
+other themes.
+
+### Angry Pikachu (A_STANDMAD with PikachuBack)
+
+In the angry state (`standMad()`), `AC_PIKACHUBACK` frame 2 is held. After a step reaction,
+Pikachu looks at you: frame 1 for 2 s (`MAD_LOOK_MS`), then back to frame 2; the usual
+`basicAnim()` follows 4 s after the reaction. This only applies to the angry state: the last
+frame of the return from "gone" keeps the whole `AC_PIKACHUBACK` animation in a loop.
+
+### Gifts
+
+In the Color theme a gift triggers a single color animation, played once (all its frames, GIF
+durations), its last frame held 1.5 s longer, then back to the normal behavior. The friendship
+change is the same as in the other themes.
+
+| Watts given | Color animation |
+|---|---|
+| 0 | `AC_PRESENTTHANKS` |
+| 1–99 | `AC_YAWN` |
+| 100–299 | `AC_PRESENTTHANKYOU` |
+| 300–499 | `AC_PRESENTHAPPY` |
+| 500–699 | `AC_PRESENTVERYHAPPY` |
+| 700–999 | `AC_PRESENTWINK` or `AC_VERYHAPPY` (one chance in two) |
+
+Original, Dark and VTest keep the original reactions (tongue, A_HAPPY1, A_HAPPY2, heart smiles,
+back flip, letter, rolling ball, diving, flying, piano, horn, depending on the amount and a random
+draw). Both are compared in [`docs/COMPARAISON_GIFT.md`](docs/COMPARAISON_GIFT.md)
+([PDF](docs/COMPARAISON_GIFT.pdf)).
+
+### Going to bed, sleep and wake-up
+
+- **Going to bed**: `AC_YAWN` once, then `AC_WAKINGPIKACHU` frames 4 → 1 once, then frames
+  3 → 1 in a loop while the going-to-bed frame is shown.
+- **Sleeping**: `AC_PIKACHUSLEEPS` frames 1–3 in a loop. After 3 steps, frame 4 is shown at the
+  end of the current loop and held 5 s. If 3 more steps are counted during frame 4, frame 4 of
+  `AC_WAKINGPIKACHU` is shown (GIF duration), then Pikachu wakes up directly: it stays awake,
+  friendship −200, back to the normal behavior. Otherwise the 1–3 loop resumes. When the steps
+  stop, the step counter is reset.
+- **Dragged out of bed** (the usual sleep reaction, after 15 consecutive steps then 10 more):
+  same wake-up as the other themes (friendship −200), but the going-to-bed frame is drawn without
+  `AC_YAWN`: `AC_WAKINGPIKACHU` frames 4 → 1, then 3 → 1 in a loop.
+
+### Night view
+
+From tier 300, between 20:00 and 21:00, once bath and tooth brushing are done, Pikachu shows a
+night view (`nightView()`) instead of the TV / RC car / standing pose. One chance in two:
+
+- `AC_NIGHTTIMEVIEW` in a loop; a step reaction plays `AC_FIREWORKS` once at the end of the
+  current cycle, then back to the normal behavior;
+- `AC_SPARKLER` frames 1–3 in a loop; a step reaction shows frame 4 for 2 s at the end of the
+  current loop, then frames 1–3 again.
+
+### After a building-block fall
+
+In the Color theme, after the tower falls (friendship −30), Pikachu goes back to the building
+blocks instead of calling `basicAnim()`.
+
+## VTest theme
+
+VTest uses the light palette. On the Pikachu screen it ignores the requested frame and always
+plays the original **A_HAPPY1** sequence (the frames and durations of `yawnAnim()`), in
+monochrome, in a loop (`VTEST_SEQ` in `src/pet.cpp`), blank frames included. The sequence is
+frozen while a menu is shown and resumes where it was when you come back to the Pikachu screen.
+Step reactions have no visible effect. The state machine, timers and gift reactions are those of
+the Original theme.
 
 ## TODO
 
-Color animations defined in `src/anims_color.h` but not used anywhere in `src/*.cpp` (searched
-as whole words outside comments, computed from the code on 29/12/2026):
+Color animations defined in `src/anims_color.h` but never referenced in the code of `src/*.cpp`
+(comments excluded):
 
-- [ ] AC_DANCETWO — Pikachu dances, arms waving and eyes closed; could vary `AC_DANCE` in happy reactions.
-- [ ] AC_FALLSOVERWALK — trips while walking, falls flat, gets up dizzy; could end a walk or replace the return from "gone".
-- [ ] AC_FISHINGLOST — fishing, the line goes slack and the catch is lost; could be a kite failure or a lost slot game.
-- [ ] AC_FRIENDLYPIKACHU — close-up, friendly; formerly used for the standing look.
-- [ ] AC_PRESENTHAPPY — close-up, smiling then eyes closed; could be a reaction to a medium watt gift.
-- [ ] AC_PRESENTTHANKS — close-up, pleased then eyes closed (100 ms frames); could be a reaction to a small watt gift.
-- [ ] AC_PRESENTVERYHAPPY — close-up, very happy with open mouth; could be a reaction to a large watt gift.
-- [ ] AC_PULLUPSMIDDLE — pull-ups on a bar, halfway; could sit between `AC_PULLUPSLOST` and `AC_PULLUPSSUCCESS`.
-- [ ] AC_ROLLING — rolling ball; the ball gift reaction now uses `AC_HEADING`.
-- [ ] AC_SKIPPING — jumping rope; could be a new activity or a step reaction.
-- [ ] AC_SURFMIDDLE — wipes out in the water and disappears; could be an intermediate step between `AC_SURFFIRSTTIME` and `AC_SURFSUCCESS`.
+- [ ] AC_COMEHERE — mapping for "likes" standing, disabled.
+- [ ] AC_FALLSOVERRUN — mapping for the return from "gone", disabled.
+- [ ] AC_FALLSOVERWALK — trips while walking, falls flat, gets up dizzy; could end a walk.
+- [ ] AC_FRIENDLYPIKACHU — close-up, friendly.
+- [ ] AC_GREETINGS — mapping for the walk-stop frame, disabled.
+- [ ] AC_GRUMPYPIKACHU — former angry mapping (now `AC_PIKACHUBACK`).
+- [ ] AC_PULLUPSMIDDLE — pull-ups halfway; could sit between `AC_PULLUPSLOST` and `AC_PULLUPSSUCCESS`.
+- [ ] AC_SURFMIDDLE — wipes out in the water; could sit between `AC_SURFFIRSTTIME` and `AC_SURFSUCCESS`.
+- [ ] AC_VERYFRIENDLYPIKACHU — mapping for "likes" looks, disabled.
 - [ ] AC_WAVE — gets up from a crouch and waves both arms; could be another greeting.
 
-Seven more are mapped in `src/vcolor.cpp` but disabled by the temporary "debug VColor" mode
-(original monochrome frames shown instead): `AC_COMEHERE`, `AC_FALLSOVERRUN`, `AC_GREETINGS`,
-`AC_GRUMPYPIKACHU`, `AC_PIKACHUBACK`, `AC_PRESENTWINK`, `AC_VERYFRIENDLYPIKACHU`.
+`AC_VERYHAPPYPIKACHU` is still referenced in `src/pet.cpp`, but its heart-smiles mapping is
+disabled, so it is never displayed.
 
 ## License
 
