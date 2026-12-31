@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="4420" viewBox="0 0 2400 4420" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif">
-<title>Pocket Pikachu — animation state and transition diagram (menus excluded), Original and Color themes</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="5896" viewBox="0 0 2400 5896" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif">
+<title>Pocket Pikachu — animation state and transition diagram (menus excluded), Original, Dark, Color and VTest themes</title>
 <defs>
 <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker>
 <style>
@@ -18,9 +18,9 @@
 .badge{font-size:12px;font-weight:bold;fill:#fff}
 </style>
 </defs>
-<rect x="0" y="0" width="2400" height="4420" fill="#FAFAF7"/>
+<rect x="0" y="0" width="2400" height="5896" fill="#FAFAF7"/>
 <text x="24" y="42" class="h1">Pocket Pikachu (Waveshare AMOLED 1.8) — diagram of Pikachu's animation states and their transitions (menus excluded)</text>
-<text x="24" y="68" class="h2">Based on src/pet.cpp (basicAnim, onStep, stepReaction, wake, switchOff, randomGreeting, giftReaction, showF, colorLoop, nightView), src/vcolor.cpp, src/main.cpp, src/config.h and src/input.cpp — code of 29 Dec 2026. Color theme behaviour: zone K.</text>
+<text x="24" y="68" class="h2">Based on src/pet.cpp (basicAnim, onStep, stepReaction, wake, switchOff, randomGreeting, giftReaction, showF, colorLoop, nightView), src/vcolor.cpp, src/anims_color.h/.cpp, src/main.cpp, src/config.h and src/input.cpp — code of 31 Dec 2026. Color theme: zone K; theme comparison: zone L.</text>
 <text x="24" y="88" class="h2">Hours = RTC time. “steps + 1 s” = a run of steps followed by 1 s without steps (reaction delay actionDelayFor). rA = randomAnim (1–10), rAct = randomActivity (1–20). Cookie = timestamped memory (1 h or 24 h).</text>
 <rect x="20" y="110" width="1150" height="420" rx="16" fill="#FDE2E4" fill-opacity="0.30" stroke="#C0392B" stroke-width="2" stroke-dasharray="10 5"/>
 <text x="36" y="138" class="z" fill="#C0392B">A. Startup, new game and end of game</text>
@@ -245,6 +245,8 @@
 <path d="M460,1532 L310,1544" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
 <rect x="371" y="1539" width="27" height="19" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
 <text x="385" y="1552" class="l" text-anchor="middle">2 s</text>
+<text x="40" y="1600" class="n">Color theme: Angry = PikachuBack frame 2 still, frame 1 for 2 s after steps (zone K).</text>
+<text x="40" y="1618" class="n">Gone, Return and Likes keep the original mono frames in Color (debug VColor).</text>
 <rect x="830" y="1010" width="330" height="64" rx="12" fill="#E4DDF4" stroke="#6A4FB3" stroke-width="2"/>
 <text x="995.0" y="1030" class="t" text-anchor="middle">Going to bed</text>
 <text x="995.0" y="1047" class="b" text-anchor="middle">goingToSleep 2 s, enteringBed 1 s</text>
@@ -445,6 +447,8 @@
 <rect x="1366" y="2246.0" width="79" height="34" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
 <text x="1370" y="2259" class="l" text-anchor="start">steps + 1 s:</text>
 <text x="1370" y="2274" class="l" text-anchor="start">types 3 s</text>
+<text x="40" y="2345" class="n">Color theme: Kite (normal and fast) → FishingPoke 1–2, then FishingPoke / FishingCan / FishingLost drawn after a step;</text>
+<text x="40" y="2363" class="n">Reading → HulaHoop or Skipping drawn once at start, twice as fast for 3 s after steps; Likes → Waving; Loves → mono for now (zone K). Steps + 3 s on the kite: fast kite without the blank screen.</text>
 <rect x="1620" y="1750" width="360" height="42" rx="12" fill="#FFFDF3" stroke="#B7950B" stroke-width="1.5" stroke-dasharray="4 3"/>
 <text x="1800.0" y="1768" class="p" text-anchor="middle">M state, PET mode, screen on:</text>
 <text x="1800.0" y="1783" class="p" text-anchor="middle">≥ 20 steps in a row (not asleep)</text>
@@ -492,7 +496,7 @@
 <rect x="40" y="2660" width="560" height="27" rx="13.5" fill="#F4F4F4" stroke="#999" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="320.0" y="2678" class="p" text-anchor="middle">Gift menu › give W watts (outside the diagram): friendship + W (0 W: −100)</text>
 <rect x="40" y="2720" width="560" height="109" rx="12" fill="#FFF4C2" stroke="#B7950B" stroke-width="2"/>
-<text x="320.0" y="2740" class="t" text-anchor="middle">Gift reaction — giftReaction() (r = 1–10)</text>
+<text x="320.0" y="2740" class="t" text-anchor="middle">Gift reaction — giftReaction() (r = 1–10) — Original, Dark, VTest</text>
 <text x="320.0" y="2757" class="b" text-anchor="middle">0 W: Tongue; &lt; 100: Yawn; &lt; 300: Happy steps</text>
 <text x="320.0" y="2772" class="b" text-anchor="middle">&lt; 400: Hearts / Backflip; &lt; 700: Hearts / Backflip / Letter</text>
 <text x="320.0" y="2787" class="b" text-anchor="middle">&lt; 800: Ball / Diving / Flying</text>
@@ -546,7 +550,7 @@
 <text x="2170.0" y="2733" class="p" text-anchor="middle">no greeting, no meal)</text>
 <path d="M1810,2712 L1980,2706" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
 <text x="700" y="2925" class="n">During these animations, steps are counted with no reaction (non-M states: no walking); buttons open the menus as usual.</text>
-<text x="700" y="2943" class="n">Color theme: Hearts from a gift show VeryHappy; Tongue, Yawn and Ball have their own color animations (zone K).</text>
+<text x="700" y="2943" class="n">Color theme (not VTest): a gift of 0–999 W plays one color animation chosen by amount, no draw (zone K); greetings Yawn → Rolling, Happy steps → Dance / DanceTwo.</text>
 <rect x="20" y="2990" width="1000" height="480" rx="14" fill="#FFFFFF" stroke="#555" stroke-width="1.5"/>
 <text x="36" y="3018" class="z" fill="#333">Legend</text>
 <rect x="40" y="3040" width="44" height="24" rx="7" fill="#FDE2E4" stroke="#C0392B" stroke-width="2"/>
@@ -573,6 +577,8 @@
 <text x="96" y="3227" class="b">Out of scope (menus)</text>
 <rect x="520" y="3210" width="44" height="24" rx="7" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
 <text x="576" y="3227" class="b">Color theme only (zone K)</text>
+<rect x="520" y="3244" width="44" height="24" rx="7" fill="#EAECEE" stroke="#2C3E50" stroke-width="2"/>
+<text x="576" y="3261" class="b">Theme comparison (zone L)</text>
 <rect x="40" y="3250" width="44" height="24" rx="12" fill="#FFFFFF" stroke="#7F8C8D" stroke-width="1.5"/>
 <text x="96" y="3267" class="b">Connector: return to basicAnim() (↺) or link to another zone</text>
 <rect x="40" y="3284" width="44" height="24" rx="12" fill="#FFFDF3" stroke="#B7950B" stroke-width="1.5" stroke-dasharray="4 3"/>
@@ -582,7 +588,7 @@
 <circle cx="62" cy="3362" r="11" fill="#138D75" stroke="#fff" stroke-width="2"/><text x="62" y="3366" class="badge" text-anchor="middle">M</text>
 <text x="96" y="3367" class="b">State that can switch to walking (≥ 20 steps in a row, zone H)</text>
 <text x="40" y="3400" class="n">P1…P11 (+ P6b): basicAnim() priorities (zone C). Any animation is interrupted by screen-off (zone B), RESET (zone A) and opening a menu.</text>
-<text x="40" y="3418" class="n">Endless loops (Meal, Sleep, TV…) only end with a step, screen-off or a menu.</text>
+<text x="40" y="3418" class="n">Endless loops (Meal, Sleep, TV, Kite, Reading…) only end with a step, screen-off or a menu.</text>
 <text x="40" y="3436" class="n">Durations computed from the code sequences; not measured on the board.</text>
 <rect x="1040" y="2990" width="1340" height="480" rx="14" fill="#FFF0B3" stroke="#9A7D0A" stroke-width="2"/>
 <text x="1056" y="3018" class="z" fill="#7D6608">J. Animation tiers and LIMITLESS mode (Settings › LIMITLESS — a setting, not an animation state)</text>
@@ -622,11 +628,13 @@
 <text x="1070" y="3350" class="pr">Not determined from the code</text>
 <text x="1070" y="3372" class="b2">• wake() comment: “WAKE_WALK_MIN_LOOPS = 7 -&gt; 21 s”, but config.h sets 2 (6 s): the value 2 is shown.</text>
 <text x="1070" y="3392" class="b2">• Actual durations and behaviour on the board: not verified (no hardware test mentioned).</text>
-<text x="1070" y="3412" class="b2">• Frame-by-frame graphics (src/anims.h) not detailed; only the image names used in the code are cited.</text>
-<rect x="20" y="3500" width="2360" height="890" rx="16" fill="#E8EAF6" fill-opacity="0.30" stroke="#3949AB" stroke-width="2" stroke-dasharray="10 5"/>
+<text x="1070" y="3412" class="b2">• Frame-by-frame graphics (src/anims.h, src/anims_color.cpp) not detailed; only the animation names used in the code are cited.</text>
+<text x="1070" y="3432" class="b2">• Color Loves (A_STANDLOVE): original mono frames until a new Color behaviour is chosen; its wavingSteps timer is now unused.</text>
+<text x="1070" y="3452" class="b2">• VTest: vtestAfterSteps() and the VTest RANGES entries are still in the code but have no visible effect (A_HAPPY1 only).</text>
+<rect x="20" y="3500" width="2360" height="1810" rx="16" fill="#E8EAF6" fill-opacity="0.30" stroke="#3949AB" stroke-width="2" stroke-dasharray="10 5"/>
 <text x="36" y="3528" class="z" fill="#3949AB">K. Color theme only (Settings › THEME › Color, not VTest) — behaviour specific to the color animations</text>
-<text x="36" y="3550" class="n">Each original frame is replaced by a color animation (src/vcolor.cpp; showF() and colorLoop() in src/pet.cpp). Original sequences, timers and beeps keep running; only the differences with zones D–I are shown here.</text>
-<text x="40" y="3580" class="pr">Sleep (zone E, P2)</text>
+<text x="36" y="3550" class="n">Each original frame is replaced by a color animation (src/vcolor.cpp; showF(), colorLoop() and colorFrameMs() in src/pet.cpp). Original sequences, timers and beeps keep running underneath; only the differences with zones D–I are shown here. Frame durations: those of the GIFs (anims_color.cpp, 500 ms unless stated).</text>
+<text x="40" y="3580" class="pr">Sleep and wake-up in Color (zone E, P2): PikachuSleeps frame 4, then WakingPikachu</text>
 <rect x="40" y="3595" width="380" height="79" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
 <text x="230.0" y="3615" class="t" text-anchor="middle">Going to bed — sleeping() at bedtime</text>
 <text x="230.0" y="3632" class="b" text-anchor="middle">goingToSleep 2 s: Yawn 1→3 once (1.5 s),</text>
@@ -708,55 +716,372 @@
 <path d="M1380,3954 L1380,3990" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
 <text x="1560" y="3800" class="n">No hourly re-check: without Fireworks the night view</text>
 <text x="1560" y="3817" class="n">lasts until screen-off or a menu (Sparkler: always).</text>
-<text x="40" y="4070" class="pr">Hygiene, activities, reactions</text>
-<rect x="40" y="4085" width="300" height="64" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
-<text x="190.0" y="4105" class="t" text-anchor="middle">Tooth brushing (BrushTeeth)</text>
-<text x="190.0" y="4122" class="b" text-anchor="middle">BrushTeeth frames 1–2 in a loop</text>
-<text x="190.0" y="4137" class="b" text-anchor="middle">(fast brushing still runs underneath)</text>
-<rect x="420" y="4085" width="320" height="64" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
-<text x="580.0" y="4105" class="t" text-anchor="middle">BrushTeeth frames 1–5 once</text>
-<text x="580.0" y="4122" class="b" text-anchor="middle">from the end of the current 1–2 loop;</text>
-<text x="580.0" y="4137" class="b" text-anchor="middle">steps during the playback ignored</text>
-<path d="M340,4105 L420,4105" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
-<rect x="338" y="4084" width="85" height="19" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
-<text x="380" y="4097" class="l" text-anchor="middle">steps + 1 s</text>
-<path d="M420,4135 L340,4135" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
-<rect x="348" y="4137" width="65" height="19" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
-<text x="380" y="4150" class="l" text-anchor="middle">then 1–2</text>
-<rect x="40" y="4200" width="700" height="64" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
-<text x="390.0" y="4220" class="t" text-anchor="middle">Shower / bath (BathTime)</text>
-<text x="390.0" y="4237" class="b" text-anchor="middle">BathTime (3 frames) for the shower, the bath and the “look” frames after steps;</text>
-<text x="390.0" y="4252" class="b" text-anchor="middle">bath and brushing done at 20:00 with tier 300 → night view (walking in the bath sets both cookies)</text>
-<rect x="780" y="4085" width="400" height="64" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
-<text x="980.0" y="4105" class="t" text-anchor="middle">Blocks thrown (zone G)</text>
-<text x="980.0" y="4122" class="b" text-anchor="middle">PullUpsSuccess once at the end of the PullUpsLost</text>
-<text x="980.0" y="4137" class="b" text-anchor="middle">cycle, then back to buildingBlocks() (not basicAnim)</text>
-<rect x="780" y="4200" width="400" height="64" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
-<text x="980.0" y="4220" class="t" text-anchor="middle">Lollipop / ice cream dropped</text>
-<text x="980.0" y="4237" class="b" text-anchor="middle">2 s instead of 3 s: Juice / IceCream frames 4–5</text>
-<text x="980.0" y="4252" class="b" text-anchor="middle">once, then frame 5 still</text>
-<rect x="1220" y="4085" width="400" height="64" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
-<text x="1420.0" y="4105" class="t" text-anchor="middle">Gift: Hearts — heartSmiles(true)</text>
-<text x="1420.0" y="4122" class="b" text-anchor="middle">VeryHappy, 6 frames (3 s loop);</text>
-<text x="1420.0" y="4137" class="b" text-anchor="middle">a random greeting keeps VeryHappyPikachu</text>
-<rect x="1220" y="4200" width="400" height="64" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
-<text x="1420.0" y="4220" class="t" text-anchor="middle">Other gift / greeting reactions</text>
-<text x="1420.0" y="4237" class="b" text-anchor="middle">Tongue: PresentThankYou · Yawn: Yawn · Ball: Heading</text>
-<text x="1420.0" y="4252" class="b" text-anchor="middle">finished letter: mono frame (debug VColor)</text>
-<rect x="1660" y="4085" width="340" height="64" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
-<text x="1830.0" y="4105" class="t" text-anchor="middle">Standing (Stand)</text>
-<text x="1830.0" y="4122" class="b" text-anchor="middle">NiceToMeetYou frame 2 still; look after</text>
-<text x="1830.0" y="4137" class="b" text-anchor="middle">steps: frames 2–3 once, then frame 3</text>
-<rect x="1660" y="4200" width="340" height="64" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
-<text x="1830.0" y="4220" class="t" text-anchor="middle">Walking (Walking)</text>
-<text x="1830.0" y="4237" class="b" text-anchor="middle">PikachuWalks, 3 frames × 500 ms</text>
-<text x="1830.0" y="4252" class="b" text-anchor="middle">(beeps still follow the 750 ms steps)</text>
-<rect x="2040" y="4085" width="320" height="79" rx="12" fill="#F4F4F4" stroke="#888888" stroke-width="2" stroke-dasharray="6 4"/>
-<text x="2200.0" y="4105" class="t" text-anchor="middle">Debug VColor (temporary)</text>
-<text x="2200.0" y="4122" class="b" text-anchor="middle">mono frames for Angry, Likes look,</text>
-<text x="2200.0" y="4137" class="b" text-anchor="middle">Gone, Return, Studying, finished</text>
-<text x="2200.0" y="4152" class="b" text-anchor="middle">letter, end-of-walk Greetings</text>
-<text x="40" y="4335" class="n">VTest theme: every frame shows Waving (frames 1–3; 1–4 after steps); nothing in zone K applies. Steps in the night view never start the walking animation.</text>
-<text x="40" y="4355" class="n">To check on the board: going-to-bed sequence cut short (2 s for 3.5 s of animation); Color wake-up after about 3 + 3 steps instead of ≥ 15 then ≥ 10; Sparkler night view only ends with screen-off or a menu.</text>
-<text x="40" y="4375" class="n">Details: CORRESPONDANCE_ANIMATIONS.pdf (animation mapping) and COMPARAISON_CADEAU.pdf (gift reactions).</text>
+<text x="40" y="4070" class="pr">Greetings A_HAPPY1 and A_HAPPY2 (zone I, P10)</text>
+<rect x="40" y="4085" width="330" height="79" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="205.0" y="4105" class="t" text-anchor="middle">Yawn greeting — yawnAnim()</text>
+<text x="205.0" y="4122" class="b" text-anchor="middle">A_HAPPY1 → Rolling (4 frames), whole loop</text>
+<text x="205.0" y="4137" class="b" text-anchor="middle">randomGreeting() without tier 300 (r ≤ 8)</text>
+<text x="205.0" y="4152" class="b" text-anchor="middle">original ≈ 9 s sequence, then 1.5 s</text>
+<rect x="40" y="4200" width="330" height="42" rx="12" fill="#FFFFFF" stroke="#7F8C8D" stroke-width="1.5"/>
+<text x="205.0" y="4218" class="p" text-anchor="middle">→ ↺ basicAnim (no activity,</text>
+<text x="205.0" y="4233" class="p" text-anchor="middle">no greeting, no meal)</text>
+<path d="M205,4164 L205,4200" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+<rect x="430" y="4085" width="330" height="79" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="595.0" y="4105" class="t" text-anchor="middle">Happy steps — happySteps()</text>
+<text x="595.0" y="4122" class="b" text-anchor="middle">A_HAPPY2: Dance (3 frames) or DanceTwo</text>
+<text x="595.0" y="4137" class="b" text-anchor="middle">(4 frames) drawn 1 in 2 at start, loop</text>
+<text x="595.0" y="4152" class="b" text-anchor="middle">(1 s blank first); greeting tier 300, r 4–6</text>
+<rect x="840" y="4085" width="330" height="79" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="1005.0" y="4105" class="t" text-anchor="middle">Other dance (danceOther())</text>
+<text x="1005.0" y="4122" class="b" text-anchor="middle">Dance ↔ DanceTwo, from its frame 1,</text>
+<text x="1005.0" y="4137" class="b" text-anchor="middle">at the end of the current cycle (last</text>
+<text x="1005.0" y="4152" class="b" text-anchor="middle">frame shown for its full duration)</text>
+<path d="M760,4110 L840,4110" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+<rect x="782" y="4090" width="36" height="19" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="800" y="4103" class="l" text-anchor="middle">step</text>
+<path d="M840,4150 L760,4150" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+<rect x="782" y="4153" width="36" height="19" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="800" y="4166" class="l" text-anchor="middle">step</text>
+<rect x="430" y="4200" width="740" height="57" rx="12" fill="#FFFFFF" stroke="#7F8C8D" stroke-width="1.5"/>
+<text x="800.0" y="4218" class="p" text-anchor="middle">end of the sequence (≈ 9 s, then 2 s: danceFinish()) → ↺ basicAnim (no activity, no greeting, no meal);</text>
+<text x="800.0" y="4233" class="p" text-anchor="middle">deferred to the end of the current cycle if a switch is pending or the switched dance has not finished</text>
+<text x="800.0" y="4248" class="p" text-anchor="middle">its first cycle (danceEndWait): further steps ignored</text>
+<path d="M595,4164 L595,4200" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+<path d="M1005,4164 L1005,4200" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+<text x="1220" y="4070" class="pr">Reading A_READING (zone G, P8) — reading() and next page</text>
+<rect x="1220" y="4085" width="400" height="79" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="1420.0" y="4105" class="t" text-anchor="middle">Reading — reading()</text>
+<text x="1420.0" y="4122" class="b" text-anchor="middle">A_READING: HulaHoop or Skipping drawn 1 in 2</text>
+<text x="1420.0" y="4137" class="b" text-anchor="middle">once at start (readingDraw()), 4 frames,</text>
+<text x="1420.0" y="4152" class="b" text-anchor="middle">whole loop, 500 ms per frame</text>
+<circle cx="1616" cy="4089" r="11" fill="#138D75" stroke="#fff" stroke-width="2"/>
+<text x="1616" y="4093" class="badge" text-anchor="middle">M</text>
+<rect x="1700" y="4085" width="330" height="79" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="1865.0" y="4105" class="t" text-anchor="middle">Next page — stepReaction()</text>
+<text x="1865.0" y="4122" class="b" text-anchor="middle">same animation, no new draw, no restart;</text>
+<text x="1865.0" y="4137" class="b" text-anchor="middle">twice as fast (250 ms) for 3 s</text>
+<text x="1865.0" y="4152" class="b" text-anchor="middle">(READING_STEPS_MS); page 1.1 s</text>
+<path d="M1620,4110 L1700,4110" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+<rect x="1619" y="4090" width="83" height="19" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="1660" y="4103" class="l" text-anchor="middle">steps + 1 s</text>
+<path d="M1700,4150 L1620,4150" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+<rect x="1638" y="4153" width="43" height="19" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="1660" y="4166" class="l" text-anchor="middle">1.1 s</text>
+<rect x="1220" y="4225" width="250" height="49" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="1345.0" y="4245" class="t" text-anchor="middle">Skipping (loop)</text>
+<text x="1345.0" y="4262" class="b" text-anchor="middle">4 frames × 500 ms</text>
+<rect x="1560" y="4225" width="250" height="49" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="1685.0" y="4245" class="t" text-anchor="middle">HulaHoop (loop)</text>
+<text x="1685.0" y="4262" class="b" text-anchor="middle">4 frames × 500 ms</text>
+<path d="M1290,4164 L1290,4225" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+<rect x="1265" y="4185" width="50" height="19" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="1290" y="4198" class="l" text-anchor="middle">1 in 2</text>
+<path d="M1560,4164 L1640,4225" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+<rect x="1575" y="4183" width="50" height="19" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="1600" y="4196" class="l" text-anchor="middle">1 in 2</text>
+<text x="1515" y="4293" class="l" text-anchor="middle">steps never switch</text>
+<text x="1515" y="4308" class="l" text-anchor="middle">between the two</text>
+<text x="1850" y="4245" class="n">M state: ≥ 20 steps in a row → walking (zone H).</text>
+<text x="1850" y="4263" class="n">Original / Dark: SAND1 / SAND2 0.8 s, next page 1.1 s.</text>
+<text x="40" y="4340" class="pr">Kite A_FLYINGKITE (zone G, P7) — flyKite() normal and fast</text>
+<rect x="40" y="4355" width="330" height="79" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="205.0" y="4375" class="t" text-anchor="middle">Kite — FishingPoke frames 1–2</text>
+<text x="205.0" y="4392" class="b" text-anchor="middle">loop (500 ms) for every original frame,</text>
+<text x="205.0" y="4407" class="b" text-anchor="middle">blank screen included; without steps:</text>
+<text x="205.0" y="4422" class="b" text-anchor="middle">stays on frames 1–2</text>
+<rect x="450" y="4355" width="330" height="79" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="615.0" y="4375" class="t" text-anchor="middle">Draw pending (kitePending)</text>
+<text x="615.0" y="4392" class="b" text-anchor="middle">a step (onStep()) during the 1–2 loop;</text>
+<text x="615.0" y="4407" class="b" text-anchor="middle">waits for the end of the current loop</text>
+<text x="615.0" y="4422" class="b" text-anchor="middle">(frame 2 shown for its full duration)</text>
+<path d="M370,4395 L450,4395" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+<rect x="392" y="4375" width="36" height="19" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="410" y="4388" class="l" text-anchor="middle">step</text>
+<rect x="440" y="4475" width="830" height="90" rx="14" fill="none" stroke="#3949AB" stroke-width="1.5" stroke-dasharray="3 3"/>
+<rect x="455" y="4490" width="255" height="49" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="582.5" y="4510" class="t" text-anchor="middle">FishingPoke, whole</text>
+<text x="582.5" y="4527" class="b" text-anchor="middle">5 frames; last 0.5 s + 1 s</text>
+<rect x="725" y="4490" width="255" height="49" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="852.5" y="4510" class="t" text-anchor="middle">FishingCan, whole</text>
+<text x="852.5" y="4527" class="b" text-anchor="middle">4 frames; last 1 s + 1 s</text>
+<rect x="995" y="4490" width="260" height="49" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="1125.0" y="4510" class="t" text-anchor="middle">FishingLost, whole</text>
+<text x="1125.0" y="4527" class="b" text-anchor="middle">5 frames; last 0.5 s + 1 s</text>
+<path d="M615,4434 L615,4475" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+<rect x="544" y="4446" width="142" height="19" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="615" y="4459" class="l" text-anchor="middle">draw 1 in 3 (kiteAc)</text>
+<rect x="40" y="4490" width="330" height="57" rx="12" fill="#FFFFFF" stroke="#7F8C8D" stroke-width="1.5"/>
+<text x="205.0" y="4508" class="p" text-anchor="middle">played once (KITE_TAIL_MS = 1 s added</text>
+<text x="205.0" y="4523" class="p" text-anchor="middle">to the last frame), steps ignored, then</text>
+<text x="205.0" y="4538" class="p" text-anchor="middle">back to 1–2 without waiting for a step</text>
+<path d="M440,4520 L370,4520" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+<path d="M205,4490 L205,4434" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+<rect x="860" y="4355" width="400" height="79" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="1060.0" y="4375" class="t" text-anchor="middle">Steps + 3 s (FlyKite): fast kite</text>
+<text x="1060.0" y="4392" class="b" text-anchor="middle">flyKite(true) after 0.5 s, no blank screen</text>
+<text x="1060.0" y="4407" class="b" text-anchor="middle">and no cut of the color animation; same</text>
+<text x="1060.0" y="4422" class="b" text-anchor="middle">color rules in FlyKiteFast (stays fast)</text>
+<text x="40" y="4595" class="n">Reset by clearAll() and as soon as the kite is left (kiteColorOn()). Original / Dark: 23 frames × 0.6 s + 8 s blank, steps + 3 s → blank 0.5 s → fast kite.</text>
+<text x="1380" y="4340" class="pr">Angry A_STANDMAD (zone D, P5) — standMad()</text>
+<rect x="1380" y="4355" width="300" height="79" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="1530.0" y="4375" class="t" text-anchor="middle">Angry — PikachuBack frame 2</text>
+<text x="1530.0" y="4392" class="b" text-anchor="middle">still image (original stand 3 s /</text>
+<text x="1530.0" y="4407" class="b" text-anchor="middle">extend 1 s loop underneath)</text>
+<text x="1530.0" y="4422" class="b" text-anchor="middle">P5: friendship ≤ −500</text>
+<circle cx="1676" cy="4359" r="11" fill="#138D75" stroke="#fff" stroke-width="2"/>
+<text x="1676" y="4363" class="badge" text-anchor="middle">M</text>
+<rect x="1840" y="4355" width="330" height="79" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="2005.0" y="4375" class="t" text-anchor="middle">Look — PikachuBack frame 1</text>
+<text x="2005.0" y="4392" class="b" text-anchor="middle">still(F_STANDMAD_LOOK) 1 s after the</text>
+<text x="2005.0" y="4407" class="b" text-anchor="middle">reaction; frame 1 for 2 s (MAD_LOOK_MS),</text>
+<text x="2005.0" y="4422" class="b" text-anchor="middle">then frame 2 again (colorLoop())</text>
+<path d="M1680,4395 L1840,4395" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+<rect x="1715" y="4375" width="89" height="34" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="1760" y="4388" class="l" text-anchor="middle">steps + 1 s,</text>
+<text x="1760" y="4403" class="l" text-anchor="middle">then 1 s</text>
+<rect x="1840" y="4490" width="330" height="42" rx="12" fill="#FFFFFF" stroke="#7F8C8D" stroke-width="1.5"/>
+<text x="2005.0" y="4508" class="p" text-anchor="middle">4 s after the reaction → ↺ basicAnim()</text>
+<text x="2005.0" y="4523" class="p" text-anchor="middle">(still ≤ −500: Angry, frame 2)</text>
+<path d="M2005,4434 L2005,4490" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+<path d="M1840,4512 L1530,4512 L1530,4434" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+<text x="1380" y="4570" class="n">Return (BackFromLeft): its last frame F_STANDMAD_STAND shows</text>
+<text x="1380" y="4588" class="n">PikachuBack whole (frames 1–2 loop); Gone stays mono (debug).</text>
+<text x="40" y="4630" class="pr">Gifts in Color — giftReaction() → giftColorAnim(): one color animation per weight tier, played once (no random draw except ≥ 700 W)</text>
+<rect x="40" y="4645" width="380" height="42" rx="12" fill="#FFFDF3" stroke="#B7950B" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="230.0" y="4663" class="p" text-anchor="middle">Gift menu › give W watts: giftGive(), W = 0–999</text>
+<text x="230.0" y="4678" class="p" text-anchor="middle">friendship + W (0 W: −100), watts − W</text>
+<rect x="40" y="4710" width="380" height="94" rx="12" fill="#FFF4C2" stroke="#B7950B" stroke-width="2"/>
+<text x="230.0" y="4730" class="t" text-anchor="middle">Weight tier — amount W</text>
+<text x="230.0" y="4747" class="b" text-anchor="middle">St::GiftColor (not an M state: steps counted,</text>
+<text x="230.0" y="4762" class="b" text-anchor="middle">no reaction); frames 1 → n with the GIF</text>
+<text x="230.0" y="4777" class="b" text-anchor="middle">durations; original sequence = 1 still step</text>
+<text x="230.0" y="4792" class="b" text-anchor="middle">of the total length (fallback image only)</text>
+<path d="M230,4687 L230,4710" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+<rect x="470" y="4655" width="1890" height="125" rx="14" fill="none" stroke="#3949AB" stroke-width="1.5" stroke-dasharray="3 3"/>
+<rect x="485" y="4670" width="296" height="79" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="633.0" y="4690" class="t" text-anchor="middle">0 W</text>
+<text x="633.0" y="4707" class="b" text-anchor="middle">PresentThanks</text>
+<text x="633.0" y="4722" class="b" text-anchor="middle">2 frames × 100 ms</text>
+<text x="633.0" y="4737" class="b" text-anchor="middle">total ≈ 1.7 s</text>
+<rect x="795" y="4670" width="296" height="79" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="943.0" y="4690" class="t" text-anchor="middle">1–99 W</text>
+<text x="943.0" y="4707" class="b" text-anchor="middle">Yawn</text>
+<text x="943.0" y="4722" class="b" text-anchor="middle">3 frames × 500 ms</text>
+<text x="943.0" y="4737" class="b" text-anchor="middle">total ≈ 3 s</text>
+<rect x="1105" y="4670" width="296" height="79" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="1253.0" y="4690" class="t" text-anchor="middle">100–299 W</text>
+<text x="1253.0" y="4707" class="b" text-anchor="middle">PresentThankYou</text>
+<text x="1253.0" y="4722" class="b" text-anchor="middle">3 frames × 500 ms</text>
+<text x="1253.0" y="4737" class="b" text-anchor="middle">total ≈ 3 s</text>
+<rect x="1415" y="4670" width="296" height="79" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="1563.0" y="4690" class="t" text-anchor="middle">300–499 W</text>
+<text x="1563.0" y="4707" class="b" text-anchor="middle">PresentHappy</text>
+<text x="1563.0" y="4722" class="b" text-anchor="middle">2 frames × 500 ms</text>
+<text x="1563.0" y="4737" class="b" text-anchor="middle">total ≈ 2.5 s</text>
+<rect x="1725" y="4670" width="296" height="79" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="1873.0" y="4690" class="t" text-anchor="middle">500–699 W</text>
+<text x="1873.0" y="4707" class="b" text-anchor="middle">PresentVeryHappy</text>
+<text x="1873.0" y="4722" class="b" text-anchor="middle">2 frames × 500 ms</text>
+<text x="1873.0" y="4737" class="b" text-anchor="middle">total ≈ 2.5 s</text>
+<rect x="2035" y="4670" width="300" height="79" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="2185.0" y="4690" class="t" text-anchor="middle">700–999 W (1 in 2)</text>
+<text x="2185.0" y="4707" class="b" text-anchor="middle">PresentWink 2 frames (≈ 2.5 s)</text>
+<text x="2185.0" y="4722" class="b" text-anchor="middle">or VeryHappy 6 frames</text>
+<text x="2185.0" y="4737" class="b" text-anchor="middle">(≈ 4.5 s), × 500 ms</text>
+<path d="M420,4757 L470,4757" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+<rect x="437" y="4737" width="17" height="19" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="445" y="4750" class="l" text-anchor="middle">W</text>
+<rect x="470" y="4800" width="1890" height="27" rx="13.5" fill="#FFFFFF" stroke="#7F8C8D" stroke-width="1.5"/>
+<text x="1415.0" y="4818" class="p" text-anchor="middle">last frame held + 1.5 s (GIFT_COLOR_TAIL_MS), frozen by colorLoop() (no loop), then → ↺ basicAnim (no activity, no greeting, no meal) via afterGreeting()</text>
+<path d="M1415,4780 L1415,4800" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+<text x="40" y="4850" class="n">Total = sum of the GIF durations + 1.5 s (capped at 65.535 s). Original, Dark and VTest keep giftReaction() of zone I (Tongue, Yawn, Happy steps, Hearts, Backflip, Letter, Ball, Diving, Flying, Piano, Trumpet).</text>
+<text x="40" y="4885" class="pr">Hygiene, activities, other reactions</text>
+<rect x="40" y="4900" width="300" height="64" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="190.0" y="4920" class="t" text-anchor="middle">Tooth brushing (BrushTeeth)</text>
+<text x="190.0" y="4937" class="b" text-anchor="middle">BrushTeeth frames 1–2 in a loop</text>
+<text x="190.0" y="4952" class="b" text-anchor="middle">(fast brushing still runs underneath)</text>
+<rect x="420" y="4900" width="320" height="64" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="580.0" y="4920" class="t" text-anchor="middle">BrushTeeth frames 1–5 once</text>
+<text x="580.0" y="4937" class="b" text-anchor="middle">from the end of the current 1–2 loop;</text>
+<text x="580.0" y="4952" class="b" text-anchor="middle">steps during the playback ignored</text>
+<path d="M340,4920 L420,4920" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+<rect x="339" y="4899" width="83" height="19" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="380" y="4912" class="l" text-anchor="middle">steps + 1 s</text>
+<path d="M420,4950 L340,4950" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+<rect x="349" y="4952" width="63" height="19" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="380" y="4965" class="l" text-anchor="middle">then 1–2</text>
+<rect x="40" y="5015" width="700" height="64" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="390.0" y="5035" class="t" text-anchor="middle">Shower / bath (BathTime)</text>
+<text x="390.0" y="5052" class="b" text-anchor="middle">BathTime (3 frames) for the shower, the bath and the “look” frames after steps;</text>
+<text x="390.0" y="5067" class="b" text-anchor="middle">bath and brushing done at 20:00 with tier 300 → night view (walking in the bath sets both cookies)</text>
+<rect x="780" y="4900" width="400" height="64" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="980.0" y="4920" class="t" text-anchor="middle">Blocks thrown (zone G)</text>
+<text x="980.0" y="4937" class="b" text-anchor="middle">PullUpsSuccess once at the end of the PullUpsLost</text>
+<text x="980.0" y="4952" class="b" text-anchor="middle">cycle, then back to buildingBlocks() (not basicAnim)</text>
+<rect x="780" y="5015" width="400" height="64" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="980.0" y="5035" class="t" text-anchor="middle">Lollipop / ice cream dropped</text>
+<text x="980.0" y="5052" class="b" text-anchor="middle">2 s instead of 3 s: Juice / IceCream frames 4–5</text>
+<text x="980.0" y="5067" class="b" text-anchor="middle">once, then frame 5 still</text>
+<rect x="1220" y="4900" width="400" height="64" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="1420.0" y="4920" class="t" text-anchor="middle">Other greetings (tier 300 / 450)</text>
+<text x="1420.0" y="4937" class="b" text-anchor="middle">Backflip: AerobicsUp · Letter: WritingName</text>
+<text x="1420.0" y="4952" class="b" text-anchor="middle">Piano: Radio · Flying: Swing · Trumpet: AerobicsLeft</text>
+<rect x="1220" y="5015" width="400" height="64" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="1420.0" y="5035" class="t" text-anchor="middle">Hearts greeting — heartSmiles()</text>
+<text x="1420.0" y="5052" class="b" text-anchor="middle">original mono frames (VeryHappyPikachu mapping</text>
+<text x="1420.0" y="5067" class="b" text-anchor="middle">disabled); gifts no longer call it in Color</text>
+<rect x="1660" y="4900" width="340" height="64" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="1830.0" y="4920" class="t" text-anchor="middle">Standing (Stand)</text>
+<text x="1830.0" y="4937" class="b" text-anchor="middle">NiceToMeetYou frame 2 still; look after</text>
+<text x="1830.0" y="4952" class="b" text-anchor="middle">steps: frames 2–3 once, then frame 3</text>
+<rect x="1660" y="5015" width="340" height="64" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="1830.0" y="5035" class="t" text-anchor="middle">Walking (Walking)</text>
+<text x="1830.0" y="5052" class="b" text-anchor="middle">PikachuWalks, 3 frames × 500 ms</text>
+<text x="1830.0" y="5067" class="b" text-anchor="middle">(beeps still follow the 750 ms steps)</text>
+<rect x="2040" y="4900" width="320" height="79" rx="12" fill="#F4F4F4" stroke="#888888" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="2200.0" y="4920" class="t" text-anchor="middle">Debug VColor (temporary)</text>
+<text x="2200.0" y="4937" class="b" text-anchor="middle">mono frames for Gone, Return,</text>
+<text x="2200.0" y="4952" class="b" text-anchor="middle">Studying, finished letter, Hearts,</text>
+<text x="2200.0" y="4967" class="b" text-anchor="middle">Tongue, end-of-walk Greetings</text>
+<text x="2040" y="5035" class="n">Diving (Buoys) and Ball (Heading): gift-only</text>
+<text x="2040" y="5053" class="n">in Original, so not reached in Color.</text>
+<text x="40" y="5095" class="pr">Toast meal (zone F, P3) and standing poses Likes / Loves (zone D, P11)</text>
+<rect x="40" y="5110" width="300" height="64" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="190.0" y="5130" class="t" text-anchor="middle">Toast meal (Eating)</text>
+<text x="190.0" y="5147" class="b" text-anchor="middle">EatApple frames 1–2 in a loop</text>
+<text x="190.0" y="5162" class="b" text-anchor="middle">(onigiri, chopsticks unchanged)</text>
+<rect x="420" y="5110" width="320" height="64" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="580.0" y="5130" class="t" text-anchor="middle">EatApple frames 1–4 once</text>
+<text x="580.0" y="5147" class="b" text-anchor="middle">from the end of the current 1–2 loop,</text>
+<text x="580.0" y="5162" class="b" text-anchor="middle">then the meal ends → ↺ basicAnim</text>
+<path d="M340,5130 L420,5130" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+<rect x="339" y="5109" width="83" height="19" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="380" y="5122" class="l" text-anchor="middle">steps + 1 s</text>
+<text x="380" y="5166" class="l" text-anchor="middle">&lt; 15 steps</text>
+<rect x="780" y="5110" width="400" height="64" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="980.0" y="5130" class="t" text-anchor="middle">Likes (StandLike) — Waving 1–3</text>
+<text x="980.0" y="5147" class="b" text-anchor="middle">Waving frames 1–3 in a loop for every</text>
+<text x="980.0" y="5162" class="b" text-anchor="middle">standLike() / standLikeLook() frame</text>
+<rect x="1260" y="5110" width="360" height="64" rx="12" fill="#E8EAF6" stroke="#3949AB" stroke-width="2"/>
+<text x="1440.0" y="5130" class="t" text-anchor="middle">Waving frames 1–4 once</text>
+<text x="1440.0" y="5147" class="b" text-anchor="middle">from the end of the current 1–3 loop;</text>
+<text x="1440.0" y="5162" class="b" text-anchor="middle">steps during the playback ignored</text>
+<path d="M1180,5130 L1260,5130" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+<rect x="1179.0" y="5109" width="83" height="19" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="1220.0" y="5122" class="l" text-anchor="middle">steps + 1 s</text>
+<path d="M1260,5160 L1180,5160" fill="none" stroke="#444" stroke-width="1.8" marker-end="url(#arr)"/>
+<rect x="1189.0" y="5162" width="63" height="19" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="1220.0" y="5175" class="l" text-anchor="middle">then 1–3</text>
+<rect x="1660" y="5110" width="340" height="64" rx="12" fill="#F4F4F4" stroke="#888888" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="1830.0" y="5130" class="t" text-anchor="middle">Loves (StandLove)</text>
+<text x="1830.0" y="5147" class="b" text-anchor="middle">original mono frames for now</text>
+<text x="1830.0" y="5162" class="b" text-anchor="middle">(Color behaviour to be defined)</text>
+<text x="2040" y="5130" class="n">Same pending flag as brushing:</text>
+<text x="2040" y="5148" class="n">set by the step reaction, played</text>
+<text x="2040" y="5166" class="n">at the end of the current loop.</text>
+<text x="40" y="5215" class="n">Steps in the night view never start the walking animation. Theme comparison (Original, Dark, Color, VTest): zone L.</text>
+<text x="40" y="5235" class="n">To check on the board: going-to-bed sequence cut short (2 s for 3.5 s of animation); Color wake-up after about 3 + 3 steps instead of ≥ 15 then ≥ 10; Sparkler night view only ends with screen-off or a menu; Likes Waving 1–4 after steps; toast meal ended by EatApple 1–4.</text>
+<text x="40" y="5255" class="n">Details: docs/COMPARAISON_ANIMATIONS.pdf (animation mapping) and docs/COMPARAISON_GIFT.pdf (gift reactions).</text>
+<rect x="20" y="5340" width="2360" height="536" rx="16" fill="#EAECEE" fill-opacity="0.30" stroke="#2C3E50" stroke-width="2" stroke-dasharray="10 5"/>
+<text x="36" y="5368" class="z" fill="#2C3E50">L. Theme comparison (Settings › THEME: B cycles Original → Color → Dark → VTest → Original; the palette changes at once)</text>
+<text x="46" y="5404" class="pr">Aspect</text>
+<text x="336" y="5404" class="pr">Original</text>
+<text x="806" y="5404" class="pr">Dark</text>
+<text x="1136" y="5404" class="pr">Color (D.vColorTheme)</text>
+<text x="1796" y="5404" class="pr">VTest (vColorTheme + vTestTheme)</text>
+<line x1="36" y1="5411" x2="2364" y2="5411" stroke="#2C3E50" stroke-width="1"/>
+<rect x="36" y="5415" width="2328" height="23" fill="#FFFFFF" fill-opacity="0.6"/>
+<text x="46" y="5431" class="pr">Palette</text>
+<text x="336" y="5431" class="b">original LCD palette (COL_*)</text>
+<text x="806" y="5431" class="b">black background, green LCD pixels (DARK_*)</text>
+<text x="1136" y="5431" class="b">Original palette; Pikachu in 4 colors (anims_color)</text>
+<text x="1796" y="5431" class="b">Original palette</text>
+<text x="46" y="5455" class="pr">Pikachu frames</text>
+<text x="336" y="5455" class="b">original mono frames (anims.h)</text>
+<text x="806" y="5455" class="b">same as Original</text>
+<text x="1136" y="5455" class="b">color animation chosen per original frame (vcolor.cpp)</text>
+<text x="1796" y="5455" class="b">A_HAPPY1 only (VTEST_SEQ, 9 mono frames, 9 s loop), blank included; except Likes</text>
+<rect x="36" y="5463" width="2328" height="23" fill="#FFFFFF" fill-opacity="0.6"/>
+<text x="46" y="5479" class="pr">Logic (zones A–J)</text>
+<text x="336" y="5479" class="b">basicAnim, steps, timers, beeps</text>
+<text x="806" y="5479" class="b">same as Original</text>
+<text x="1136" y="5479" class="b">same + night view P6b and the K rules</text>
+<text x="1796" y="5479" class="b">same as Original (no P6b, no K rule); only the display differs</text>
+<text x="46" y="5503" class="pr">A_HAPPY1 (Yawn greeting)</text>
+<text x="336" y="5503" class="b">HAPPY1 frames, ≈ 9 s + 1.5 s</text>
+<text x="806" y="5503" class="b">same as Original</text>
+<text x="1136" y="5503" class="b">Rolling, whole loop</text>
+<text x="1796" y="5503" class="b">always shown, whatever the state</text>
+<rect x="36" y="5511" width="2328" height="23" fill="#FFFFFF" fill-opacity="0.6"/>
+<text x="46" y="5527" class="pr">A_HAPPY2 (Happy steps)</text>
+<text x="336" y="5527" class="b">HAPPY2 steps, ≈ 9 s + 2 s</text>
+<text x="806" y="5527" class="b">same as Original</text>
+<text x="1136" y="5527" class="b">Dance or DanceTwo drawn; a step → the other dance</text>
+<text x="1796" y="5527" class="b">A_HAPPY1</text>
+<text x="46" y="5551" class="pr">A_READING (Reading)</text>
+<text x="336" y="5551" class="b">SAND1 / SAND2 0.8 s; next page 1.1 s</text>
+<text x="806" y="5551" class="b">same as Original</text>
+<text x="1136" y="5551" class="b">HulaHoop or Skipping drawn once; 2× speed for 3 s after steps</text>
+<text x="1796" y="5551" class="b">A_HAPPY1</text>
+<rect x="36" y="5559" width="2328" height="23" fill="#FFFFFF" fill-opacity="0.6"/>
+<text x="46" y="5575" class="pr">A_FLYINGKITE (Kite)</text>
+<text x="336" y="5575" class="b">23 frames + 8 s blank; steps → blank 0.5 s → fast</text>
+<text x="806" y="5575" class="b">same as Original</text>
+<text x="1136" y="5575" class="b">FishingPoke 1–2; step → Poke / Can / Lost once</text>
+<text x="1796" y="5575" class="b">A_HAPPY1 (the 0.5 s clear still happens)</text>
+<text x="46" y="5599" class="pr">A_STANDMAD (Angry)</text>
+<text x="336" y="5599" class="b">stand 3 s / extend 1 s; look 1 s after steps</text>
+<text x="806" y="5599" class="b">same as Original</text>
+<text x="1136" y="5599" class="b">PikachuBack frame 2 still; frame 1 for 2 s</text>
+<text x="1796" y="5599" class="b">A_HAPPY1</text>
+<rect x="36" y="5607" width="2328" height="23" fill="#FFFFFF" fill-opacity="0.6"/>
+<text x="46" y="5623" class="pr">A_STANDLIKE (Likes)</text>
+<text x="336" y="5623" class="b">500 ms loop (17 steps); look + happy after steps</text>
+<text x="806" y="5623" class="b">same as Original</text>
+<text x="1136" y="5623" class="b">Waving 1–3; after steps 1–4 once at end of loop</text>
+<text x="1796" y="5623" class="b">original A_STANDLIKE frames (no A_HAPPY1)</text>
+<text x="46" y="5647" class="pr">A_STANDLOVE (Loves)</text>
+<text x="336" y="5647" class="b">tail 333 ms; hello 500 ms after steps</text>
+<text x="806" y="5647" class="b">same as Original</text>
+<text x="1136" y="5647" class="b">original mono frames for now</text>
+<text x="1796" y="5647" class="b">A_HAPPY1</text>
+<rect x="36" y="5655" width="2328" height="23" fill="#FFFFFF" fill-opacity="0.6"/>
+<text x="46" y="5671" class="pr">A_EATING toast (Meal)</text>
+<text x="336" y="5671" class="b">3 frames × 500 ms in a loop</text>
+<text x="806" y="5671" class="b">same as Original</text>
+<text x="1136" y="5671" class="b">EatApple 1–2; after steps 1–4 once, meal ends</text>
+<text x="1796" y="5671" class="b">A_HAPPY1</text>
+<text x="46" y="5695" class="pr">A_BRUSHTEETH</text>
+<text x="336" y="5695" class="b">1.5 s × 2; 0.5 s for 4 s after steps</text>
+<text x="806" y="5695" class="b">same as Original</text>
+<text x="1136" y="5695" class="b">BrushTeeth 1–2; after steps 1–5 once</text>
+<text x="1796" y="5695" class="b">A_HAPPY1</text>
+<rect x="36" y="5703" width="2328" height="23" fill="#FFFFFF" fill-opacity="0.6"/>
+<text x="46" y="5719" class="pr">Gifts</text>
+<text x="336" y="5719" class="b">giftReaction(): draw by amount (zone I)</text>
+<text x="806" y="5719" class="b">same as Original</text>
+<text x="1136" y="5719" class="b">one animation per tier, once, last frame + 1.5 s</text>
+<text x="1796" y="5719" class="b">giftReaction() of zone I, A_HAPPY1 shown</text>
+<text x="46" y="5743" class="pr">Sleep and wake-up</text>
+<text x="336" y="5743" class="b">zone E (≥ 15 steps, then ≥ 10)</text>
+<text x="806" y="5743" class="b">same as Original</text>
+<text x="1136" y="5743" class="b">PikachuSleeps 1–3, frame 4, WakingPikachu (+ zone E)</text>
+<text x="1796" y="5743" class="b">zone E logic, A_HAPPY1 shown</text>
+<rect x="36" y="5751" width="2328" height="23" fill="#FFFFFF" fill-opacity="0.6"/>
+<text x="46" y="5767" class="pr">Night view 20:00 (P6b)</text>
+<text x="336" y="5767" class="b">no</text>
+<text x="806" y="5767" class="b">no</text>
+<text x="1136" y="5767" class="b">yes (tier 300, bathed and brushed)</text>
+<text x="1796" y="5767" class="b">no</text>
+<text x="46" y="5791" class="pr">Menus, clock, counters</text>
+<text x="336" y="5791" class="b">mono, original palette</text>
+<text x="806" y="5791" class="b">mono, dark palette</text>
+<text x="1136" y="5791" class="b">mono, original palette</text>
+<text x="1796" y="5791" class="b">mono, original palette</text>
+<line x1="330" y1="5386" x2="330" y2="5801" stroke="#2C3E50" stroke-width="0.6" stroke-opacity="0.5"/>
+<line x1="800" y1="5386" x2="800" y2="5801" stroke="#2C3E50" stroke-width="0.6" stroke-opacity="0.5"/>
+<line x1="1130" y1="5386" x2="1130" y2="5801" stroke="#2C3E50" stroke-width="0.6" stroke-opacity="0.5"/>
+<line x1="1790" y1="5386" x2="1790" y2="5801" stroke="#2C3E50" stroke-width="0.6" stroke-opacity="0.5"/>
+<text x="40" y="5829" class="n">Dark = Original behaviour with storage::darkPalette() (darkTheme and not vColorTheme). VTest: VT player (colorLoop()), showF() ignores the requested frame on the Pikachu screen; the sequence resumes on return from a menu.</text>
+<text x="40" y="5847" class="n">Color: guards “D.vColorTheme &amp;&amp; !vTestOn()” in pet.cpp; Original frames are still played by the Player and only shown when no color animation is mapped (vcolor::NONE).</text>
 </svg>

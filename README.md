@@ -56,7 +56,7 @@ From `platformio.ini`:
 | Setting | Value |
 |---|---|
 | Environment | `esp32s3` (`[env:esp32s3]`) |
-| Platform | `espressif32` |
+| Platform | `espressif32@8.0.0` |
 | Board | `waveshare_esp32_s3_touch_amoled_18` |
 | Framework | `arduino` |
 | Libraries | `moononournation/GFX Library for Arduino`, `teddokano/RTC_NXP_Arduino` |
@@ -187,16 +187,18 @@ The color animations come from the GIFs in `anims_colors_gifs/`, converted into
   (`colorFrameMs()`). A blank original frame stays blank, except for the kite (see below).
 
 Some mappings are disabled in `src/vcolor.cpp` (marked "debug VColor"), so these states keep
-the **original monochrome frames** in the Color theme: standing with "likes" friendship, Pikachu
-gone and its return, tongue and heart-smiles greetings, studying, the finished letter, the
-walk-stop frame, and the angry meal / flipped table.
+the **original monochrome frames** in the Color theme: Pikachu gone and its return, tongue and
+heart-smiles greetings, studying, the finished letter, the walk-stop frame, and the angry meal /
+flipped table. Standing with "loves" friendship (`A_STANDLOVE`) is also drawn in monochrome for
+now, until a new color behavior is chosen.
 
 ### Main mappings
 
 | Original | Color animation |
 |---|---|
 | Standing, normal friendship (`A_STANDBASIC`) | `AC_NICETOMEETYOU` frame 2 held; frames 2–3 when Pikachu looks at you after steps |
-| Standing, "loves" (`A_STANDLOVE`, hello frames) | `AC_WAVING` frames 1–3; frames 1–4 for 3 s after a step reaction |
+| Standing, "likes" (`A_STANDLIKE`, look frames included) | `AC_WAVING`, see below |
+| Standing, "loves" (`A_STANDLOVE`) | none for now: original monochrome frames |
 | Angry (`A_STANDMAD`) | `AC_PIKACHUBACK`, see below |
 | Walking (`A_WALK`) | `AC_PIKACHUWALKS` |
 | Greeting `A_HAPPY1` (`yawnAnim()`) | `AC_ROLLING`, whole animation in a loop |
@@ -208,7 +210,7 @@ walk-stop frame, and the angry meal / flipped table.
 | Sandcastle | `AC_DIGGINGSAND`; `AC_DIGGINGDIGLETT` frames 1–4 for 3 s after a step reaction |
 | RC car | `AC_SURFFIRSTTIME` frames 1–3; `AC_SURFSUCCESS` frames 1–5 for 3 s after a step reaction |
 | Building blocks | `AC_PULLUPSLOST`; after a step reaction, `AC_PULLUPSSUCCESS` once at the end of the current loop |
-| Meals (toast, onigiri, chopsticks) | `AC_EATAPPLE`, `AC_POKEMONFOOD`, `AC_MEALTIME` |
+| Meals (toast, onigiri, chopsticks) | `AC_EATAPPLE` (see below), `AC_POKEMONFOOD`, `AC_MEALTIME` |
 | Lollipop / ice cream | `AC_JUICE` frames 1–3 / `AC_ICECREAM`; the fall plays frames 4–5 (fall shortened to 2 s) |
 | Tooth brushing | `AC_BRUSHTEETH` frames 1–2 in a loop; after a step reaction, frames 1–5 once at the end of the current loop |
 | Shower / bath | `AC_BATHTIME` |
@@ -230,10 +232,26 @@ The full table is in [`docs/COMPARAISON_ANIMATIONS.md`](docs/COMPARAISON_ANIMATI
 
 ### Reading (A_READING)
 
-`AC_HULAHOOP` or `AC_SKIPPING` is drawn at random when reading starts, and drawn again at each
-page turn (step reaction), the page-turn frame included. The drawn animation plays in full, in a
-loop, with the GIF durations. A step during `AC_SKIPPING` switches to `AC_HULAHOOP` at the end of
-the current loop; steps during `AC_HULAHOOP` are ignored.
+`AC_HULAHOOP` or `AC_SKIPPING` is drawn at random once, when reading starts. The drawn animation
+plays in full, in a loop, with the GIF durations, the page-turn frame included. A step reaction
+(page turn) keeps the same animation without restarting it and plays it at double speed (250 ms
+per frame) for 3 s (`READING_STEPS_MS`), then the normal speed comes back. Steps never switch to
+the other animation.
+
+### Standing with "likes" friendship (A_STANDLIKE)
+
+Every frame of `standLike()` and `standLikeLook()` shows `AC_WAVING` frames 1–3 in a loop. A
+step reaction does not interrupt the current loop: when it ends, frames 1–4 play once, then the
+1–3 loop resumes. Steps during the 1–4 playback are ignored. This uses the same "pending" flag as
+tooth brushing and the toast meal, cleared when Pikachu leaves the state.
+
+### Toast meal (EatApple)
+
+For the toast meal, `AC_EATAPPLE` frames 1–2 play in a loop. A step reaction (fewer than 15
+steps in a row, otherwise the table is thrown as in the other themes) asks for the full
+animation: frames 1–4 play once at the end of the current loop, then the meal ends and Pikachu
+goes back to the normal behavior. Steps during the 1–4 playback are ignored. Onigiri and
+chopsticks meals are unchanged.
 
 ### Kite
 
@@ -305,7 +323,8 @@ VTest uses the light palette. On the Pikachu screen it ignores the requested fra
 plays the original **A_HAPPY1** sequence (the frames and durations of `yawnAnim()`), in
 monochrome, in a loop (`VTEST_SEQ` in `src/pet.cpp`), blank frames included. The sequence is
 frozen while a menu is shown and resumes where it was when you come back to the Pikachu screen.
-Step reactions have no visible effect. The state machine, timers and gift reactions are those of
+Exception: with "likes" friendship (`St::StandLike`), VTest shows the original `A_STANDLIKE`
+frames instead. Step reactions have no visible effect. The state machine, timers and gift reactions are those of
 the Original theme.
 
 ## TODO
@@ -313,7 +332,7 @@ the Original theme.
 Color animations defined in `src/anims_color.h` but never referenced in the code of `src/*.cpp`
 (comments excluded):
 
-- [ ] AC_COMEHERE — mapping for "likes" standing, disabled.
+- [ ] AC_COMEHERE — former mapping for "likes" standing (now `AC_WAVING`).
 - [ ] AC_FALLSOVERRUN — mapping for the return from "gone", disabled.
 - [ ] AC_FALLSOVERWALK — trips while walking, falls flat, gets up dizzy; could end a walk.
 - [ ] AC_FRIENDLYPIKACHU — close-up, friendly.
@@ -321,11 +340,14 @@ Color animations defined in `src/anims_color.h` but never referenced in the code
 - [ ] AC_GRUMPYPIKACHU — former angry mapping (now `AC_PIKACHUBACK`).
 - [ ] AC_PULLUPSMIDDLE — pull-ups halfway; could sit between `AC_PULLUPSLOST` and `AC_PULLUPSSUCCESS`.
 - [ ] AC_SURFMIDDLE — wipes out in the water; could sit between `AC_SURFFIRSTTIME` and `AC_SURFSUCCESS`.
-- [ ] AC_VERYFRIENDLYPIKACHU — mapping for "likes" looks, disabled.
+- [ ] AC_VERYFRIENDLYPIKACHU — mapping for "likes" looks, disabled (they show `AC_WAVING`).
 - [ ] AC_WAVE — gets up from a crouch and waves both arms; could be another greeting.
 
 `AC_VERYHAPPYPIKACHU` is still referenced in `src/pet.cpp`, but its heart-smiles mapping is
 disabled, so it is never displayed.
+
+- [ ] `A_STANDLOVE` — choose a new Color behavior ("loves" standing is monochrome for now; the
+  `wavingSteps` / `WAVING_STEPS_MS` timer in `src/pet.cpp` is no longer used by it).
 
 ## License
 

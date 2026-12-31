@@ -14,7 +14,7 @@ const FrameMap FRAMES[] = {
   // debug VColor (image d'origine) : {F_STANDLIKE_LOOKLEFT, AC_VERYFRIENDLYPIKACHU}, {F_STANDLIKE_LOOKRIGHT, AC_VERYFRIENDLYPIKACHU},
   // debug VColor (image d'origine) : {F_STANDLIKE_HAPPYSTAND1, AC_VERYFRIENDLYPIKACHU}, {F_STANDLIKE_HAPPYSTAND2, AC_VERYFRIENDLYPIKACHU},
   // Amitié « love » : salut
-  {F_STANDLOVE_HELLOLEFT, AC_WAVING}, {F_STANDLOVE_HELLORIGHT, AC_WAVING},
+  // A_STANDLOVE : image d'origine en attendant (était {F_STANDLOVE_HELLOLEFT, AC_WAVING}, {F_STANDLOVE_HELLORIGHT, AC_WAVING})
   // Lettre terminée, montrée au joueur
   {F_LETTER_LETTER, NONE},   // debug VColor : image d'origine monochrome (était AC_PRESENTTHANKYOU)
   // Sucette / glace
@@ -47,16 +47,16 @@ const FrameMap FRAMES[] = {
 struct AnimMap { uint16_t a; uint8_t ac; };
 const AnimMap ANIMS_MAP[] = {
   {A_STANDBASIC, AC_NICETOMEETYOU},      // debout, amitié normale (image 2 fixe, voir RANGES)
-  // debug VColor (image d'origine) : {A_STANDMAD, AC_GRUMPYPIKACHU},        // debout, fâché
-  // debug VColor (image d'origine) : {A_STANDLIKE, AC_COMEHERE},            // debout, amitié « like »
-  {A_STANDLOVE, AC_WAVING},              // debout, amitié « love » (queue qui remue)
+  {A_STANDMAD, AC_PIKACHUBACK},          // debout, fâché (standMad() et regard F_STANDMAD_LOOK après pas) : image 2 fixe, image 1 après pas (pet.cpp)
+  {A_STANDLIKE, AC_WAVING},              // debout, amitié « like » (standLike() / standLikeLook()) : 1 à 3, 1 à 4 une fois après pas (likeWave* de pet.cpp)
+  // A_STANDLOVE : image d'origine en attendant (était {A_STANDLOVE, AC_WAVING}, debout, amitié « love », queue qui remue)
   // debug VColor (image d'origine) : {A_STANDLEFT, AC_PIKACHUBACK},         // Pikachu est parti (clignote avec l'écran vide)
   // debug VColor (image d'origine) : {A_BACKFROMLEFT, AC_FALLSOVERRUN},     // retour : chute, étourdi
   {A_WALK, AC_PIKACHUWALKS},             // marche (walkingStart() : STAND / WALKING1 / WALKING2)
-  {A_HAPPY1, AC_YAWN},                   // yawnAnim() (cadeau < 100) : Yawn entière en boucle
-  {A_HAPPY2, AC_DANCE},                  // happySteps()
-  {A_TONGUEMAD, AC_PRESENTTHANKYOU},     // tongueAnim() (cadeau de 0) : PresentThankYou entière en boucle
-  {A_HEARTSMILES, AC_VERYHAPPYPIKACHU},  // heartSmiles()
+  {A_HAPPY1, AC_ROLLING},                // yawnAnim() (cadeau < 100) : Rolling entière en boucle
+  {A_HAPPY2, AC_DANCE},                  // happySteps() : Dance ou DanceTwo au hasard, l'autre après pas (danceAc de pet.cpp)
+  // debug VColor (image d'origine) : {A_TONGUEMAD, AC_PRESENTTHANKYOU},     // tongueAnim() (cadeau de 0) : PresentThankYou entière en boucle
+  // debug VColor (image d'origine) : {A_HEARTSMILES, AC_VERYHAPPYPIKACHU},  // heartSmiles()
   {A_BACKFLIP, AC_AEROBICSUP},           // backFlip()
   {A_LETTER, AC_WRITINGNAME},            // writingLetter() (écriture)
   {A_PIANO, AC_RADIO},                   // playPiano()
@@ -65,7 +65,7 @@ const AnimMap ANIMS_MAP[] = {
   {A_ROLLINGBALL, AC_HEADING},           // rollingBall() : Heading entière en boucle (BLANK : écran vide)
   {A_HORN, AC_AEROBICSLEFT},             // playingHorn()
   // debug VColor (image d'origine) : {A_STUDY, AC_WRITINGNAME},             // study() (au bureau)
-  {A_FLYINGKITE, AC_FISHINGPOKE},        // flyKite() (rapide : voir animFor())
+  {A_FLYINGKITE, AC_FISHINGPOKE},        // flyKite() normal et rapide (voir RANGES et kiteColorOn() de pet.cpp)
   {A_YOYO, AC_YOYO},                     // playingYoyo()
   {A_RADIOCONTROL, AC_SURFFIRSTTIME},    // playingRC() (après pas : AC_SURFSUCCESS, voir RANGES)
   {A_COMPUTER, AC_ARTTIME},              // computer()
@@ -125,7 +125,9 @@ const FrameRangeMap RANGES[] = {
   {ANY_F, AC_SURFSUCCESS, R_VCOLOR_STEPS, 0, 4},
   // Waving (amitié « love » : standLove() et salut HELLOLEFT/HELLORIGHT) : images 1 à 3
   // sans pas ; images 1 à 4 après détection de pas pendant WAVING_STEPS_MS
-  // (standLoveLook(), voir wavingAfterSteps() de pet.cpp).
+  // (standLoveLook(), voir wavingAfterSteps() de pet.cpp). Amitié « like » (A_STANDLIKE) :
+  // mêmes plages, mais images 1 à 4 jouées une seule fois à la fin de la boucle 1 à 3 en cours
+  // après détection de pas (likeWaveAfterSteps() et colorLoop() de pet.cpp).
   {ANY_F, AC_WAVING, R_VCOLOR, 0, 2},
   {ANY_F, AC_WAVING, R_VCOLOR_STEPS, 0, 3},
   // Cubes (buildingBlocks()) : PullUpsLost sans pas ; après détection de pas, PullUpsSuccess
@@ -137,6 +139,17 @@ const FrameRangeMap RANGES[] = {
   // puis retour aux images 1 à 2 (brushAfterSteps() et colorLoop() de pet.cpp).
   {ANY_F, AC_BRUSHTEETH, R_VCOLOR, 0, 1},
   {ANY_F, AC_BRUSHTEETH, R_VCOLOR_STEPS, 0, 4},
+  // Repas, toast (eating() : EATINGTOAST / NOMNOMTOAST / NOMNOMTOAST2) : EatApple images 1 à 2
+  // en boucle sans pas ; après détection de pas, à la fin de la boucle en cours, images 1 à 4
+  // une seule fois, puis retour au comportement normal (eatAfterSteps() et colorLoop() de pet.cpp).
+  {ANY_F, AC_EATAPPLE, R_VCOLOR, 0, 1},
+  {ANY_F, AC_EATAPPLE, R_VCOLOR_STEPS, 0, 3},
+  // Cerf-volant (flyKite(), normal et rapide) : FishingPoke images 1 à 2 en boucle sans pas ;
+  // après détection de pas, à la fin de la boucle en cours, FishingPoke, FishingCan ou
+  // FishingLost (tirage) jouée une seule fois en entier (FishingCan / FishingLost : pas
+  // d'entrée, animation entière), puis retour aux images 1 à 2 (kiteColorOn() de pet.cpp).
+  {ANY_F, AC_FISHINGPOKE, R_VCOLOR, 0, 1},
+  {ANY_F, AC_FISHINGPOKE, R_VCOLOR_STEPS, 0, 4},
   // Thème VTest (Juice seule, toute image d'origine), sans détection de pas : images 1 à 3.
   {ANY_F, AC_JUICE, R_VTEST_NORMAL, 0, 2},
   // Thème VTest, après détection de pas : images 1 à 5 pendant VTEST_STEPS_MS (pet.cpp).
@@ -160,10 +173,8 @@ uint8_t animFor(uint16_t f, bool still) {
   if (f >= ANIM_FRAME_COUNT) return NONE;   // écran vide (BLANK) : comme le thème Color
   // Arrêt de la marche (walkingStop() : image fixe) : debout, plus de marche.
   // debug VColor (image d'origine) : if (still && f == F_WALK_STAND) return AC_GREETINGS;
-  // Cerf-volant rapide (flyKite(true)) : 8 images vers la gauche, 9 vers la droite.
-  if ((f >= F_FLYINGKITE_KITELEFTFAST1 && f < F_FLYINGKITE_KITELEFTFAST1 + 8) ||
-      (f >= F_FLYINGKITE_KITERIGHTFAST1 && f < F_FLYINGKITE_KITERIGHTFAST1 + 9))
-    return AC_FISHINGCAN;
+  // Cerf-volant rapide (flyKite(true)) : même correspondance que la version normale
+  // (A_FLYINGKITE -> FishingPoke) ; FishingCan / FishingLost tirées après pas (pet.cpp).
   for (const FrameMap& m : FRAMES)
     if (m.f == f) return m.ac;
   for (const AnimMap& m : ANIMS_MAP)

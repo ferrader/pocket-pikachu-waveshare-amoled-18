@@ -35,6 +35,7 @@ credentials*
 *.tmp
 *.swp
 *.bak
+*.bak-*
 .DS_Store
 __pycache__/
 *.pyc

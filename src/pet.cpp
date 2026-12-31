@@ -40,7 +40,8 @@ enum class St : uint8_t {   // animStatus de l'original quand Mode == PET
   BathTime, Licking, Sandcastle, Reading, WatchTV, Computer, BuildingBlocks, Studying,
   SleepStudying, FlyKite, FlyKiteFast, PlayingRC, PlayingYoyo, Walking, YawnHappy, Tongue,
   HappySteps, HeartSmiles, WriteLetter, BackFlip, Piano, Flying, Diving, RollingBall, Horn, Busy,
-  NightView   // thème Color (hors VTest), reach300, 20 h, bain et brossage faits : nightView()
+  NightView,  // thème Color (hors VTest), reach300, 20 h, bain et brossage faits : nightView()
+  GiftColor   // thème Color (hors VTest) : réaction au cadeau, animation couleur une fois (giftColorAnim())
 };
 const char* const ST_NAMES[] = {
   "none", "stand", "standMad", "standLike", "standLove", "left", "backFromLeft", "sleeping",
@@ -48,7 +49,7 @@ const char* const ST_NAMES[] = {
   "buildingBlocks", "studying", "sleepStudying", "flyKite", "flyKiteFast", "playingRC",
   "playingYoyo", "walking", "yawnHappy", "tongueAnim", "happySteps", "heartSmiles",
   "writeLetter", "backFlip", "piano", "flying", "diving", "rollingBall", "playingHorn", "busy",
-  "nightView"};
+  "nightView", "giftColor"};
 
 Mode mode = Mode::OFF;
 St st = St::None;
@@ -261,10 +262,9 @@ uint8_t gtsPhase = GTS_NONE;
 // Réveil tardif (sleepLateWake(), Color hors VTest) : même séquence sans Yawn (directement
 // WakingPikachu 4 -> 1 puis 3 -> 1 en boucle). Positionné juste avant still() par sleepLateWake().
 bool gtsNoYawn = false;
-// Thème de test VTest (VColor + D.vTestTheme) : l'écran de Pikachu n'affiche que Juice :
-// images 1 à 3 sans pas, images 1 à 5 pendant VTEST_STEPS_MS = JUICE_STEPS_MS après une
-// réaction aux pas (stepReaction(), même signal et même délai que playingRC(true) en
-// VColor). Voir vTestAnim() et les entrées VTest de vcolor::RANGES.
+// Thème de test VTest (VColor + D.vTestTheme) : l'écran de Pikachu n'affiche que A_HAPPY1
+// (séquence d'origine F_HAPPY1 en boucle, voir VTEST_SEQ). L'état « après pas » ci-dessous
+// (vtestAfterSteps()) est conservé mais n'a plus d'effet visible en VTest.
 bool vTestOn() { return D.vColorTheme && D.vTestTheme; }
 constexpr uint32_t VTEST_STEPS_MS = 3000;   // = JUICE_STEPS_MS
 bool vtestSteps = false;      // état « après pas » en cours
@@ -305,6 +305,17 @@ bool wavingAfterSteps() {
   if (wavingSteps && (st != St::StandLove || millis() - wavingStepsAt >= WAVING_STEPS_MS))
     wavingSteps = false;
   return wavingSteps;
+}
+// Thème Color (hors VTest), Pikachu fâché (St::StandMad, A_STANDMAD -> PikachuBack) : image 2
+// fixe ; regard après pas (F_STANDMAD_LOOK, stepReaction()) -> image 1 pendant MAD_LOOK_MS,
+// puis retour à l'image 2 (colorRangeFor(), colorLoop()). Limité à St::StandMad : la dernière
+// image de backFromLeft() (F_STANDMAD_STAND) garde PikachuBack entière en boucle.
+constexpr uint32_t MAD_LOOK_MS = 2000;
+bool madLook = false;         // image 1 de PikachuBack en cours
+uint32_t madLookAt = 0;       // début de l'image 1
+bool madLookOn() {
+  if (madLook && (st != St::StandMad || millis() - madLookAt >= MAD_LOOK_MS)) madLook = false;
+  return madLook;
 }
 // Thème VColor : cubes après une réaction aux pas (buildingBlocksThrow()) -> succès en
 // attente (blocksPending) ; à la fin du cycle de PullUpsLost en cours (colorLoop()),
@@ -366,20 +377,98 @@ bool brushAfterSteps() {
   if (st != St::BrushTeeth) brushPending = brushFull = false;
   return brushFull;
 }
-// Thème VColor : lecture après une réaction aux pas (stepReaction(), St::Reading) ->
-// HulaHoop joué plus vite pendant READING_STEPS_MS (durées d'image divisées par deux, au
-// moins READING_FAST_MIN_MS), puis durées d'origine (même mécanisme que le salut).
-constexpr uint32_t READING_STEPS_MS = 3000;   // = WAVING_STEPS_MS
-constexpr uint16_t READING_FAST_MIN_MS = 100;
-bool readingSteps = false;    // état « après pas » de la lecture en cours
-uint32_t readingStepsAt = 0;  // début de l'état « après pas »
-bool readingAfterSteps() {
-  if (readingSteps && (st != St::Reading || millis() - readingStepsAt >= READING_STEPS_MS))
-    readingSteps = false;
-  return readingSteps;
+// Thème Color (hors VTest) : repas, toast (eating()) -> EatApple images 1 à 2 en boucle
+// (vcolor::RANGES). Détection de pas (stepReaction()) -> lecture complète en attente
+// (eatPending) ; à la fin de la boucle 1 à 2 en cours (colorLoop()), images 1 à 4 une seule
+// fois (eatFull), puis retour au comportement normal (eatAppleDone()). Même mécanisme que le
+// brossage des dents ; remis à zéro par clearAll() et dès qu'on quitte St::Eating.
+bool eatPending = false;      // lecture 1 à 4 demandée, en attente de la fin de la boucle 1 à 2
+bool eatFull = false;         // lecture 1 à 4 en cours
+bool eatAfterSteps() {
+  if (st != St::Eating) eatPending = eatFull = false;
+  return eatFull;
 }
+void eatAppleDone();          // défini après eating()
+// Thème Color (hors VTest) : amitié « like » (St::StandLike, A_STANDLIKE -> Waving) -> images 1
+// à 3 en boucle (vcolor::RANGES). Détection de pas (stepReaction()) -> lecture 1 à 4 en attente
+// (likeWavePending) ; à la fin de la boucle 1 à 3 en cours (colorLoop()), images 1 à 4 une seule
+// fois (likeWaveFull), puis retour à la boucle 1 à 3. Même mécanisme que le brossage des dents ;
+// pas pendant la lecture 1 à 4 : ignorés. Remis à zéro par clearAll() et dès qu'on quitte
+// St::StandLike.
+bool likeWavePending = false; // lecture 1 à 4 demandée, en attente de la fin de la boucle 1 à 3
+bool likeWaveFull = false;    // lecture 1 à 4 en cours
+bool likeWaveAfterSteps() {
+  if (st != St::StandLike) likeWavePending = likeWaveFull = false;
+  return likeWaveFull;
+}
+// Thème Color (hors VTest) : cerf-volant (flyKite(), normal et rapide) -> FishingPoke images
+// 1 à 2 en boucle pour toute image d'origine (écran vide compris, vcolor::RANGES). Détection
+// de pas (onStep()) -> tirage en attente (kitePending) ; à la fin de la boucle 1 à 2 en cours
+// (colorLoop()), FishingPoke, FishingCan ou FishingLost au hasard (kiteAc), jouée une seule
+// fois en entier, dernière image allongée de KITE_TAIL_MS (colorFrameMs()), puis retour à la
+// boucle 1 à 2 sans attendre d'autre pas. Pas pendant la lecture tirée : ignorés. Remis à zéro
+// par clearAll() et dès qu'on quitte le cerf-volant.
+constexpr uint16_t KITE_TAIL_MS = 1000;   // ajouté à la durée du GIF de la dernière image
+bool kitePending = false;     // tirage demandé, en attente de la fin de la boucle 1 à 2
+uint8_t kiteAc = 0xFF;        // animation tirée en cours (vcolor::NONE : boucle 1 à 2)
+bool kiteColorOn() {
+  const bool on = (st == St::FlyKite || st == St::FlyKiteFast) && D.vColorTheme && !vTestOn();
+  if (!on) { kitePending = false; kiteAc = vcolor::NONE; }
+  return on;
+}
+bool kiteAfterSteps() { return kiteColorOn() && kiteAc != vcolor::NONE; }
+// Thème Color (hors VTest), A_HAPPY2 (happySteps()) : Dance ou DanceTwo tirée au lancement
+// (danceAc), jouée en boucle à la place de Dance. Détection de pas (onStep()) -> changement en
+// attente (dancePending), sans interrompre l'animation : à la fin du cycle en cours (dernière
+// image affichée pendant toute sa durée, colorLoop()), l'autre danse depuis sa première image.
+// Fin de la séquence d'origine (danceFinish()) alors qu'un changement est en attente ou que la
+// danse lancée par un pas n'a pas terminé son premier cycle : retour au comportement normal
+// différé à la fin de ce cycle (danceEndWait) ; pas suivants ignorés. Remis à zéro par
+// clearAll() et par happySteps().
+// Mêmes variables pour A_READING (reading(), St::Reading) : HulaHoop ou Skipping tirée une
+// seule fois au lancement (readingDraw()), jouée en boucle entière. Réaction aux pas
+// (stepReaction(), nextPage) : même animation, sans nouveau tirage ni changement, jouée plus
+// vite pendant READING_STEPS_MS (readingFast, colorFrameMs()). dancePending / danceEndWait n'y
+// sont jamais utilisés.
+uint8_t danceAc = 0xFF;       // danse en cours (vcolor::NONE hors happySteps() Color)
+bool dancePending = false;    // pas détecté : changement de danse à la fin du cycle en cours
+bool danceSwitched = false;   // danse lancée par un pas, premier cycle en cours
+bool danceEndWait = false;    // séquence terminée : afterGreeting() à la fin du cycle en cours
+bool danceColorOn() {
+  return (st == St::HappySteps || st == St::Reading) && D.vColorTheme && !vTestOn() &&
+         danceAc != vcolor::NONE;
+}
+// Autre animation de la paire en cours (Dance <-> DanceTwo, Skipping <-> HulaHoop).
+uint8_t danceOther(uint8_t a) {
+  switch (a) {
+    case AC_DANCE: return (uint8_t)AC_DANCETWO;
+    case AC_DANCETWO: return (uint8_t)AC_DANCE;
+    case AC_SKIPPING: return (uint8_t)AC_HULAHOOP;
+    default: return (uint8_t)AC_SKIPPING;   // AC_HULAHOOP
+  }
+}
+// A_READING (Color hors VTest) : HulaHoop ou Skipping au hasard (danceAc), changement en
+// attente annulé ; vcolor::NONE dans les autres thèmes.
+void readingDraw() {
+  dancePending = danceSwitched = danceEndWait = false;
+  danceAc = (D.vColorTheme && !vTestOn()) ? (rnd(1, 2) == 1 ? (uint8_t)AC_HULAHOOP : (uint8_t)AC_SKIPPING)
+                                          : vcolor::NONE;
+}
+// A_READING (Color hors VTest) : après une réaction aux pas, animation tirée (danceAc) jouée
+// plus vite pendant READING_STEPS_MS (durées du GIF divisées par deux, au moins
+// READING_FAST_MIN_MS), puis durées d'origine.
+constexpr uint32_t READING_STEPS_MS = 3000;
+constexpr uint16_t READING_FAST_MIN_MS = 100;
+bool readingFast = false;     // fenêtre « après pas » de la lecture en cours
+uint32_t readingFastAt = 0;   // début de la fenêtre
+bool readingFastOn() {
+  if (readingFast && (st != St::Reading || millis() - readingFastAt >= READING_STEPS_MS))
+    readingFast = false;
+  return readingFast;
+}
+void afterGreeting();   // défini plus bas
 // Durée de l'image i de l'animation couleur a : celle du GIF (animColorDurationOf()), sauf
-// HulaHoop pendant la fenêtre de pas de la lecture (VColor, hors VTest) : moitié, >= 100 ms.
+// les cas particuliers ci-dessous (lecture : plus rapide après pas, readingFastOn()).
 uint16_t colorFrameMs(uint8_t a, uint16_t i) {
   const uint16_t d = animColorDurationOf(a, i);
   // Vue de nuit, Sparkler : image 4 tenue NIGHT_SPK_HOLD_MS après une détection de pas.
@@ -388,7 +477,10 @@ uint16_t colorFrameMs(uint8_t a, uint16_t i) {
   // Sommeil (Color) : image 4 de PikachuSleeps tenue SLEEP_HOLD_MS après SLEEP_HOLD_STEPS pas.
   if (a == AC_PIKACHUSLEEPS && st == St::Sleeping && slpPhase == SLP_HOLD && i == SLEEP_HOLD_IDX)
     return SLEEP_HOLD_MS;
-  if (a == AC_HULAHOOP && !vTestOn() && readingAfterSteps())
+  // Cerf-volant (Color) : dernière image de l'animation tirée après pas allongée de KITE_TAIL_MS.
+  if (kiteAfterSteps() && a == kiteAc && i + 1u == ANIMS_COLOR[a].count) return d + KITE_TAIL_MS;
+  // Lecture (Color) : animation tirée accélérée pendant la fenêtre de pas (readingFastOn()).
+  if (st == St::Reading && danceColorOn() && a == danceAc && readingFastOn())
     return d / 2 > READING_FAST_MIN_MS ? d / 2 : (d < READING_FAST_MIN_MS ? d : READING_FAST_MIN_MS);
   return d;
 }
@@ -399,22 +491,39 @@ uint16_t colorFrameMs(uint8_t a, uint16_t i) {
 // VeryHappy (AC_VERYHAPPY, 6 images) à la place de VeryHappyPikachu ; heartSmiles() lancée par
 // randomGreeting() garde VeryHappyPikachu.
 bool giftHeartSmiles = false;   // heartSmiles() lancée par giftReaction()
+// Réaction au cadeau, thème Color hors VTest (giftColorAnim()) : animation couleur jouée une
+// seule fois (toutes ses images, pas de rebouclage), quelle que soit l'image d'origine.
+uint8_t giftColorAc = 0xFF;   // = vcolor::NONE hors réaction au cadeau Color
+bool giftColorOn() { return st == St::GiftColor && D.vColorTheme && !vTestOn() && giftColorAc != vcolor::NONE; }
 uint8_t vColorAnim(uint16_t f, bool still) {
   // Vue de nuit (St::NightView, nightView()) : NighttimeView en boucle (Fireworks une fois
   // après une détection de pas) ou Sparkler selon le tirage, quelle que soit l'image
   // d'origine affichée.
   if (st == St::NightView)
     return (uint8_t)(nightFw ? AC_FIREWORKS : (nightSparkler ? AC_SPARKLER : AC_NIGHTTIMEVIEW));
+  // Cerf-volant (Color hors VTest) : FishingPoke (ou l'animation tirée après pas) pour toute
+  // image d'origine, écran vide (BLANK) compris.
+  if (kiteColorOn()) return kiteAc != vcolor::NONE ? kiteAc : (uint8_t)AC_FISHINGPOKE;
   const uint8_t a = vcolor::animFor(f, still);
+  // A_HAPPY2 (Color hors VTest) : danse tirée ou lancée par un pas (danceAc) au lieu de Dance ;
+  // A_READING : HulaHoop ou Skipping (danceAc) au lieu de HulaHoop, nextPage comprise.
+  if ((a == AC_DANCE || a == AC_HULAHOOP) && danceColorOn()) return danceAc;
   if (a == AC_PULLUPSLOST && blocksAfterSteps())
     return (uint8_t)AC_PULLUPSSUCCESS;
   if (a == AC_SURFFIRSTTIME && rcAfterSteps()) return (uint8_t)AC_SURFSUCCESS;
   if (a == AC_VERYHAPPYPIKACHU && st == St::HeartSmiles && giftHeartSmiles) return (uint8_t)AC_VERYHAPPY;
   return a;
 }
-// VTest : toujours Waving, quelle que soit l'image d'origine ; la plage (1 à 3, ou 1 à 4
-// après pas) est choisie par colorRangeFor() selon vtestAfterSteps().
-uint8_t vTestAnim() { return (uint8_t)AC_WAVING; }
+// VTest : seule l'animation A_HAPPY1 est jouée, quelle que soit l'image d'origine demandée.
+// anims_color n'en a pas de version couleur : séquence d'origine F_HAPPY1 (mêmes images et
+// durées que yawnAnim()), en boucle, avancée par colorLoop() et dessinée par showF().
+const Step VTEST_SEQ[] = {
+  {F_HAPPY1_HAPPYSTAND, 1500}, {F_HAPPY1_HAPPYSTARTSCREAM, 500}, {F_HAPPY1_SCREAM1, 1000},
+  {F_HAPPY1_SCREAM2, 1500}, {F_HAPPY1_SCREAM1, 1000}, {F_HAPPY1_SCREAM2, 1500},
+  {F_HAPPY1_SCREAM1, 1000}, {F_HAPPY1_HAPPYSTARTSCREAM, 500}, {F_HAPPY1_HAPPYSTAND, 500}};
+constexpr uint8_t VTEST_SEQ_N = sizeof(VTEST_SEQ) / sizeof(VTEST_SEQ[0]);
+struct { bool on = false; uint8_t i = 0; uint32_t t0 = 0; } VT;   // lecture VTest en cours
+void vTestShowCurrent() { lcd::showFrame(VTEST_SEQ[VT.i].f); }
 // Plage d'images [first, last] de l'animation couleur a pour l'image d'origine f.
 void colorRangeFor(uint16_t f, uint8_t a, bool still, uint16_t& first, uint16_t& last);
 void showF(uint16_t f, bool still);   // défini plus bas (argument par défaut : voir ci-dessous)
@@ -423,20 +532,20 @@ void colorShowCurrent() {
   lcd::showColorFrame(animColorFrameIdOf(CP.anim, CP.i), a.w, a.h);
 }
 void colorLoop() {
+  if (VT.on) {   // VTest : séquence A_HAPPY1 d'origine en boucle (voir VTEST_SEQ)
+    if (!vTestOn()) { VT.on = false; return; }   // thème changé
+    if (mode != Mode::PET) return;               // écran quitté : image figée
+    const uint32_t vnow = millis();
+    if (vnow - VT.t0 < VTEST_SEQ[VT.i].ms) return;
+    VT.t0 = vnow;
+    if (++VT.i >= VTEST_SEQ_N) VT.i = 0;
+    vTestShowCurrent();
+    return;
+  }
   if (CP.anim == vcolor::NONE) return;
   if (!D.vColorTheme || !lcd::colorActive()) { CP.anim = vcolor::NONE; return; }   // remplacée
   if (mode != Mode::PET) return;   // écran quitté (menu en cours d'affichage) : image figée
   const uint32_t now = millis();
-  if (vTestOn()) {   // VTest : animation et plage selon l'état « après pas » (peut changer sans showF())
-    const uint8_t a = vTestAnim();
-    uint16_t first, last;
-    colorRangeFor(BLANK, a, true, first, last);
-    if (a != CP.anim || first != CP.first || last != CP.last) {
-      CP.anim = a; CP.first = first; CP.last = last; CP.i = first; CP.t0 = now;
-      colorShowCurrent();
-      return;
-    }
-  }
   // Château de sable : fin de l'état « après pas » -> retour à DiggingSand sans attendre
   // le prochain changement d'image d'origine (VTest : géré ci-dessus).
   if (!vTestOn() && CP.anim == AC_DIGGINGDIGLETT && !sandAfterSteps() && P.active && P.i < P.n) {
@@ -461,6 +570,17 @@ void colorLoop() {
   if (!vTestOn() && CP.anim == AC_SURFSUCCESS && !rcAfterSteps() && P.active && P.i < P.n) {
     showF(P.buf[P.i].f, false);
     return;
+  }
+  // Pikachu fâché (Color) : fin de l'image 1 de PikachuBack (MAD_LOOK_MS) -> image 2 sans
+  // attendre le prochain changement d'image d'origine (le Player est arrêté par still()).
+  if (!vTestOn() && CP.anim == AC_PIKACHUBACK && st == St::StandMad) {
+    uint16_t first, last;
+    colorRangeFor(F_STANDMAD_STAND, CP.anim, true, first, last);
+    if (first != CP.first || last != CP.last) {
+      CP.first = first; CP.last = last; CP.i = first; CP.t0 = now;
+      colorShowCurrent();
+      return;
+    }
   }
   if (now - CP.t0 < colorFrameMs(CP.anim, CP.i)) return;
   CP.t0 = now;
@@ -588,6 +708,86 @@ void colorLoop() {
     colorShowCurrent();
     return;
   }
+  // Amitié « like », Waving (Color) : lecture 1 à 4 demandée -> à la fin de la boucle 1 à 3 en
+  // cours (image 3 affichée pendant toute sa durée), images 1 à 4 depuis la première.
+  if (!vTestOn() && CP.anim == AC_WAVING && !likeWaveAfterSteps() && likeWavePending &&
+      CP.i >= CP.last) {
+    likeWavePending = false;
+    likeWaveFull = true;
+    uint16_t first, last;
+    colorRangeFor(F_STANDLIKE_LEFT, AC_WAVING, true, first, last);   // 1 à 4
+    CP.first = first; CP.last = last; CP.i = first;
+    colorShowCurrent();
+    return;
+  }
+  // Amitié « like », Waving : images 1 à 4 jouées une seule fois (pas de rebouclage) ; à la fin
+  // de l'image 4, retour à la boucle sur les images 1 à 3.
+  if (!vTestOn() && CP.anim == AC_WAVING && likeWaveAfterSteps() && CP.i >= CP.last) {
+    likeWaveFull = false;
+    uint16_t first, last;
+    colorRangeFor(F_STANDLIKE_LEFT, AC_WAVING, true, first, last);   // 1 à 3
+    CP.first = first; CP.last = last; CP.i = first;
+    colorShowCurrent();
+    return;
+  }
+  // Repas, EatApple (Color) : lecture 1 à 4 demandée -> à la fin de la boucle 1 à 2 en cours
+  // (image 2 affichée pendant toute sa durée), images 1 à 4 depuis la première.
+  if (!vTestOn() && CP.anim == AC_EATAPPLE && !eatAfterSteps() && eatPending && CP.i >= CP.last) {
+    eatPending = false;
+    eatFull = true;
+    uint16_t first, last;
+    colorRangeFor(F_EATING_EATINGTOAST, AC_EATAPPLE, true, first, last);   // 1 à 4
+    CP.first = first; CP.last = last; CP.i = first;
+    colorShowCurrent();
+    return;
+  }
+  // Repas, EatApple : images 1 à 4 jouées une seule fois (pas de rebouclage) ; à la fin de
+  // l'image 4, retour au comportement normal (sans EatApple).
+  if (!vTestOn() && CP.anim == AC_EATAPPLE && eatAfterSteps() && CP.i >= CP.last) {
+    eatAppleDone();
+    return;
+  }
+  // Cerf-volant (Color) : tirage demandé -> à la fin de la boucle 1 à 2 de FishingPoke en
+  // cours (image 2 affichée pendant toute sa durée), animation tirée depuis sa première image.
+  if (kiteColorOn() && kitePending && kiteAc == vcolor::NONE && CP.anim == AC_FISHINGPOKE &&
+      CP.i >= CP.last) {
+    static const uint8_t KITE_ACS[] = {AC_FISHINGPOKE, AC_FISHINGCAN, AC_FISHINGLOST};
+    kitePending = false;
+    kiteAc = KITE_ACS[rnd(0, 2)];
+    CP.anim = kiteAc; CP.first = 0; CP.last = ANIMS_COLOR[kiteAc].count - 1; CP.i = 0;
+    colorShowCurrent();
+    return;
+  }
+  // Cerf-volant : animation tirée jouée une seule fois (pas de rebouclage) ; à la fin de sa
+  // dernière image (allongée, colorFrameMs()), retour à la boucle FishingPoke 1 à 2.
+  if (kiteAfterSteps() && CP.anim == kiteAc && CP.i >= CP.last) {
+    kiteAc = vcolor::NONE;
+    CP.anim = AC_FISHINGPOKE;
+    uint16_t first, last;
+    colorRangeFor(BLANK, AC_FISHINGPOKE, true, first, last);   // 1 à 2
+    CP.first = first; CP.last = last; CP.i = first;
+    colorShowCurrent();
+    return;
+  }
+  // A_HAPPY2 (Color hors VTest) : fin du cycle de la danse en cours (dernière image affichée
+  // pendant toute sa durée). Pas détecté -> l'autre danse depuis sa première image ; fin de
+  // séquence en attente -> retour au comportement normal ; sinon rebouclage (plus bas).
+  // A_READING : jamais de changement (dancePending n'y est pas utilisé) : simple rebouclage.
+  if (danceColorOn() && CP.anim == danceAc && CP.i >= CP.last) {
+    if (dancePending) {
+      dancePending = false;
+      danceSwitched = true;
+      danceAc = danceOther(danceAc);
+      CP.anim = danceAc; CP.first = 0; CP.last = ANIMS_COLOR[danceAc].count - 1; CP.i = 0;
+      colorShowCurrent();
+      return;
+    }
+    danceSwitched = false;
+    if (danceEndWait) { danceEndWait = false; afterGreeting(); return; }
+  }
+  // Cadeau (Color hors VTest, giftColorAnim()) : animation jouée une seule fois ; dernière
+  // image figée jusqu'à la fin de la séquence (rappel afterGreeting()).
+  if (giftColorOn() && CP.anim == giftColorAc && CP.i >= CP.last) return;
   if (CP.first == CP.last) return;   // plage d'une seule image : rien à changer
   // Cubes (VColor) : PullUpsSuccess jouée une seule fois ; à la fin de sa dernière image,
   // fin de l'état « après pas » et retour à la boucle PullUpsLost (pas de rebouclage).
@@ -660,12 +860,29 @@ void showF(uint16_t f, bool still) {
   gtsPhase = GTS_NONE;
   const uint8_t slp = slpPhase;   // image 4 / WakingPikachu du sommeil (Color) ; arrêtée par défaut
   slpPhase = SLP_NONE;
+  if (vTestOn() && mode == Mode::PET && st == St::StandLike) {
+    // VTest, A_STANDLIKE (standLike() / standLikeLook()) : images d'origine, sans animation
+    // couleur ni séquence A_HAPPY1 (VTEST_SEQ arrêtée, reprise du début en quittant l'état).
+    VT.on = false;
+    CP.anim = vcolor::NONE;
+    if (f == BLANK) lcd::clear(); else lcd::showFrame(f);
+    return;
+  }
+  if (vTestOn() && mode == Mode::PET) {
+    // VTest : image courante de la séquence A_HAPPY1 (VTEST_SEQ) pour toute image d'origine
+    // (y compris BLANK) ; démarrée à la première demande, puis avancée par colorLoop().
+    if (!VT.on) { VT.on = true; VT.i = 0; VT.t0 = millis(); }
+    CP.anim = vcolor::NONE;
+    vTestShowCurrent();
+    return;
+  }
+  if (!vTestOn()) VT.on = false;   // VTest hors écran de Pikachu : la séquence reprend au retour
   if (D.vColorTheme && mode == Mode::PET) {
-    // VTest : Juice pour toute image d'origine (y compris BLANK) (vTestAnim()). VColor,
-    // château de sable après pas : DiggingDiglett pendant SAND_STEPS_MS ; cubes après pas :
-    // PullUpsSuccess une fois (fin de cycle de PullUpsLost) ; voiture télécommandée après pas : SurfSuccess
-    // pendant JUICE_STEPS_MS (vColorAnim()).
-    const uint8_t a = vTestOn()         ? vTestAnim()
+    // VColor, château de sable après pas : DiggingDiglett pendant SAND_STEPS_MS ; cubes après
+    // pas : PullUpsSuccess une fois (fin de cycle de PullUpsLost) ; voiture télécommandée après
+    // pas : SurfSuccess pendant JUICE_STEPS_MS (vColorAnim()).
+    // Cadeau (Color hors VTest) : animation de giftColorAnim(), prioritaire.
+    const uint8_t a = giftColorOn()     ? giftColorAc
                       : sandAfterSteps() ? (uint8_t)AC_DIGGINGDIGLETT
                                          : vColorAnim(f, still);
     if (a != vcolor::NONE) {
@@ -715,12 +932,16 @@ void colorRangeFor(uint16_t f, uint8_t a, bool still, uint16_t& first, uint16_t&
   // Waving : images 1 à 3 sans pas, 1 à 4 après pas (wavingAfterSteps() en VColor,
   // vtestAfterSteps() en VTest). PullUpsSuccess (cubes) : images 1 à 6 après pas
   // (blocksAfterSteps()). BrushTeeth : images 1 à 2, 1 à 5 pendant la lecture après pas
-  // (brushAfterSteps()).
+  // (brushAfterSteps()). EatApple (repas, toast) : images 1 à 2, 1 à 4 pendant la lecture après
+  // pas (eatAfterSteps()). FishingPoke (cerf-volant) : images 1 à 2, animation tirée entière
+  // après pas (kiteAfterSteps()).
   const bool vt = vTestOn();
   const bool steps = vt ? vtestAfterSteps()
-                        : ((a == AC_SURFSUCCESS && rcAfterSteps()) || (a == AC_WAVING && wavingAfterSteps()) ||
+                        : ((a == AC_SURFSUCCESS && rcAfterSteps()) || (a == AC_WAVING && (wavingAfterSteps() || likeWaveAfterSteps())) ||
                            (a == AC_PULLUPSSUCCESS && blocksAfterSteps()) ||
-                           (a == AC_BRUSHTEETH && brushAfterSteps()));
+                           (a == AC_BRUSHTEETH && brushAfterSteps()) ||
+                           (a == AC_EATAPPLE && eatAfterSteps()) ||
+                           (kiteAfterSteps() && a == kiteAc));
   const uint16_t cnt = ANIMS_COLOR[a].count;
   uint8_t rf = 0, rl = 0;
   bool ranged = vcolor::frameRange(f, a, rf, rl, vt, steps);
@@ -733,6 +954,11 @@ void colorRangeFor(uint16_t f, uint8_t a, bool still, uint16_t& first, uint16_t&
   // Sommeil, PikachuSleeps (Color hors VTest) : boucle sur les images 1 à 3 (l'image 4 n'est
   // jouée qu'après SLEEP_HOLD_STEPS pas, voir slpPhase et colorLoop()).
   if (!vt && st == St::Sleeping && a == AC_PIKACHUSLEEPS) { first = 0; last = SLEEP_LOOP_LAST; }
+  // Pikachu fâché, PikachuBack (Color hors VTest) : image 2 fixe, image 1 pendant MAD_LOOK_MS
+  // après pas (madLookOn()).
+  if (!vt && st == St::StandMad && a == AC_PIKACHUBACK) first = last = madLookOn() ? 0 : 1;
+  // Cadeau (Color hors VTest) : toute l'animation, aucune entrée RANGES ne s'applique.
+  if (giftColorOn() && a == giftColorAc) { first = 0; last = cnt - 1; }
   if (last >= cnt) last = cnt - 1;
   if (first > last) first = last;
 }
@@ -748,7 +974,13 @@ void timersLoop() {
   for (auto& t : T)
     if (t.on && (int32_t)(now - t.at) >= 0) { t.on = false; if (t.fn) t.fn(); }
 }
-void clearAll() { stopPlayer(); clearAllTimers(); brushPending = brushFull = false; }
+void clearAll() {
+  stopPlayer(); clearAllTimers(); brushPending = brushFull = false;
+  eatPending = eatFull = false;
+  likeWavePending = likeWaveFull = false;
+  kitePending = false; kiteAc = vcolor::NONE;
+  danceAc = vcolor::NONE; dancePending = danceSwitched = danceEndWait = false;
+}
 
 // ------------------------------------------------------------------ affichages composés
 void orDigit(uint16_t animId, int digit) { lcd::orFrame(animFrameIdOf(animId, digit)); }
@@ -862,6 +1094,7 @@ void standBasic() {
 }
 void standMad() {
   st = St::StandMad;
+  madLook = false;              // thème Color : PikachuBack image 2 fixe
   play({{F_STANDMAD_STAND, 3000}, {F_STANDMAD_EXTEND, 1000}}, true);
 }
 void standLike() {
@@ -963,6 +1196,13 @@ void eating() {
     play({{eatStart, 500}, {eatNom, 500}, {eatNom2, 500}, {eatNom, 500}}, true);
   });
 }
+// Fin de la lecture 1 à 4 d'EatApple après pas (colorLoop(), thème Color hors VTest) : fin du
+// repas et retour au comportement normal, sans relancer le repas (comme après la table
+// renversée).
+void eatAppleDone() {
+  clearAll();
+  basicAnim(true, false, true, true);
+}
 void eatingThrowTable() {
   st = St::Busy;
   play({{eatAngry, 2000}, {F_EATING_ANGRY2, 750}, {F_EATING_ANGRY3, 2500}}, false, [] {
@@ -1032,8 +1272,10 @@ void sandcastle(bool fast = false) {
   uint16_t ms = fast ? 500 : 2000;
   play({{F_SANDCASTLE_SAND1, ms}, {F_SANDCASTLE_SAND2, ms}}, true);
 }
-void reading() {
+// nextPage : true quand appelée après la page tournée (pas de nouveau tirage : celui du lancement est gardé).
+void reading(bool nextPage = false) {
   st = St::Reading;
+  if (!nextPage) { readingDraw(); readingFast = false; }   // thème Color : tirage HulaHoop / Skipping (danceAc), au lancement seulement
   play({{F_READING_SAND1, 800}, {F_READING_SAND2, 800}}, true);
 }
 void watchTV(bool shake = false) {
@@ -1147,11 +1389,24 @@ void tongueAnim() {
         {F_TONGUEMAD_TONGUE2, 500}, {F_TONGUEMAD_TONGUE3, 1000}, {F_TONGUEMAD_TONGUE2, 500},
         {F_TONGUEMAD_START, 2000}}, false, afterGreeting);
 }
+// A_HAPPY2, thème Color (hors VTest) : même délai de 2 s que afterGreetingDelayed2(), puis
+// retour au comportement normal, différé à la fin du cycle de danse en cours si un pas a
+// demandé l'autre danse et qu'elle n'a pas encore été jouée en entier (voir danceAc).
+void danceFinish() {
+  if (danceColorOn() && (dancePending || danceSwitched)) danceEndWait = true;
+  else afterGreeting();
+}
+void danceFinishDelayed2() { setTimer(T_AUX2, 2000, danceFinish); }
 void happySteps() {
   st = St::HappySteps;
+  // Thème Color (hors VTest) : Dance ou DanceTwo au hasard (vColorAnim(), colorLoop()).
+  dancePending = danceSwitched = danceEndWait = false;
+  danceAc = (D.vColorTheme && !vTestOn()) ? (rnd(1, 2) == 1 ? (uint8_t)AC_DANCE : (uint8_t)AC_DANCETWO)
+                                          : vcolor::NONE;
   play({{BLANK, 1000}, {F_HAPPY2_START, 1000}, {F_HAPPY2_RIGHTSTEP, 1000}, {F_HAPPY2_START, 1000},
         {F_HAPPY2_LEFTSTEP, 1000}, {F_HAPPY2_START, 1000}, {F_HAPPY2_RIGHTSTEP, 1000},
-        {F_HAPPY2_START, 1000}, {F_HAPPY2_LEFTSTEP, 1000}, {F_HAPPY2_START, 1}}, false, afterGreetingDelayed2);
+        {F_HAPPY2_START, 1000}, {F_HAPPY2_LEFTSTEP, 1000}, {F_HAPPY2_START, 1}}, false,
+       danceAc != vcolor::NONE ? danceFinishDelayed2 : afterGreetingDelayed2);
 }
 void heartSmiles(bool fromGift = false) {
   st = St::HeartSmiles;
@@ -1225,8 +1480,35 @@ void randomGreeting() {
   }
 }
 
+// Thème Color (hors VTest) : réaction au cadeau = animation couleur ac jouée une seule fois
+// (images 1 à n avec leurs durées du GIF), dernière image maintenue GIFT_COLOR_TAIL_MS de plus
+// (figée par colorLoop()), puis retour au comportement normal (afterGreeting()).
+constexpr uint16_t GIFT_COLOR_TAIL_MS = 1500;   // maintien supplémentaire de la dernière image
+void giftColorAnim(uint8_t ac) {
+  st = St::GiftColor;
+  giftColorAc = ac;
+  CP.anim = vcolor::NONE;   // redémarrage depuis l'image 1 même si ac était déjà affichée
+  uint32_t total = 0;
+  for (uint16_t i = 0; i < ANIMS_COLOR[ac].count; ++i) total += animColorDurationOf(ac, i);
+  total += GIFT_COLOR_TAIL_MS;   // dernière image : durée normale + maintien
+  if (total > 0xFFFF) total = 0xFFFF;   // durée d'une étape de séquence : uint16_t
+  seqClear();
+  seqAdd(F_HEARTSMILES_STAND, (uint16_t)total);   // image d'origine : repli seulement
+  seqStart(false, [] { giftColorAc = vcolor::NONE; afterGreeting(); });
+}
+
 // Réaction au cadeau (updateFriendshipLevel avec isAnim)
 void giftReaction(int amount, int originalState) {
+  // Thème Color (hors VTest ; Original, Dark et VTest inchangés) : une animation, une fois.
+  if (D.vColorTheme && !vTestOn() && amount >= 0 && amount <= 999) {
+    if (amount == 0) giftColorAnim(AC_PRESENTTHANKS);
+    else if (amount < 100) giftColorAnim(AC_YAWN);
+    else if (amount < 300) giftColorAnim(AC_PRESENTTHANKYOU);
+    else if (amount < 500) giftColorAnim(AC_PRESENTHAPPY);
+    else if (amount < 700) giftColorAnim(AC_PRESENTVERYHAPPY);
+    else giftColorAnim(rnd(1, 2) == 1 ? AC_PRESENTWINK : AC_VERYHAPPY);
+    return;
+  }
   int r = rnd(1, 10);
   if (amount == 0) tongueAnim();
   else if (amount < 100) yawnAnim();
@@ -1400,7 +1682,11 @@ void stepReaction() {
       break;
     case St::StandMad:
       clearAll();
-      setTimer(T_AUX1, 1000, [] { still(F_STANDMAD_LOOK); });
+      setTimer(T_AUX1, 1000, [] {
+        madLook = true;         // thème Color : PikachuBack image 1 pendant MAD_LOOK_MS
+        madLookAt = millis();
+        still(F_STANDMAD_LOOK);
+      });
       setTimer(T_AUX2, 4000, [] { basicAnim(); });
       break;
     case St::Sandcastle:
@@ -1408,10 +1694,10 @@ void stepReaction() {
       setTimer(T_AUX1, 6000, [] { sandcastle(false); });
       break;
     case St::Reading:
-      readingSteps = true;      // thème VColor : HulaHoop plus rapide (READING_STEPS_MS)
-      readingStepsAt = millis();
+      readingFast = true;       // thème Color : même animation (danceAc), plus rapide
+      readingFastAt = millis();
       still(F_READING_NEXTPAGE);
-      setTimer(T_AUX1, 1100, [] { reading(); });
+      setTimer(T_AUX1, 1100, [] { reading(true); });
       break;
     case St::WatchTV:
       watchTV(true);
@@ -1430,7 +1716,12 @@ void stepReaction() {
       break;
     case St::BuildingBlocks: stopPlaying = true; buildingBlocksThrow(); break;
     case St::Licking: stopPlaying = true; lickingThrow(); break;
-    case St::StandLike: standLikeLook(); break;
+    case St::StandLike:
+      standLikeLook();
+      // Thème Color (hors VTest) : Waving images 1 à 4 une fois à la fin de la boucle 1 à 3 en
+      // cours (colorLoop()) ; pas pendant la lecture 1 à 4 : ignorés (pas de rebouclage).
+      if (D.vColorTheme && !vTestOn() && !likeWaveFull) likeWavePending = true;
+      break;
     case St::StandLove: standLoveLook(); break;
     case St::Studying: studyAsk(); break;
     case St::SleepStudying:
@@ -1440,6 +1731,9 @@ void stepReaction() {
     case St::PlayingYoyo: playingYoyo(true); break;
     case St::PlayingRC: playingRC(true); break;
     case St::FlyKite:
+      // Thème Color (hors VTest) : pas d'écran vide ni de coupure de l'animation couleur
+      // (tirage géré par onStep() et colorLoop()) ; passage au cerf-volant rapide conservé.
+      if (kiteColorOn()) { setTimer(T_AUX1, 500, [] { flyKite(true); }); break; }
       clearAll();
       lcd::clear();
       setTimer(T_AUX1, 500, [] { flyKite(true); });
@@ -1458,6 +1752,9 @@ void stepReaction() {
       break;
     case St::Eating:
       if (consecutiveSteps >= 15 && throwTableOk) { clearAll(); eatingThrowTable(); }
+      // Thème Color (hors VTest), toast (EatApple) : images 1 à 4 une fois à la fin de la boucle
+      // 1 à 2 en cours (colorLoop()) ; pas pendant la lecture 1 à 4 : ignorés.
+      else if (D.vColorTheme && !vTestOn() && CP.anim == AC_EATAPPLE && !eatFull) eatPending = true;
       break;
     case St::Sleeping:
       // Thème Color (hors VTest) : les pas se sont arrêtés -> compteur de l'image 4 remis à
@@ -2931,6 +3228,17 @@ void onStep() {
       slpPhase = SLP_PENDING;   // l'image 4 attend la fin de la boucle 1 à 3 en cours
     }
   }
+
+  // Thème Color (hors VTest), cerf-volant (normal ou rapide) : un pas -> tirage d'une animation
+  // de pêche à la fin de la boucle FishingPoke 1 à 2 en cours (kitePending, colorLoop()) ;
+  // ignoré pendant la lecture de l'animation tirée.
+  if (kiteColorOn() && kiteAc == vcolor::NONE) kitePending = true;
+
+  // Thème Color (hors VTest), A_HAPPY2 : un pas -> l'autre danse à la fin du cycle en cours
+  // (dancePending, colorLoop()) ; ignoré une fois la séquence terminée (danceEndWait).
+  // A_READING : pas de changement d'animation (accélération dans stepReaction()).
+  if (danceColorOn() && !danceEndWait && st != St::Reading)
+    dancePending = true;
 
   if (isWalking) {
     setTimer(T_ACTION, walkStopDelay(), [] {
