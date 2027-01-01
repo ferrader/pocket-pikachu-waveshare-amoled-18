@@ -25,6 +25,13 @@ bool isDimmed();
 // grille normale dès que clear(), fillAll(), orFrame(), showFrame() ou setPixel() est appelé.
 void showColorFrame(uint16_t colorFrameId, uint8_t w, uint8_t h);
 bool colorActive();                   // vrai si une image couleur est affichée (ou à afficher)
+// Image couleur à une position horizontale variable (animation qui se déplace, thème VTest :
+// AC_WalkWakeScreen de pet.cpp) : x = bord gauche de l'image en pixels écran. Même rendu que
+// showColorFrame() ; à chaque changement de x, zone de la grille effacée puis image entière
+// redessinée (present()), pixels hors de la zone de la grille ignorés.
+void showColorFrameAt(uint16_t colorFrameId, uint8_t w, uint8_t h, int x);
+int colorFrameWidth(uint8_t w, uint8_t h);   // largeur à l'écran d'une image couleur w x h (px)
+int screenWidth();                           // largeur réelle de l'écran (px)
 // Thème sombre AMOLED (fond noir). Un changement provoque un redessin complet.
 void setDarkTheme(bool dark);
 // Indicateurs latéraux (barre de menu et compteur de pas de l'original)

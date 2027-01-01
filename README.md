@@ -59,9 +59,11 @@ From `platformio.ini`:
 | Platform | `espressif32@8.0.0` |
 | Board | `waveshare_esp32_s3_touch_amoled_18` |
 | Framework | `arduino` |
-| Libraries | `moononournation/GFX Library for Arduino`, `teddokano/RTC_NXP_Arduino` |
+| Flash / PSRAM | `qio_opi` memory type, QIO flash mode, 16 MB, `default_16MB.csv` partitions |
+| Build flags | `-DBOARD_HAS_PSRAM`, `-DARDUINO_USB_MODE=1` |
+| Libraries | `moononournation/GFX Library for Arduino@^1.6.0`, `teddokano/RTC_NXP_Arduino@^1.1.3` |
 | Upload port | `/dev/ttyACM0` |
-| Pre-build script | `tools/pio_skip_lib_tests.py` |
+| Pre-build script | `tools/pio_skip_lib_tests.py` (skips a library test file that does not build on ESP32-S3) |
 
 > Note: the environment is named `esp32s3`, not `esp32dev`.
 > If the `waveshare_esp32_s3_touch_amoled_18` board definition is not available, `platformio.ini`
@@ -146,7 +148,9 @@ bottom and runs the first one whose condition is true. The conditions use the RT
 friendship value, one-hour or one-day "cookies", random draws and unlocked tiers. Steps cause a
 delayed reaction (`stepReaction()`) that depends on the current state. A long enough run of
 steps switches some states to **walking**. Waking the screen redraws the animation, or starts a
-walking animation if you were walking with the screen off. **Sleep** blocks walking entirely.
+walking animation if you were walking with the screen off (in the Color theme, a wake-up
+animation instead, see [Wake-up after steps](#wake-up-after-steps-ac_walkwakescreen-and-comehere)).
+**Sleep** blocks walking entirely.
 
 ![Animation behavior diagram](images/behavior_diagram_en.svg)
 
@@ -160,7 +164,9 @@ walking animation if you were walking with the screen off. **Sleep** blocks walk
     list in `onStep()`). The walk stops shortly after the last step.
   - **On wake-up**: if more than `WAKE_WALK_MIN_STEPS` steps were recorded with the screen off
     in the last `WAKE_WALK_WINDOW_MS`, the walking animation starts directly. It lasts at least
-    `WAKE_WALK_MIN_LOOPS` full animation loops, even if you stop walking.
+    `WAKE_WALK_MIN_LOOPS` full animation loops, even if you stop walking. In the Color theme
+    this walk is replaced by `AC_WalkWakeScreen` or `AC_COMEHERE` (see
+    [Color theme](#wake-up-after-steps-ac_walkwakescreen-and-comehere)).
 - **LIMITLESS**: no end of game. Tiers use the hard-mode thresholds (`unlockRow()`). When it is
   turned on, tiers 150 and 300 (and their daily cookies) are reset if the total is below those
   thresholds; tier 450 is kept.
@@ -174,7 +180,9 @@ walking animation if you were walking with the screen off. **Sleep** blocks walk
 
 The color animations come from the GIFs in `anims_colors_gifs/`, converted into
 `src/anims_color.h` / `src/anims_color.cpp` (generated files: 58 animations `AC_*`, 223 frames
-`FC_*`, 2 bits per pixel, frame durations taken from the GIFs).
+`FC_*`, 2 bits per pixel, frame durations taken from the GIFs). `src/vcolor.h` also defines one
+virtual animation outside that generated table: `AC_WalkWakeScreen`, which uses the frames of
+`AC_WAVE` (`VIRTUALS` table and `vcolor::sourceOf()` in `src/vcolor.cpp`).
 
 ### How the mapping works
 
@@ -201,7 +209,7 @@ now, until a new color behavior is chosen.
 | Standing, "loves" (`A_STANDLOVE`) | none for now: original monochrome frames |
 | Angry (`A_STANDMAD`) | `AC_PIKACHUBACK`, see below |
 | Walking (`A_WALK`) | `AC_PIKACHUWALKS` |
-| Greeting `A_HAPPY1` (`yawnAnim()`) | `AC_ROLLING`, whole animation in a loop |
+| Greeting `A_HAPPY1` (`yawnAnim()`) | `AC_ROLLING` frames 2–4 in a loop; frame 1 held 2 s after 3 steps, see below |
 | Greeting `A_HAPPY2` (`happySteps()`) | `AC_DANCE` or `AC_DANCETWO`, see below |
 | Reading (`A_READING`) | `AC_HULAHOOP` or `AC_SKIPPING`, see below |
 | Kite (`A_FLYINGKITE`, normal and fast) | `AC_FISHINGPOKE`, see below |
@@ -213,7 +221,8 @@ now, until a new color behavior is chosen.
 | Meals (toast, onigiri, chopsticks) | `AC_EATAPPLE` (see below), `AC_POKEMONFOOD`, `AC_MEALTIME` |
 | Lollipop / ice cream | `AC_JUICE` frames 1–3 / `AC_ICECREAM`; the fall plays frames 4–5 (fall shortened to 2 s) |
 | Tooth brushing | `AC_BRUSHTEETH` frames 1–2 in a loop; after a step reaction, frames 1–5 once at the end of the current loop |
-| Shower / bath | `AC_BATHTIME` |
+| Shower / bath | `AC_BATHTIME` frames 1–2 in a loop; after a step reaction, frame 3 held 1 s at the end of the current loop, then frames 1–2 again |
+| Wake-up after steps | `AC_WalkWakeScreen` or `AC_COMEHERE` (one chance in two), see below |
 | Going to bed, sleeping | `AC_YAWN`, `AC_WAKINGPIKACHU`, `AC_PIKACHUSLEEPS`, see below |
 
 The full table is in [`docs/COMPARAISON_ANIMATIONS.md`](docs/COMPARAISON_ANIMATIONS.md)
@@ -221,8 +230,12 @@ The full table is in [`docs/COMPARAISON_ANIMATIONS.md`](docs/COMPARAISON_ANIMATI
 
 ### A_HAPPY1 and A_HAPPY2 greetings
 
-- **A_HAPPY1** (`yawnAnim()`, random greeting before tier 300): `AC_ROLLING` plays in full, in a
-  loop, for the length of the original sequence.
+- **A_HAPPY1** (`yawnAnim()`, random greeting before tier 300): `AC_ROLLING` frames 2–4 play in a
+  loop for the length of the original sequence. After 3 steps (`ROLL_STEPS`), frame 1 is shown
+  alone at the end of the current loop and held 2 s (`ROLL_HOLD_MS`). A step during frame 1 ends
+  the greeting at once and goes back to the normal behavior (`rollingDone()`); without a step,
+  the 2–4 loop resumes and the step counter is reset (3 new steps are needed). Steps while
+  frame 1 is pending are ignored.
 - **A_HAPPY2** (`happySteps()`, random greeting from tier 300 until tier 450): `AC_DANCE` or `AC_DANCETWO` is
   drawn at random and played in a loop. A step asks for the other dance: it starts from its first
   frame at the end of the current cycle, without interrupting it. If the original sequence ends
@@ -244,6 +257,13 @@ Every frame of `standLike()` and `standLikeLook()` shows `AC_WAVING` frames 1–
 step reaction does not interrupt the current loop: when it ends, frames 1–4 play once, then the
 1–3 loop resumes. Steps during the 1–4 playback are ignored. This uses the same "pending" flag as
 tooth brushing and the toast meal, cleared when Pikachu leaves the state.
+
+### Shower / bath (BathTime)
+
+For the shower and the bath, `AC_BATHTIME` frames 1–2 play in a loop. A step reaction no longer
+shows the "look" frames: it asks for frame 3, shown alone at the end of the current loop and held
+1 s (`BATH_HOLD_MS`), then the 1–2 loop resumes. Steps during frame 3 are ignored. This uses the
+same "pending" mechanism as tooth brushing.
 
 ### Toast meal (EatApple)
 
@@ -312,6 +332,21 @@ night view (`nightView()`) instead of the TV / RC car / standing pose. One chanc
 - `AC_SPARKLER` frames 1–3 in a loop; a step reaction shows frame 4 for 2 s at the end of the
   current loop, then frames 1–3 again.
 
+### Wake-up after steps (AC_WalkWakeScreen and ComeHere)
+
+When the screen wakes up after more than `WAKE_WALK_MIN_STEPS` steps in the last
+`WAKE_WALK_WINDOW_MS` and Pikachu is not asleep, the Color theme replaces the wake-up walk with
+one of two animations, drawn at random (one chance in two, `wwsStartColor()` in `src/pet.cpp`):
+
+- **`AC_WalkWakeScreen`** (virtual animation, frames of `AC_WAVE`): Pikachu enters from the right
+  edge of the screen and moves left by 6 px every 40 ms (about 150 px/s) until it reaches the
+  centre, playing Wave frames 1–2 in a loop. At the centre, frames 3–5 play once. The frame is
+  drawn with `lcd::showColorFrameAt()`, clipped to the grid area.
+- **`AC_COMEHERE`**: centred, no movement, frames 1–7 played once with the GIF durations.
+
+At the end, `wakeColorDone()` returns to the normal behavior, as after a wake-up without steps.
+The animation is stopped by `clearAll()` (menu, screen-off) or a theme change.
+
 ### After a building-block fall
 
 In the Color theme, after the tower falls (friendship −30), Pikachu goes back to the building
@@ -324,7 +359,14 @@ plays the original **A_HAPPY1** sequence (the frames and durations of `yawnAnim(
 monochrome, in a loop (`VTEST_SEQ` in `src/pet.cpp`), blank frames included. The sequence is
 frozen while a menu is shown and resumes where it was when you come back to the Pikachu screen.
 Exception: with "likes" friendship (`St::StandLike`), VTest shows the original `A_STANDLIKE`
-frames instead. Step reactions have no visible effect. The state machine, timers and gift reactions are those of
+frames instead.
+
+On every wake-up, VTest first plays **`AC_WalkWakeScreen`** (same movement, speed, centre and
+frames as in the Color theme: Wave 1–2 while moving in from the right, then 3–5 once at the
+centre), then the `VTEST_SEQ` sequence from the start. It is frozen while a menu is shown, and
+stopped by the "likes" frames or a theme change.
+
+Step reactions have no visible effect. The state machine, timers and gift reactions are those of
 the Original theme.
 
 ## TODO
@@ -332,7 +374,6 @@ the Original theme.
 Color animations defined in `src/anims_color.h` but never referenced in the code of `src/*.cpp`
 (comments excluded):
 
-- [ ] AC_COMEHERE — former mapping for "likes" standing (now `AC_WAVING`).
 - [ ] AC_FALLSOVERRUN — mapping for the return from "gone", disabled.
 - [ ] AC_FALLSOVERWALK — trips while walking, falls flat, gets up dizzy; could end a walk.
 - [ ] AC_FRIENDLYPIKACHU — close-up, friendly.
@@ -341,10 +382,10 @@ Color animations defined in `src/anims_color.h` but never referenced in the code
 - [ ] AC_PULLUPSMIDDLE — pull-ups halfway; could sit between `AC_PULLUPSLOST` and `AC_PULLUPSSUCCESS`.
 - [ ] AC_SURFMIDDLE — wipes out in the water; could sit between `AC_SURFFIRSTTIME` and `AC_SURFSUCCESS`.
 - [ ] AC_VERYFRIENDLYPIKACHU — mapping for "likes" looks, disabled (they show `AC_WAVING`).
-- [ ] AC_WAVE — gets up from a crouch and waves both arms; could be another greeting.
 
 `AC_VERYHAPPYPIKACHU` is still referenced in `src/pet.cpp`, but its heart-smiles mapping is
-disabled, so it is never displayed.
+disabled, so it is never displayed. `AC_COMEHERE` and `AC_WAVE` (through `AC_WalkWakeScreen`)
+are now used by the Color wake-up animation.
 
 - [ ] `A_STANDLOVE` — choose a new Color behavior ("loves" standing is monochrome for now; the
   `wavingSteps` / `WAVING_STEPS_MS` timer in `src/pet.cpp` is no longer used by it).

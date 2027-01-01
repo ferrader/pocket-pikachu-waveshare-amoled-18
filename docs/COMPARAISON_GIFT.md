@@ -1,6 +1,6 @@
 # Gift system: Original theme and Color theme animations
 
-Pocket Pikachu, Waveshare ESP32-S3 AMOLED 1.8" port. Updated on 31 December 2026 from the current source code (`src/pet.cpp`, `src/vcolor.cpp`, `src/anims.h`, `src/anims_color.*`). Line numbers refer to that code. Durations are in milliseconds; "BLANK" = empty screen; "mono" = original 1-bit frame (`anims.h`) drawn as is. "Color" always means the Color theme without VTest.
+Pocket Pikachu, Waveshare ESP32-S3 AMOLED 1.8" port. Updated on 1 January 2027 from the current source code (`src/pet.cpp`, `src/vcolor.cpp`, `src/vcolor.h`, `src/display.cpp`, `src/anims.h`, `src/anims_color.*`). Line numbers were taken from the code of 31 December 2026 and may have shifted since; function names are authoritative. Durations are in milliseconds; "BLANK" = empty screen; "mono" = original 1-bit frame (`anims.h`) drawn as is. "Color" always means the Color theme without VTest.
 
 ## 1. Reminders
 
@@ -55,7 +55,7 @@ Draw `r = rnd(1, 10)`. Thresholds: 0; < 100; < 300; < 400; < 500; < 700; < 800; 
 | Reaction (function), amount | Original: animation, frames | Total duration | Color mapping of the function (outside gifts) |
 |---|---|---|---|
 | `tongueAnim()` `pet.cpp:1385`, 0 W | tongueMad, 4 frames: start 2000, tongue1-3 (500 / 1000), start 2000 | 9 500, then `afterGreeting()` | none (mono, debug); never reached in Color |
-| `yawnAnim()` `pet.cpp:1378`, 1 to 99 | happy1, 4 frames, 500 to 1500 | 9 000 + 1 500 (`afterGreetingDelayed15`) | Rolling (4 × 500, whole, loop), random greeting before tier 300 |
+| `yawnAnim()` `pet.cpp:1378`, 1 to 99 | happy1, 4 frames, 500 to 1500 | 9 000 + 1 500 (`afterGreetingDelayed15`) | Rolling (frames 2-4 × 500 in a loop; frame 1 held 2 s after 3 steps), random greeting before tier 300 |
 | `happySteps()` `pet.cpp:1400`, 100 to 299 | happy2, 3 frames; BLANK 1000 first, then 1000 per frame | 9 001 + 2 000 (`afterGreetingDelayed2`) | Dance (3 × 500) or DanceTwo (4 × 500) drawn at start, the other one after steps (random greeting, tier 300) |
 | `heartSmiles(true)` `pet.cpp:1411`, 300 to 699 (depending on the draw) | heartSmiles, 3 frames, 1000 each | 7 000 + 1 000 (`afterGreetingDelayed1`) | none (mono, debug) |
 | `backFlip()` `pet.cpp:1424`, 300 to 699 | backflip, 5 frames; BLANK 500 first | 6 500 | AerobicsUp (5 × 500) |
@@ -94,7 +94,7 @@ After each original reaction: `afterGreeting()`, directly or after 1 / 1.5 / 2 s
 | PresentWink (l. 454) | 2, 500 / 500 | 700-999 W gift, one chance in two (Color); study answers still disabled (debug) |
 | VeryHappy (l. 468) | 6, 500 each | 700-999 W gift, one chance in two (Color) |
 | VeryHappyPikachu (l. 467) | 2, 500 each | not used: A_HEARTSMILES mapping disabled (debug) |
-| Rolling (l. 459) | 4, 500 each | A_HAPPY1 (`yawnAnim()`), only from `randomGreeting()` in Color |
+| Rolling (l. 459) | 4, 500 each | A_HAPPY1 (`yawnAnim()`), only from `randomGreeting()` in Color: frames 2-4 in a loop, frame 1 held 2 s after 3 steps |
 | Dance (l. 425) / DanceTwo (l. 424) | 3 / 4, 500 each | A_HAPPY2 (`happySteps()`), only from `randomGreeting()` in Color (the 100-299 W gift does not start it) |
 
 ## 7. Reminder: lollipop and ice cream (not a gift, triggered by steps)

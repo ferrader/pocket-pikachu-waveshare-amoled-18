@@ -1,6 +1,6 @@
 # Animation correspondence: Original theme ↔ Color theme
 
-Pocket Pikachu, Waveshare ESP32-S3 AMOLED 1.8" port. Updated on 31 December 2026 from the current source code (`src/pet.cpp`, `src/vcolor.cpp`, `src/anims.h`, `src/anims_color.*`). Line numbers refer to that code. Durations are in milliseconds; "BLANK" = empty screen; "mono" = original 1-bit frame drawn as is. "Color" always means the Color theme without VTest.
+Pocket Pikachu, Waveshare ESP32-S3 AMOLED 1.8" port. Updated on 1 January 2027 from the current source code (`src/pet.cpp`, `src/vcolor.cpp`, `src/vcolor.h`, `src/display.cpp`, `src/anims.h`, `src/anims_color.*`). Line numbers were taken from the code of 31 December 2026 and may have shifted since; function names are authoritative. Durations are in milliseconds; "BLANK" = empty screen; "mono" = original 1-bit frame drawn as is. "Color" always means the Color theme without VTest.
 
 ## 1. The themes
 
@@ -73,10 +73,10 @@ Source: `ANIMS_COLOR[58]`, `anims_color.cpp:416-475`. All frames are 40 × 32 px
 | `AC_AEROBICSLEFT` | 5 | 500 | A_HORN (random greeting, tier 450) |
 | `AC_AEROBICSUP` | 5 | 500 | A_BACKFLIP (random greeting) |
 | `AC_ARTTIME` | 4 | 500 | A_COMPUTER (frames 1-2; 1-4 after steps) |
-| `AC_BATHTIME` | 3 | 500 | A_BATH (shower, bath and both looks) |
+| `AC_BATHTIME` | 3 | 500 | A_BATH (shower, bath): frames 1-2 in a loop; frame 3 held 1 s after steps (section 5.4) |
 | `AC_BRUSHTEETH` | 5 | 500 | A_BRUSHTEETH: frames 1-2 in a loop; 1-5 once after steps |
 | `AC_BUOYS` | 2 | 500 | A_DIVING; never reached in Color (`diving()` is a gift reaction only) |
-| `AC_COMEHERE` | 7 | 500 | not used (its former A_STANDLIKE entry was replaced by Waving) |
+| `AC_COMEHERE` | 7 | 500 | wake-up after steps, drawn one chance in two with `AC_WalkWakeScreen`, frames 1-7 once (section 5.18) |
 | `AC_DANCETWO` | 4 | 500 | A_HAPPY2, drawn at start (one chance in two) or after steps (section 5.11) |
 | `AC_DANCE` | 3 | 500 | A_HAPPY2, drawn at start (one chance in two) or after steps (section 5.11) |
 | `AC_DIGGINGDIGLETT` | 4 | 500, 500, 500, 1500 | sandcastle after steps (3 s) |
@@ -112,7 +112,7 @@ Source: `ANIMS_COLOR[58]`, `anims_color.cpp:416-475`. All frames are 40 × 32 px
 | `AC_PULLUPSMIDDLE` | 4 | 500 | not used |
 | `AC_PULLUPSSUCCESS` | 6 | 500 | blocks after steps (once, at the end of a PullUpsLost cycle) |
 | `AC_RADIO` | 2 | 500 | A_PIANO (random greeting, tier 450) |
-| `AC_ROLLING` | 4 | 500 | A_HAPPY1 (`yawnAnim()`, random greeting before tier 300), whole, loop (section 5.13) |
+| `AC_ROLLING` | 4 | 500 | A_HAPPY1 (`yawnAnim()`, random greeting before tier 300): frames 2-4 in a loop; frame 1 held 2 s after 3 steps (section 5.13) |
 | `AC_SKIPPING` | 4 | 500 (250 for 3 s after steps) | A_READING, drawn once at start (one chance in two) (section 5.12) |
 | `AC_SPARKLER` | 4 | 500 (frame 4: 2000 after steps) | night view, Sparkler variant: frames 1-3 in a loop, frame 4 after steps |
 | `AC_SURFFIRSTTIME` | 3 | 500 | A_RADIOCONTROL |
@@ -123,15 +123,15 @@ Source: `ANIMS_COLOR[58]`, `anims_color.cpp:416-475`. All frames are 40 × 32 px
 | `AC_VERYHAPPYPIKACHU` | 2 | 500 | not used (debug; A_HEARTSMILES mapping disabled) |
 | `AC_VERYHAPPY` | 6 | 500 | gift 700 to 999 W (one chance in two) |
 | `AC_WAKINGPIKACHU` | 4 | 500 | going to bed (frames 4 → 1, then 3 → 1), entering bed, waking up from sleep (frame 4) |
-| `AC_WAVE` | 5 | 500 | not used |
+| `AC_WAVE` | 5 | 500 | not mapped directly; its frames are used by the virtual animation `AC_WalkWakeScreen` (wake-up, Color and VTest, section 5.18) |
 | `AC_WAVING` | 4 | 500 | A_STANDLIKE (`standLike()` and `standLikeLook()`): frames 1-3 in a loop; 1-4 once after steps (section 5.16). No longer used by A_STANDLOVE (mono for now, section 5.17); not used by VTest |
 | `AC_WRITINGNAME` | 4 | 500 | A_LETTER (writing; random greeting, tier 300) |
 | `AC_YAWN` | 3 | 500 | going to bed (once); gift 1 to 99 W |
 | `AC_YOYO` | 4 | 500 | A_YOYO |
 
-Summary: 47 color animations mapped or played (176 frames), 11 not used (47 frames). Of the 47, two (`AC_HEADING`, `AC_BUOYS`, 6 frames) are mapped but can no longer appear in Color, because their original functions are only started by `giftReaction()`; 45 animations (170 frames) can actually be seen.
+Summary: 49 color animations mapped or played (188 frames), 9 not used (35 frames). Of the 49, two (`AC_HEADING`, `AC_BUOYS`, 6 frames) are mapped but can no longer appear in Color, because their original functions are only started by `giftReaction()`; 47 animations (182 frames) can actually be seen. `src/vcolor.h` adds one virtual animation outside the generated table, `AC_WalkWakeScreen` (id 0xFE), which plays the frames of `AC_WAVE` (`VIRTUALS` table and `vcolor::sourceOf()`).
 
-- 7 not mapped at all (31 frames): `AC_COMEHERE`, `AC_FALLSOVERWALK`, `AC_FRIENDLYPIKACHU`, `AC_GRUMPYPIKACHU`, `AC_PULLUPSMIDDLE`, `AC_SURFMIDDLE`, `AC_WAVE`.
+- 5 not mapped at all (19 frames): `AC_FALLSOVERWALK`, `AC_FRIENDLYPIKACHU`, `AC_GRUMPYPIKACHU`, `AC_PULLUPSMIDDLE`, `AC_SURFMIDDLE`.
 - 4 not used because of the debug mode (16 frames): `AC_FALLSOVERRUN`, `AC_GREETINGS`, `AC_VERYFRIENDLYPIKACHU`, `AC_VERYHAPPYPIKACHU`.
 - `AC_FISHINGCAN` is one of the three animations drawn after steps on the kite, and `AC_FISHINGPOKE` covers both the normal and the fast kite.
 
@@ -147,7 +147,7 @@ Summary: 47 color animations mapped or played (176 frames), 11 not used (47 fram
 | `standLikeLook()` (lookLeft/Right, happyStand1/2, after steps) | `AC_WAVING`: the current 1-3 loop ends, then 1-4 once, then 1-3 again (section 5.16) | 4 → 4 | 600 / 2000 → 500 |
 | A_STANDLOVE (tail, hello) | none (mono, temporary, section 5.17) | 6 → 0 | 333 / 500 → — |
 | A_WALK (walk, end of walk) | `AC_PIKACHUWALKS` | 3 → 3 | 750 → 500 |
-| A_HAPPY1 (`yawnAnim()`) | `AC_ROLLING` (whole, loop) | 4 → 4 | 500 to 1500 → 500 |
+| A_HAPPY1 (`yawnAnim()`) | `AC_ROLLING` (2-4 loop; 1 held 2 s after 3 steps) | 4 → 4 | 500 to 1500 → 500 |
 | A_HAPPY2 (`happySteps()`) | `AC_DANCE` or `AC_DANCETWO` (drawn at start, the other one after steps, section 5.11) | 3 → 3 or 4 | 1000 → 500 |
 | A_TONGUEMAD | none (mono, debug) | 4 → 0 | 500 to 2000 → — |
 | A_HEARTSMILES | none (mono, debug) | 3 → 0 | 1000 → — |
@@ -182,7 +182,7 @@ Summary: 47 color animations mapped or played (176 frames), 11 not used (47 fram
 | A_EATING chopsticks | `AC_MEALTIME` | 3 → 3 | 500 → 500 |
 | A_EATING angry (4 frames) | none (mono, on purpose) | 4 → 0 | 750 to 2500 → — |
 | A_BRUSHTEETH | `AC_BRUSHTEETH` 1-2; 1-5 once after steps (section 5.4) | 2 → 5 | 1500 / 500 → 500 |
-| A_BATH (shower, bath, *Look) | `AC_BATHTIME` | 6 → 3 | 700 / 2000 → 500 |
+| A_BATH (shower, bath, *Look) | `AC_BATHTIME` (1-2 loop; 3 held 1 s after steps) | 6 → 3 | 700 / 2000 → 500 |
 | A_WATCHTV stand1, stand2 | `AC_POKEBALLTV` 1-2 | 2 → 2 | 1000 → 500 |
 | `watchTV(true)` stand1, jump | `AC_POKEBALLTV` 1-6 | 2 → 6 | 800 → 500 |
 | night view (Color only) | `AC_NIGHTTIMEVIEW` / `AC_FIREWORKS`, or `AC_SPARKLER` (section 5.5) | — | — |
@@ -215,12 +215,12 @@ Verified against the code: PikachuSleeps frame 4 after the 1-3 loop, then Waking
 
 ### 5.3 Waking up by steps (usual sleep reaction)
 
-When the frame-4 sequence is not running, the original reaction still applies: ≥ 15 steps in a row + 1 s → enteringBed for 4 s (Color: `AC_WAKINGPIKACHU`, whole loop); fewer than 10 more steps → back to sleep in a new position; otherwise dragged out of bed (`sleepLateWake()`, `pet.cpp:1648`): the goingToSleep frame for 2 s, then friendship −200 and `basicAnim(true, true, true, true)`. In Color this goingToSleep frame skips the Yawn (`gtsNoYawn`, `pet.cpp:1651`): `AC_WAKINGPIKACHU` 4 → 1 (exactly the 2 s), then 3 → 1 in a loop until `basicAnim()`. The screen wake-up (`wake()`) has no Color-specific behaviour.
+When the frame-4 sequence is not running, the original reaction still applies: ≥ 15 steps in a row + 1 s → enteringBed for 4 s (Color: `AC_WAKINGPIKACHU`, whole loop); fewer than 10 more steps → back to sleep in a new position; otherwise dragged out of bed (`sleepLateWake()`, `pet.cpp:1648`): the goingToSleep frame for 2 s, then friendship −200 and `basicAnim(true, true, true, true)`. In Color this goingToSleep frame skips the Yawn (`gtsNoYawn`, `pet.cpp:1651`): `AC_WAKINGPIKACHU` 4 → 1 (exactly the 2 s), then 3 → 1 in a loop until `basicAnim()`. The screen wake-up after steps (`wake()`) has its own Color behaviour: see section 5.18.
 
 ### 5.4 Bath and tooth brushing
 
 - Brushing (`brushTeeth()`): `AC_BRUSHTEETH` frames 1-2 in a loop. After a step reaction, the full animation (frames 1-5) is requested and played once at the end of the current 1-2 loop (`pet.cpp:691`), then the 1-2 loop resumes. Steps during the 1-5 playback are ignored. The original fast brushing (500 ms for 4 s) still runs underneath.
-- Bath / shower (`bathTime()`): `AC_BATHTIME` (3 frames) for the shower, the bath and the "look" frames shown after steps; no distinct rendering.
+- Bath / shower (`bathTime()`): `AC_BATHTIME` frames 1-2 in a loop. A step reaction (`stepReaction()`, `St::BathTime`) no longer shows the "look" frames: it requests frame 3 (`bathPending`), shown alone at the end of the current 1-2 loop and held 1 s (`BATH_HOLD_MS`, `colorFrameMs()`), then the 1-2 loop resumes. Steps during frame 3 are ignored. `RANGES`: `{AC_BATHTIME, R_VCOLOR, 0, 1}` and `{AC_BATHTIME, R_VCOLOR_STEPS, 2, 2}`; reset by `clearAll()` and when `St::BathTime` is left (`bathAfterSteps()`).
 - Bath and brushing done at 20:00 with tier 300 open the night view (5.5). Walking during the bath also sets both cookies (`onStep()`), so the night view follows the walk.
 
 ### 5.5 Night view (St::NightView, nightView(), pet.cpp:1233)
@@ -300,7 +300,9 @@ Code: `readingDraw()` (`pet.cpp:452`), `READING_STEPS_MS` / `readingFastOn()` (`
 
 ### 5.13 A_HAPPY1 (yawnAnim(), pet.cpp:1378)
 
-`{A_HAPPY1, AC_ROLLING}` (`vcolor.cpp:56`) is an active line: in Color, `yawnAnim()` shows Rolling (4 × 500, whole, no `RANGES` entry) in a loop for the 9 s of the original sequence, then 1.5 s more until `afterGreeting()`. In Color it is only reached through `randomGreeting()` before tier 300 (the 1-99 W gift uses Yawn). Verified against the code.
+`{A_HAPPY1, AC_ROLLING}` (`vcolor.cpp:56`) is an active line: in Color, `yawnAnim()` shows Rolling frames 2-4 (500 ms each, `RANGES` entry `{AC_ROLLING, R_VCOLOR, 1, 3}`) in a loop for the 9 s of the original sequence, then 1.5 s more until `afterGreeting()`. In Color it is only reached through `randomGreeting()` before tier 300 (the 1-99 W gift uses Yawn).
+
+Steps (`onStep()`): after 3 steps (`ROLL_STEPS`) during the 2-4 loop, frame 1 is requested (`rollPending`) and shown alone at the end of the current loop, held 2 s (`ROLL_HOLD_MS`, `RANGES` entry `{AC_ROLLING, R_VCOLOR_STEPS, 0, 0}`), without looping. A step during frame 1 (`rollHoldStep`) ends A_HAPPY1 at once (`rollingDone()`: `clearAll()` then `afterGreeting()`, without the 1.5 s delay). Without a step, the 2-4 loop resumes and the counter is reset (3 new steps needed). Steps while frame 1 is pending are ignored. State reset by `clearAll()`, `yawnAnim()` and when `St::YawnHappy` is left (`rollAfterSteps()`).
 
 ### 5.14 Angry standing pose (standMad(), St::StandMad, pet.cpp:1095)
 
@@ -336,13 +338,24 @@ Code: `{A_STANDLIKE, AC_WAVING}` (`vcolor.cpp:51`), `likeWavePending` / `likeWav
 
 Temporary state, pending a new behaviour: both `vcolor.cpp` entries of A_STANDLOVE are commented out ("A_STANDLOVE : image d'origine en attendant", l. 17 for the hello frames and l. 52 for the animation). In Color, the tail loop (333 ms per frame) and the hello frames after steps (500 ms) are drawn in mono, exactly as in the Original theme. `standLoveLook()` still sets `wavingSteps` (`pet.cpp:1135`), but it has no visible effect any more, because no color animation is mapped in this state.
 
+### 5.18 Wake-up after steps (wake(), wwsStartColor(), AC_WalkWakeScreen and ComeHere)
+
+When the screen wakes up after more than `WAKE_WALK_MIN_STEPS` (5) steps in the last `WAKE_WALK_WINDOW_MS` (10 s), and Pikachu is not asleep, the Color theme replaces the wake-up walk (`A_WALK`) with an animation drawn at random (one chance in two, `rnd(1, 2)`), played in full (`wwsStartColor()`, after `clearAll()` and `stopPlaying = false`):
+
+- `AC_WalkWakeScreen` (renamed from `AC_WalWakeScreen`; virtual animation defined in `src/vcolor.h`, frames of `AC_WAVE`): Pikachu starts off screen on the right and moves left by `WWS_STEP_PX` (6 px) every `WWS_STEP_MS` (40 ms), about 150 px/s, until the centre (`x = (screen width − image width) / 2`), while playing Wave frames 1-2 in a loop with the Wave durations (`RANGES` kind `R_VTEST_WALK`). At the centre, frames 3-5 play once (`R_VTEST_ARRIVED`). The frame is drawn with `lcd::showColorFrameAt()` (`src/display.cpp`), clipped to the grid area; while the image is moved, the fixed background grid is drawn and white pixels are left transparent.
+- `AC_COMEHERE`: centred (`lcd::showColorFrame()`), no movement, frames 1-7 once with the GIF durations.
+
+At the end, `wakeColorDone()` runs the normal behaviour, as after a wake-up without steps (`clearAll()`, `randomAnim` / `randomActivity` redrawn, screen-off re-armed, `basicAnim()`). The player (`WWS`, `wwsLoop()` called first by `colorLoop()`) is stopped by `clearAll()` (menu, screen-off) or a theme change; `showF()` keeps the wake-up animation on screen until it ends.
+
 ## 6. VTest theme
 
 `showF()` (`pet.cpp:871-878`) and `colorLoop()` (`pet.cpp:535-544`): for any original frame requested on Pikachu's screen (including BLANK), VTest shows the current frame of `VTEST_SEQ` (`pet.cpp:520`), the original A_HAPPY1 sequence in mono with the durations of `yawnAnim()`, in a loop:
 
 happyStand 1500, happyStartScream 500, scream1 1000, scream2 1500, scream1 1000, scream2 1500, scream1 1000, happyStartScream 500, happyStand 500 (9 s per loop).
 
-The loop runs on its own clock (`VT`, `pet.cpp:525`), independent of the original sequence still running underneath; it freezes outside `Mode::PET` and resumes where it stopped. Every other behaviour (gift reactions, durations, timers) follows the Original theme; the Color-only behaviours of section 5 (kite, dance, reading, gifts, sleep, night view, angry pose, toast meal, "like" pose) are all disabled by `!vTestOn()`. VTest uses no color animation (neither Juice nor Waving is shown).
+The loop runs on its own clock (`VT`, `pet.cpp:525`), independent of the original sequence still running underneath; it freezes outside `Mode::PET` and resumes where it stopped. Every other behaviour (gift reactions, durations, timers) follows the Original theme; the Color-only behaviours of section 5 (kite, dance, reading, gifts, sleep, night view, angry pose, toast meal, "like" pose, bath, Rolling) are all disabled by `!vTestOn()`. Juice and Waving are not shown.
+
+Wake-up: every `wake()` in VTest sets `wwsPending`; at the first Pikachu frame (`showF()`), `AC_WalkWakeScreen` plays first (same movement, speed, centre and Wave frames as in section 5.18: 1-2 while moving in from the right, 3-5 once at the centre), then `VTEST_SEQ` starts from its first frame (`wwsDone()`). It freezes outside `Mode::PET`, and is stopped by a theme change or by the `St::StandLike` frames. This is the only color animation VTest draws.
 
 Exception: in `St::StandLike` (`standLike()` / `standLikeLook()`), VTest stops the A_HAPPY1 loop and shows the original A_STANDLIKE frames in mono (`showF()`, `pet.cpp:863-869`); the loop starts again from its first frame when the state changes.
 
@@ -381,6 +394,8 @@ The walk (A_WALK), the angry standing pose (A_STANDMAD, PikachuBack), the "like"
 - Angry pose after `backFromLeft()`: the last frame of the return (`F_STANDMAD_STAND`, 1 s) shows PikachuBack whole in a loop (frames 1-2), not frame 2 still as in `standMad()`. Intended according to the comment in `pet.cpp:309-312`.
 - Out-of-date comments and dead VTest code: `vcolor.cpp:56` says "yawnAnim() (cadeau < 100)", but in Color A_HAPPY1 / Rolling only comes from `randomGreeting()`; `vcolor.cpp:73` (`{A_READING, AC_HULAHOOP}`) does not mention the Skipping draw; the VTest entries of `RANGES` (`vcolor.cpp:153-161`, Juice and Waving; l. 157 still cites the removed `vTestAnim()`), `vtestSteps` / `vtestAfterSteps()` (`pet.cpp:269-275`, set at l. 1672 with the comment "Juice images 1 à 5") and the VTest part of `colorRangeFor()` (`pet.cpp:939`) are no longer used; `vcolor.cpp:134` still cites `BLOCKS_STEPS_MS`, which was removed; the comment of `danceAc` (`pet.cpp:433`) only mentions `happySteps()`, although reading uses it too.
 - Duplicated sequence: `VTEST_SEQ` copies the `yawnAnim()` steps; a change to one will not follow in the other.
+- Wake-up animation: `AC_WalkWakeScreen` movement and clipping (`showColorFrameAt()`) are not verified on the board. The helper `vcolor::walWakeRange()` still uses the former spelling of the name. In Color the wake-up walk is replaced, so no walk starts on wake-up even if you keep walking (the walk needs 20 new steps in a walking state).
+- Rolling (A_HAPPY1) and BathTime after steps: frame 1 held 2 s after 3 steps, frame 3 held 1 s after a step reaction; not verified on the board.
 - Going to bed cut short: goingToSleep lasts 2000 ms while Yawn (1.5 s) + WakingPikachu 4 → 1 (2 s) needs 3.5 s. Only frame 4 of WakingPikachu is seen (0.5 s) before enteringBed restarts WakingPikachu from frame 1.
 - Waking up much easier in Color: about 3 + 3 steps without a 1 s pause wake Pikachu, against ≥ 15 then ≥ 10 steps in Original. Friendship −200 in both cases.
 - Night view without an exit (Sparkler): only Fireworks calls `basicAnim()`. With Sparkler, or without steps, the night view lasts until screen-off or a menu, even after 21:00.
@@ -391,15 +406,14 @@ The walk (A_WALK), the angry standing pose (A_STANDMAD, PikachuBack), the "like"
 
 ## 9. Summary: unused color animations and debug entries
 
-Checked on 31 December 2026 against `src/anims_color.h`, `src/anims_color.cpp`, `src/vcolor.cpp` and `src/pet.cpp`. Only `pet.cpp` and `vcolor.cpp` use the `AC_*` constants; Original and Dark draw no color animation, and VTest does not draw any either (section 6). No animation below is therefore used by another theme.
+Checked on 1 January 2027 against `src/anims_color.h`, `src/anims_color.cpp`, `src/vcolor.cpp` and `src/pet.cpp`. Only `pet.cpp` and `vcolor.cpp` use the `AC_*` constants; Original and Dark draw no color animation, and VTest only draws `AC_WalkWakeScreen` (Wave frames) on wake-up (section 6). No animation below is therefore used by another theme.
 
 ### 9.1 Color animations not associated with any frame in the Color theme
 
-11 animations out of 58, 47 frames out of 223. None of them appears in an active line of `vcolor.cpp` or `pet.cpp`, except `AC_VERYHAPPYPIKACHU` (see its row).
+9 animations out of 58, 35 frames out of 223. None of them appears in an active line of `vcolor.cpp` or `pet.cpp`, except `AC_VERYHAPPYPIKACHU` (see its row).
 
 | Color animation | Frames | Duration per frame | Why it is unused |
 |---|---|---|---|
-| `AC_COMEHERE` | 7 | 500 | no longer mapped: the A_STANDLIKE entry now uses Waving (`vcolor.cpp:51`) |
 | `AC_FALLSOVERRUN` | 5 | 500 | debug: A_BACKFROMLEFT entry commented out (`vcolor.cpp:54`) |
 | `AC_FALLSOVERWALK` | 7 | 500 | never mapped |
 | `AC_FRIENDLYPIKACHU` | 2 | 500 | never mapped |
@@ -409,9 +423,8 @@ Checked on 31 December 2026 against `src/anims_color.h`, `src/anims_color.cpp`, 
 | `AC_SURFMIDDLE` | 4 | 1000, 500, 500, 500 | never mapped |
 | `AC_VERYFRIENDLYPIKACHU` | 4 | 500 | debug: `standLikeLook()` frames commented out (`vcolor.cpp:14-15`); they fall back to Waving |
 | `AC_VERYHAPPYPIKACHU` | 2 | 500 | debug: A_HEARTSMILES entry commented out (`vcolor.cpp:59`); the only reference left is a comparison in `vColorAnim()` (`pet.cpp:514`) that can no longer match, so it is never drawn |
-| `AC_WAVE` | 5 | 500 | never mapped |
 
-In short: 7 not mapped (31 frames), 4 unused because of the debug mode (16 frames). `AC_PIKACHUBACK` is used by A_STANDMAD (section 5.14) although its A_STANDLEFT entry stays disabled.
+In short: 5 not mapped (19 frames), 4 unused because of the debug mode (16 frames). `AC_COMEHERE` and `AC_WAVE` are no longer in this list: they are used by the wake-up animation (section 5.18). `AC_PIKACHUBACK` is used by A_STANDMAD (section 5.14) although its A_STANDLEFT entry stays disabled.
 
 Mapped, but not listed above because they are still associated with original frames: `AC_HEADING` (A_ROLLINGBALL) and `AC_BUOYS` (A_DIVING). They can no longer be seen in Color, because `rollingBall()` and `diving()` are only started by `giftReaction()`, which uses `giftColorAnim()` in Color. In Original, Dark and VTest those functions still run, but with the original frames, not these color animations.
 

@@ -377,6 +377,19 @@ bool brushAfterSteps() {
   if (st != St::BrushTeeth) brushPending = brushFull = false;
   return brushFull;
 }
+// Thème Color (hors VTest) : bain / douche (bathTime()) -> BathTime images 1 à 2 en boucle
+// (vcolor::RANGES). Détection de pas (stepReaction()) -> image 3 en attente (bathPending) ; à la
+// fin de la boucle 1 à 2 en cours (colorLoop()), image 3 seule tenue BATH_HOLD_MS (bathHold,
+// colorFrameMs()), puis retour à la boucle 1 à 2. Même mécanisme que le brossage des dents ;
+// remis à zéro par clearAll() et dès qu'on quitte St::BathTime.
+constexpr uint16_t BATH_HOLD_MS = 1000;   // durée de l'image 3 après détection de pas
+constexpr uint16_t BATH_HOLD_IDX = 2;     // image 3 (indice 0-based)
+bool bathPending = false;     // image 3 demandée, en attente de la fin de la boucle 1 à 2
+bool bathHold = false;        // image 3 en cours (BATH_HOLD_MS)
+bool bathAfterSteps() {
+  if (st != St::BathTime) bathPending = bathHold = false;
+  return bathHold;
+}
 // Thème Color (hors VTest) : repas, toast (eating()) -> EatApple images 1 à 2 en boucle
 // (vcolor::RANGES). Détection de pas (stepReaction()) -> lecture complète en attente
 // (eatPending) ; à la fin de la boucle 1 à 2 en cours (colorLoop()), images 1 à 4 une seule
@@ -389,6 +402,26 @@ bool eatAfterSteps() {
   return eatFull;
 }
 void eatAppleDone();          // défini après eating()
+// Thème Color (hors VTest) : A_HAPPY1 (yawnAnim(), St::YawnHappy) -> Rolling images 2 à 4 en
+// boucle (vcolor::RANGES). ROLL_STEPS pas comptés (onStep()) -> image 1 en attente
+// (rollPending) ; à la fin de la boucle 2 à 4 en cours (colorLoop()), image 1 seule tenue
+// ROLL_HOLD_MS (rollFinal, colorFrameMs()), sans rebouclage. Un pas pendant l'image 1
+// (rollHoldStep) -> retour immédiat au comportement normal (rollingDone()) ; aucun pas -> reprise
+// de la boucle 2 à 4 et compteur remis à zéro (ROLL_STEPS nouveaux pas nécessaires). Pas pendant
+// l'attente : ignorés. Remis à zéro par clearAll(), par yawnAnim() et dès qu'on quitte
+// St::YawnHappy.
+constexpr uint8_t ROLL_STEPS = 3;
+constexpr uint16_t ROLL_HOLD_MS = 2000;   // durée de l'image 1 après ROLL_STEPS pas
+constexpr uint16_t ROLL_HOLD_IDX = 0;     // image 1 (indice 0-based)
+bool rollPending = false;     // image 1 demandée, en attente de la fin de la boucle 2 à 4
+bool rollFinal = false;       // image 1 en cours (ROLL_HOLD_MS)
+bool rollHoldStep = false;    // pas détecté pendant l'image 1 -> sortie vers le comportement normal
+uint8_t rollSteps = 0;        // pas comptés pendant la boucle 2 à 4
+bool rollAfterSteps() {
+  if (st != St::YawnHappy) { rollPending = rollFinal = rollHoldStep = false; rollSteps = 0; }
+  return rollFinal;
+}
+void rollingDone();           // défini après yawnAnim()
 // Thème Color (hors VTest) : amitié « like » (St::StandLike, A_STANDLIKE -> Waving) -> images 1
 // à 3 en boucle (vcolor::RANGES). Détection de pas (stepReaction()) -> lecture 1 à 4 en attente
 // (likeWavePending) ; à la fin de la boucle 1 à 3 en cours (colorLoop()), images 1 à 4 une seule
@@ -479,6 +512,10 @@ uint16_t colorFrameMs(uint8_t a, uint16_t i) {
     return SLEEP_HOLD_MS;
   // Cerf-volant (Color) : dernière image de l'animation tirée après pas allongée de KITE_TAIL_MS.
   if (kiteAfterSteps() && a == kiteAc && i + 1u == ANIMS_COLOR[a].count) return d + KITE_TAIL_MS;
+  // Bain (Color) : image 3 de BathTime tenue BATH_HOLD_MS après détection de pas.
+  if (a == AC_BATHTIME && bathAfterSteps() && i == BATH_HOLD_IDX) return BATH_HOLD_MS;
+  // A_HAPPY1, Rolling (Color) : image 1 tenue ROLL_HOLD_MS après ROLL_STEPS pas.
+  if (a == AC_ROLLING && st == St::YawnHappy && rollFinal && i == ROLL_HOLD_IDX) return ROLL_HOLD_MS;
   // Lecture (Color) : animation tirée accélérée pendant la fenêtre de pas (readingFastOn()).
   if (st == St::Reading && danceColorOn() && a == danceAc && readingFastOn())
     return d / 2 > READING_FAST_MIN_MS ? d / 2 : (d < READING_FAST_MIN_MS ? d : READING_FAST_MIN_MS);
@@ -524,6 +561,107 @@ const Step VTEST_SEQ[] = {
 constexpr uint8_t VTEST_SEQ_N = sizeof(VTEST_SEQ) / sizeof(VTEST_SEQ[0]);
 struct { bool on = false; uint8_t i = 0; uint32_t t0 = 0; } VT;   // lecture VTest en cours
 void vTestShowCurrent() { lcd::showFrame(VTEST_SEQ[VT.i].f); }
+// VTest, AC_WalkWakeScreen (vcolor.h) : au rallumage (wake() -> wwsPending), avant la séquence
+// VTEST_SEQ. Pikachu part hors de l'écran à droite et se déplace vers la gauche de WWS_STEP_PX
+// px toutes les WWS_STEP_MS ms jusqu'au centre (x = (largeur écran - largeur image) / 2), en
+// jouant Wave images 1 à 2 en boucle (durées de Wave) ; au centre, images 3 à 5 une fois, puis
+// VTEST_SEQ depuis le début (état normal de VTest). Avancé par colorLoop(), redessiné par
+// showF() (retour d'un menu) ; arrêté si le thème change.
+// Thème Color (hors VTest), même lecteur (WWS.color) : au rallumage après des pas, wake() tire
+// au hasard AC_WalkWakeScreen (même déplacement, vitesse, centre et rendu qu'en VTest) ou
+// ComeHere (AC_COMEHERE, centrée, images 1 à 7 une fois, WWS.fixed) ; à la fin,
+// wakeColorDone() (comportement normal) au lieu de VTEST_SEQ. Arrêté par clearAll() (menu,
+// extinction) ou si le thème change.
+constexpr int WWS_STEP_PX = 6;          // déplacement par étape (px écran)
+constexpr uint32_t WWS_STEP_MS = 40;    // intervalle entre deux étapes (≈ 150 px/s)
+bool wwsPending = false;   // AC_WalkWakeScreen à jouer à la prochaine image VTest (rallumage)
+struct {
+  bool on = false, arrived = false;
+  bool color = false;       // thème Color (hors VTest) : fin -> wakeColorDone()
+  bool fixed = false;       // Color, ComeHere : image centrée (showColorFrame()), sans déplacement
+  uint8_t src = 0;          // animation couleur des images (vcolor::sourceOf())
+  uint16_t i = 0, first = 0, last = 0;
+  uint32_t t0 = 0, tm = 0;  // début de l'image en cours / de l'étape de déplacement en cours
+  int x = 0, xEnd = 0;      // bord gauche actuel / au centre (px écran)
+} WWS;
+void wwsShowCurrent() {
+  const AnimColorInfo& a = ANIMS_COLOR[WWS.src];
+  if (WWS.fixed) { lcd::showColorFrame(animColorFrameIdOf(WWS.src, WWS.i), a.w, a.h); return; }
+  lcd::showColorFrameAt(animColorFrameIdOf(WWS.src, WWS.i), a.w, a.h, WWS.x);
+}
+void wwsRange(bool arrived) {
+  uint8_t f = 0, l = 0;
+  if (!vcolor::walWakeRange(arrived, f, l)) { f = 0; l = ANIMS_COLOR[WWS.src].count - 1; }
+  const uint16_t cnt = ANIMS_COLOR[WWS.src].count;
+  WWS.first = f < cnt ? f : cnt - 1;
+  WWS.last = l < cnt ? l : cnt - 1;
+  if (WWS.first > WWS.last) WWS.first = WWS.last;
+  WWS.i = WWS.first;
+}
+void wwsStart() {
+  WWS.on = true; WWS.arrived = false;
+  WWS.color = false; WWS.fixed = false;
+  WWS.src = vcolor::sourceOf(vcolor::AC_WalkWakeScreen);
+  const AnimColorInfo& a = ANIMS_COLOR[WWS.src];
+  WWS.x = lcd::screenWidth();   // hors de l'écran, à droite
+  WWS.xEnd = (lcd::screenWidth() - lcd::colorFrameWidth(a.w, a.h)) / 2;
+  wwsRange(false);
+  WWS.t0 = WWS.tm = millis();
+  wwsShowCurrent();
+}
+// Thème Color (hors VTest), rallumage après des pas (wake()) : ac = vcolor::AC_WalkWakeScreen
+// (déplacement puis Wave 3 à 5, comme wwsStart()) ou AC_COMEHERE (centrée, toutes ses images
+// une fois). Pas de VTEST_SEQ à la fin : wakeColorDone().
+void wakeColorDone();   // défini avec wake()
+void wwsStartColor(uint8_t ac) {
+  VT.on = false;
+  CP.anim = vcolor::NONE;
+  if (ac == vcolor::AC_WalkWakeScreen) {
+    wwsStart();
+    WWS.color = true;
+    return;
+  }
+  WWS.on = true; WWS.arrived = true;   // pas de déplacement : lecture unique des images
+  WWS.color = true; WWS.fixed = true;
+  WWS.src = vcolor::sourceOf(ac);
+  WWS.first = 0; WWS.last = ANIMS_COLOR[WWS.src].count - 1; WWS.i = 0;
+  WWS.x = WWS.xEnd = 0;
+  WWS.t0 = WWS.tm = millis();
+  wwsShowCurrent();
+}
+// Fin de AC_WalkWakeScreen : état normal de VTest (séquence VTEST_SEQ depuis le début) ;
+// thème Color : comportement normal (wakeColorDone()).
+void wwsDone() {
+  WWS.on = false;
+  if (WWS.color) { WWS.color = WWS.fixed = false; wakeColorDone(); return; }
+  VT.on = true; VT.i = 0; VT.t0 = millis();
+  vTestShowCurrent();
+}
+void wwsLoop() {
+  // Thème changé (VTest quitté ; Color : Color quitté ou VTest choisi).
+  if (WWS.color ? (!D.vColorTheme || vTestOn()) : !vTestOn()) { WWS.on = false; return; }
+  if (mode != Mode::PET) return;                // écran quitté : image figée
+  const uint32_t now = millis();
+  bool redraw = false;
+  if (!WWS.arrived && now - WWS.tm >= WWS_STEP_MS) {   // étape de déplacement
+    WWS.tm = now;
+    WWS.x = WWS.x - WWS_STEP_PX > WWS.xEnd ? WWS.x - WWS_STEP_PX : WWS.xEnd;
+    redraw = true;
+    if (WWS.x == WWS.xEnd) {   // centre atteint : images 3 à 5 une fois
+      WWS.arrived = true;
+      wwsRange(true);
+      WWS.t0 = now;
+    }
+  }
+  if (now - WWS.t0 >= animColorDurationOf(WWS.src, WWS.i)) {   // image suivante
+    WWS.t0 = now;
+    if (WWS.i < WWS.last) ++WWS.i;
+    else if (WWS.arrived) { wwsDone(); return; }   // image 5 jouée : fin
+    else WWS.i = WWS.first;                        // boucle 1 à 2 pendant le déplacement
+    redraw = true;
+  }
+  if (redraw) wwsShowCurrent();
+}
 // Plage d'images [first, last] de l'animation couleur a pour l'image d'origine f.
 void colorRangeFor(uint16_t f, uint8_t a, bool still, uint16_t& first, uint16_t& last);
 void showF(uint16_t f, bool still);   // défini plus bas (argument par défaut : voir ci-dessous)
@@ -532,6 +670,7 @@ void colorShowCurrent() {
   lcd::showColorFrame(animColorFrameIdOf(CP.anim, CP.i), a.w, a.h);
 }
 void colorLoop() {
+  if (WWS.on) { wwsLoop(); return; }   // AC_WalkWakeScreen (VTest, Color) ou ComeHere (Color) en cours
   if (VT.on) {   // VTest : séquence A_HAPPY1 d'origine en boucle (voir VTEST_SEQ)
     if (!vTestOn()) { VT.on = false; return; }   // thème changé
     if (mode != Mode::PET) return;               // écran quitté : image figée
@@ -581,6 +720,13 @@ void colorLoop() {
       colorShowCurrent();
       return;
     }
+  }
+  // A_HAPPY1, Rolling (Color) : pas détecté pendant l'image 1 -> retour immédiat au comportement
+  // normal, sans attendre la fin de ROLL_HOLD_MS ni ajouter de délai.
+  if (!vTestOn() && st == St::YawnHappy && CP.anim == AC_ROLLING && rollAfterSteps() &&
+      rollHoldStep) {
+    rollingDone();
+    return;
   }
   if (now - CP.t0 < colorFrameMs(CP.anim, CP.i)) return;
   CP.t0 = now;
@@ -708,6 +854,28 @@ void colorLoop() {
     colorShowCurrent();
     return;
   }
+  // Bain, BathTime (Color) : image 3 demandée -> à la fin de la boucle 1 à 2 en cours (image 2
+  // affichée pendant toute sa durée), image 3 seule, tenue BATH_HOLD_MS (colorFrameMs()).
+  if (!vTestOn() && CP.anim == AC_BATHTIME && !bathAfterSteps() && bathPending &&
+      CP.i >= CP.last) {
+    bathPending = false;
+    bathHold = true;
+    uint16_t first, last;
+    colorRangeFor(F_BATH_BATH1, AC_BATHTIME, true, first, last);   // image 3 seule
+    CP.first = first; CP.last = last; CP.i = first;
+    colorShowCurrent();
+    return;
+  }
+  // Bain, BathTime : fin des BATH_HOLD_MS de l'image 3 -> reprise de la boucle 1 à 2.
+  // Placé avant le test « plage d'une seule image » (l'image 3 est une plage d'une image).
+  if (!vTestOn() && CP.anim == AC_BATHTIME && bathAfterSteps()) {
+    bathHold = false;
+    uint16_t first, last;
+    colorRangeFor(F_BATH_BATH1, AC_BATHTIME, true, first, last);   // 1 à 2
+    CP.first = first; CP.last = last; CP.i = first;
+    colorShowCurrent();
+    return;
+  }
   // Amitié « like », Waving (Color) : lecture 1 à 4 demandée -> à la fin de la boucle 1 à 3 en
   // cours (image 3 affichée pendant toute sa durée), images 1 à 4 depuis la première.
   if (!vTestOn() && CP.anim == AC_WAVING && !likeWaveAfterSteps() && likeWavePending &&
@@ -745,6 +913,31 @@ void colorLoop() {
   // l'image 4, retour au comportement normal (sans EatApple).
   if (!vTestOn() && CP.anim == AC_EATAPPLE && eatAfterSteps() && CP.i >= CP.last) {
     eatAppleDone();
+    return;
+  }
+  // A_HAPPY1, Rolling (Color) : image 1 demandée -> à la fin de la boucle 2 à 4 en cours
+  // (image 4 affichée pendant toute sa durée), image 1 seule, tenue ROLL_HOLD_MS (colorFrameMs()).
+  if (!vTestOn() && st == St::YawnHappy && CP.anim == AC_ROLLING && !rollAfterSteps() &&
+      rollPending && CP.i >= CP.last) {
+    rollPending = false;
+    rollFinal = true;
+    rollHoldStep = false;   // la fenêtre de pas commence avec l'image 1
+    uint16_t first, last;
+    colorRangeFor(F_HAPPY1_HAPPYSTAND, AC_ROLLING, true, first, last);   // image 1 seule
+    CP.first = first; CP.last = last; CP.i = first;
+    colorShowCurrent();
+    return;
+  }
+  // A_HAPPY1, Rolling : fin des ROLL_HOLD_MS de l'image 1 sans pas (sinon sortie plus haut) ->
+  // reprise de la boucle 2 à 4 ; compteur remis à zéro (ROLL_STEPS nouveaux pas nécessaires).
+  // Placé avant le test « plage d'une seule image » (l'image 1 est une plage d'une image).
+  if (!vTestOn() && st == St::YawnHappy && CP.anim == AC_ROLLING && rollAfterSteps()) {
+    rollFinal = false;
+    rollSteps = 0;
+    uint16_t first, last;
+    colorRangeFor(F_HAPPY1_HAPPYSTAND, AC_ROLLING, true, first, last);   // 2 à 4
+    CP.first = first; CP.last = last; CP.i = first;
+    colorShowCurrent();
     return;
   }
   // Cerf-volant (Color) : tirage demandé -> à la fin de la boucle 1 à 2 de FishingPoke en
@@ -864,6 +1057,7 @@ void showF(uint16_t f, bool still) {
     // VTest, A_STANDLIKE (standLike() / standLikeLook()) : images d'origine, sans animation
     // couleur ni séquence A_HAPPY1 (VTEST_SEQ arrêtée, reprise du début en quittant l'état).
     VT.on = false;
+    WWS.on = false;   // AC_WalkWakeScreen interrompue (wwsPending non consommé : gardé)
     CP.anim = vcolor::NONE;
     if (f == BLANK) lcd::clear(); else lcd::showFrame(f);
     return;
@@ -871,12 +1065,23 @@ void showF(uint16_t f, bool still) {
   if (vTestOn() && mode == Mode::PET) {
     // VTest : image courante de la séquence A_HAPPY1 (VTEST_SEQ) pour toute image d'origine
     // (y compris BLANK) ; démarrée à la première demande, puis avancée par colorLoop().
+    // Au rallumage (wwsPending) : AC_WalkWakeScreen d'abord, puis VTEST_SEQ (wwsDone()).
+    CP.anim = vcolor::NONE;
+    if (WWS.on) { wwsShowCurrent(); return; }
+    if (wwsPending) { wwsPending = false; VT.on = false; wwsStart(); return; }
     if (!VT.on) { VT.on = true; VT.i = 0; VT.t0 = millis(); }
     CP.anim = vcolor::NONE;
     vTestShowCurrent();
     return;
   }
   if (!vTestOn()) VT.on = false;   // VTest hors écran de Pikachu : la séquence reprend au retour
+  // Thème Color, animation du rallumage (wwsStartColor()) en cours : elle reste affichée
+  // jusqu'à sa fin (wakeColorDone()).
+  if (WWS.on && WWS.color && D.vColorTheme && !vTestOn() && mode == Mode::PET) {
+    CP.anim = vcolor::NONE;
+    wwsShowCurrent();
+    return;
+  }
   if (D.vColorTheme && mode == Mode::PET) {
     // VColor, château de sable après pas : DiggingDiglett pendant SAND_STEPS_MS ; cubes après
     // pas : PullUpsSuccess une fois (fin de cycle de PullUpsLost) ; voiture télécommandée après
@@ -940,7 +1145,9 @@ void colorRangeFor(uint16_t f, uint8_t a, bool still, uint16_t& first, uint16_t&
                         : ((a == AC_SURFSUCCESS && rcAfterSteps()) || (a == AC_WAVING && (wavingAfterSteps() || likeWaveAfterSteps())) ||
                            (a == AC_PULLUPSSUCCESS && blocksAfterSteps()) ||
                            (a == AC_BRUSHTEETH && brushAfterSteps()) ||
+                           (a == AC_BATHTIME && bathAfterSteps()) ||
                            (a == AC_EATAPPLE && eatAfterSteps()) ||
+                           (a == AC_ROLLING && rollAfterSteps()) ||
                            (kiteAfterSteps() && a == kiteAc));
   const uint16_t cnt = ANIMS_COLOR[a].count;
   uint8_t rf = 0, rl = 0;
@@ -976,7 +1183,10 @@ void timersLoop() {
 }
 void clearAll() {
   stopPlayer(); clearAllTimers(); brushPending = brushFull = false;
+  if (WWS.color) WWS.on = WWS.color = WWS.fixed = false;   // Color : animation du rallumage arrêtée (VTest : inchangé)
+  bathPending = bathHold = false;
   eatPending = eatFull = false;
+  rollPending = rollFinal = rollHoldStep = false; rollSteps = 0;
   likeWavePending = likeWaveFull = false;
   kitePending = false; kiteAc = vcolor::NONE;
   danceAc = vcolor::NONE; dancePending = danceSwitched = danceEndWait = false;
@@ -1377,10 +1587,17 @@ void playingYoyo(bool dog = false) {
 // ------------------------------------------------------------------ salutations / récompenses
 void yawnAnim() {
   st = St::YawnHappy;
+  rollPending = rollFinal = rollHoldStep = false; rollSteps = 0;   // thème Color : pas comptés depuis ici
   play({{F_HAPPY1_HAPPYSTAND, 1500}, {F_HAPPY1_HAPPYSTARTSCREAM, 500}, {F_HAPPY1_SCREAM1, 1000},
         {F_HAPPY1_SCREAM2, 1500}, {F_HAPPY1_SCREAM1, 1000}, {F_HAPPY1_SCREAM2, 1500},
         {F_HAPPY1_SCREAM1, 1000}, {F_HAPPY1_HAPPYSTARTSCREAM, 500}, {F_HAPPY1_HAPPYSTAND, 500}},
        false, afterGreetingDelayed15);
+}
+// Pas pendant l'image 1 de Rolling après pas (colorLoop(), thème Color hors VTest) : fin de
+// A_HAPPY1 et retour au comportement normal (comme à la fin de la séquence, sans le délai).
+void rollingDone() {
+  clearAll();
+  afterGreeting();
 }
 void tongueAnim() {
   st = St::Tongue;
@@ -1746,6 +1963,12 @@ void stepReaction() {
       else if (!nightFw) nightFwPending = true;
       break;
     case St::BathTime:
+      // Thème Color (hors VTest) : BathTime image 3 pendant BATH_HOLD_MS à la fin de la boucle
+      // 1 à 2 en cours (colorLoop()), sans regard ni relance ; pas pendant l'image 3 : ignorés.
+      if (D.vColorTheme && !vTestOn() && CP.anim == AC_BATHTIME && lcd::colorActive()) {
+        if (!bathHold) bathPending = true;
+        break;
+      }
       clearAll();
       still(bathLookIsShower ? F_BATH_SHOWERLOOK : F_BATH_BATHLOOK);
       setTimer(T_AUX2, 2000, [] { bathTime(); });
@@ -2742,6 +2965,8 @@ void wake() {
   offStepsClear();
   wakeWalkUntil = 0;
   isWalking = false;   // aucune marche ne reprend d'avant l'extinction (le sommeil peut avoir commencé)
+  wwsPending = vTestOn();   // VTest : AC_WalkWakeScreen à la première image (showF())
+  WWS.on = false;
   lcd::setBacklight(true);
   applyDailyDecay();
   if (endReached()) { showEnd(); return; }
@@ -2754,6 +2979,15 @@ void wake() {
   // Pikachu dort (même condition que basicAnim() -> sleeping()) : pas de marche du
   // rallumage, réveil habituel (basicAnim() lance sleeping()).
   const bool asleep = !justRestarted && !isLateAwake && isSleepTime(rtc::hour());
+  if (recentSteps > WAKE_WALK_MIN_STEPS && !asleep && D.vColorTheme && !vTestOn()) {
+    // Thème Color (hors VTest) : au lieu de la marche, AC_WalkWakeScreen ou ComeHere tirée au
+    // hasard (1 chance sur 2), jouée entièrement, puis comportement normal (wakeColorDone()).
+    clearAll();
+    stopPlaying = false;
+    consecutiveSteps = 0;
+    wwsStartColor(rnd(1, 2) == 1 ? vcolor::AC_WalkWakeScreen : (uint8_t)AC_COMEHERE);
+    return;
+  }
   if (recentSteps > WAKE_WALK_MIN_STEPS && !asleep) {
     // On marchait écran éteint : animation de marche directement (mêmes étapes que la
     // transition vers la marche de onStep()), au lieu de l'écran de réveil habituel.
@@ -2784,6 +3018,17 @@ void wake() {
     randomActivity = rnd(1, 20);
     basicAnim();
   });
+}
+
+// Thème Color (hors VTest) : fin de l'animation du rallumage après des pas (wwsDone()) ->
+// comportement normal, comme le rallumage sans pas.
+void wakeColorDone() {
+  clearAll();
+  stopPlaying = false;
+  randomAnim = rnd(1, 10);
+  randomActivity = rnd(1, 20);
+  armScreenOff();
+  basicAnim();
 }
 
 // ------------------------------------------------------------------ gestion des évènements
@@ -3226,6 +3471,19 @@ void onStep() {
     if (slpPhase == SLP_NONE && slpSteps >= SLEEP_HOLD_STEPS && CP.anim == AC_PIKACHUSLEEPS &&
         lcd::colorActive() && SLEEP_HOLD_IDX < ANIMS_COLOR[AC_PIKACHUSLEEPS].count) {
       slpPhase = SLP_PENDING;   // l'image 4 attend la fin de la boucle 1 à 3 en cours
+    }
+  }
+
+  // Thème Color (hors VTest), A_HAPPY1 (St::YawnHappy) : ROLL_STEPS pas pendant la boucle 2 à 4
+  // -> image 1 de Rolling à la fin de la boucle en cours (rollPending, colorLoop()) ; pas
+  // pendant l'attente ignorés ; un pas pendant l'image 1 -> sortie vers le comportement normal
+  // (rollHoldStep, colorLoop()).
+  if (st == St::YawnHappy && D.vColorTheme && !vTestOn() && CP.anim == AC_ROLLING &&
+      lcd::colorActive()) {
+    if (rollAfterSteps()) rollHoldStep = true;
+    else if (!rollPending) {
+      if (rollSteps < 255) ++rollSteps;
+      if (rollSteps >= ROLL_STEPS) rollPending = true;
     }
   }
 

@@ -53,6 +53,10 @@ bool dimmed = false;              // assombri par le mode ÉCO
 // 36 x 30 normale), colorShownId = image réellement à l'écran (NONE = grille normale à l'écran).
 uint16_t colorId = NONE, colorShownId = NONE;
 uint8_t colorW = 0, colorH = 0, colorShownW = 0, colorShownH = 0;
+// Position horizontale de l'image couleur (showColorFrameAt()) : COLOR_X_CENTER = centrée
+// dans la zone de la grille (showColorFrame()), sinon bord gauche en pixels écran.
+constexpr int COLOR_X_CENTER = -32768;
+int colorX = COLOR_X_CENTER, colorShownX = COLOR_X_CENTER;
 
 // Palette courante (thème d'origine ou thème sombre AMOLED du mode ÉCO)
 bool dark = false;
@@ -112,13 +116,27 @@ void drawColor(bool full) {
   if (full) fill(lcdOffX, lcdOffY, ANIM_W * lcdScale, ANIM_H * lcdScale, colBg);
   if (!f || colorW == 0 || colorH == 0) return;
   const int p = colorPitch(colorW, colorH);
-  const int ox = lcdOffX + (ANIM_W * lcdScale - colorW * p) / 2;
+  const int ox = colorX == COLOR_X_CENTER ? lcdOffX + (ANIM_W * lcdScale - colorW * p) / 2 : colorX;
   const int oy = lcdOffY + (ANIM_H * lcdScale - colorH * p) / 2;
+  // Image déplacée (showColorFrameAt()) : carrés découpés à la zone de la grille.
+  const int zl = lcdOffX, zr = lcdOffX + ANIM_W * lcdScale;   // [zl, zr[
+  // Image déplacée, redessin complet : quadrillage de fond fixe (carrés éteints aux positions
+  // de l'image centrée) sur toute la zone, puis image par-dessus, pixels blancs transparents
+  // (ils sont du même gris que le quadrillage) pour ne pas le recouvrir de carrés décalés.
+  const bool moved = full && colorX != COLOR_X_CENTER;
+  if (moved) {
+    const int gx = lcdOffX + (ANIM_W * lcdScale - colorW * p) / 2;
+    for (int y = 0; y < colorH; ++y)
+      for (int x = 0; x < colorW; ++x) fill(gx + x * p, oy + y * p, p - 1, p - 1, colOff);
+  }
   for (int y = 0; y < colorH; ++y)
     for (int x = 0; x < colorW; ++x) {
       const uint8_t idx = animColorIndexAt(f, colorW, x, y);
       if (old && idx == animColorIndexAt(old, colorW, x, y)) continue;
-      fill(ox + x * p, oy + y * p, p - 1, p - 1, colorOf(idx));
+      if (moved && VCOLOR_WHITE_AS_OFF && idx == ANIMC_COL_WHITE) continue;
+      const int sx = ox + x * p;
+      const int x0 = sx < zl ? zl : sx, x1 = sx + p - 1 > zr ? zr : sx + p - 1;
+      if (x1 > x0) fill(x0, oy + y * p, x1 - x0, p - 1, colorOf(idx));
     }
 }
 
@@ -343,11 +361,15 @@ void present() {
   if (colorId != NONE) {
     // Thème VColor : image couleur à la place de la grille (date ignorée : jamais affichée
     // en même temps, elle est redessinée au retour de la grille).
-    const bool full = fullRedraw || colorShownId == NONE || colorW != colorShownW || colorH != colorShownH;
+    const bool full = fullRedraw || colorShownId == NONE || colorW != colorShownW ||
+                      colorH != colorShownH || colorX != colorShownX ||
+                      // image déplacée : fond + image entière à chaque changement d'image
+                      (colorX != COLOR_X_CENTER && colorId != colorShownId);
     if (full || colorId != colorShownId) drawColor(full);
     colorShownId = colorId;
     colorShownW = colorW;
     colorShownH = colorH;
+    colorShownX = colorX;
   } else {
     // Retour de la grille après une image couleur : zone effacée, grille entièrement redessinée.
     const bool gridFull = fullRedraw || colorShownId != NONE;
@@ -421,8 +443,15 @@ void showColorFrame(uint16_t id, uint8_t w, uint8_t h) {
   colorId = id;
   colorW = w;
   colorH = h;
+  colorX = COLOR_X_CENTER;
 }
 bool colorActive() { return colorId != NONE; }
+void showColorFrameAt(uint16_t id, uint8_t w, uint8_t h, int x) {
+  showColorFrame(id, w, h);
+  colorX = x == COLOR_X_CENTER ? x + 1 : x;   // valeur réservée : décalée d'un pixel
+}
+int colorFrameWidth(uint8_t w, uint8_t h) { return w * colorPitch(w, h); }
+int screenWidth() { return scrW; }
 void setMenu(int8_t sel, bool allOn) { menuSel = sel; menuAll = allOn; }
 void setSteps(int32_t s) { steps = s; }
 void setWifi(bool connected) { wifi = connected; }

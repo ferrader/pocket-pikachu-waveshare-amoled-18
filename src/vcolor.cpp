@@ -53,7 +53,7 @@ const AnimMap ANIMS_MAP[] = {
   // debug VColor (image d'origine) : {A_STANDLEFT, AC_PIKACHUBACK},         // Pikachu est parti (clignote avec l'écran vide)
   // debug VColor (image d'origine) : {A_BACKFROMLEFT, AC_FALLSOVERRUN},     // retour : chute, étourdi
   {A_WALK, AC_PIKACHUWALKS},             // marche (walkingStart() : STAND / WALKING1 / WALKING2)
-  {A_HAPPY1, AC_ROLLING},                // yawnAnim() (cadeau < 100) : Rolling entière en boucle
+  {A_HAPPY1, AC_ROLLING},                // yawnAnim() (cadeau < 100) : Rolling 2 à 4 en boucle, 1 seule 2 s après 3 pas (voir RANGES)
   {A_HAPPY2, AC_DANCE},                  // happySteps() : Dance ou DanceTwo au hasard, l'autre après pas (danceAc de pet.cpp)
   // debug VColor (image d'origine) : {A_TONGUEMAD, AC_PRESENTTHANKYOU},     // tongueAnim() (cadeau de 0) : PresentThankYou entière en boucle
   // debug VColor (image d'origine) : {A_HEARTSMILES, AC_VERYHAPPYPIKACHU},  // heartSmiles()
@@ -83,7 +83,8 @@ const AnimMap ANIMS_MAP[] = {
 // de la séquence en cours (même animation couleur) a une plage (voir showF() de pet.cpp).
 // kind : thème et cas de l'entrée (VColor sans / après détection de pas, ou VTest sans /
 // après détection de pas).
-enum : uint8_t { R_VCOLOR, R_VTEST_NORMAL, R_VTEST_STEPS, R_VCOLOR_STEPS };
+enum : uint8_t { R_VCOLOR, R_VTEST_NORMAL, R_VTEST_STEPS, R_VCOLOR_STEPS,
+                 R_VTEST_WALK, R_VTEST_ARRIVED };   // AC_WalkWakeScreen : déplacement / au centre
 constexpr uint16_t ANY_F = 0xFFFE;   // toute image d'origine (y compris BLANK en VTest)
 struct FrameRangeMap { uint16_t f; uint8_t ac; uint8_t kind; uint8_t first, last; };
 const FrameRangeMap RANGES[] = {
@@ -139,6 +140,11 @@ const FrameRangeMap RANGES[] = {
   // puis retour aux images 1 à 2 (brushAfterSteps() et colorLoop() de pet.cpp).
   {ANY_F, AC_BRUSHTEETH, R_VCOLOR, 0, 1},
   {ANY_F, AC_BRUSHTEETH, R_VCOLOR_STEPS, 0, 4},
+  // Bain / douche (bathTime()) : BathTime images 1 à 2 en boucle sans pas ; après détection de
+  // pas, à la fin de la boucle en cours, image 3 seule pendant BATH_HOLD_MS (1 s), puis retour
+  // aux images 1 à 2 (bathAfterSteps() et colorLoop() de pet.cpp).
+  {ANY_F, AC_BATHTIME, R_VCOLOR, 0, 1},
+  {ANY_F, AC_BATHTIME, R_VCOLOR_STEPS, 2, 2},
   // Repas, toast (eating() : EATINGTOAST / NOMNOMTOAST / NOMNOMTOAST2) : EatApple images 1 à 2
   // en boucle sans pas ; après détection de pas, à la fin de la boucle en cours, images 1 à 4
   // une seule fois, puis retour au comportement normal (eatAfterSteps() et colorLoop() de pet.cpp).
@@ -150,6 +156,12 @@ const FrameRangeMap RANGES[] = {
   // d'entrée, animation entière), puis retour aux images 1 à 2 (kiteColorOn() de pet.cpp).
   {ANY_F, AC_FISHINGPOKE, R_VCOLOR, 0, 1},
   {ANY_F, AC_FISHINGPOKE, R_VCOLOR_STEPS, 0, 4},
+  // A_HAPPY1 (yawnAnim(), St::YawnHappy) : Rolling images 2 à 4 en boucle sans pas ; après
+  // ROLL_STEPS pas, à la fin de la boucle en cours, image 1 seule pendant ROLL_HOLD_MS (sans
+  // rebouclage) : pas -> comportement normal, sinon retour aux images 2 à 4 (rollAfterSteps()
+  // et colorLoop() de pet.cpp).
+  {ANY_F, AC_ROLLING, R_VCOLOR, 1, 3},
+  {ANY_F, AC_ROLLING, R_VCOLOR_STEPS, 0, 0},
   // Thème VTest (Juice seule, toute image d'origine), sans détection de pas : images 1 à 3.
   {ANY_F, AC_JUICE, R_VTEST_NORMAL, 0, 2},
   // Thème VTest, après détection de pas : images 1 à 5 pendant VTEST_STEPS_MS (pet.cpp).
@@ -159,7 +171,21 @@ const FrameRangeMap RANGES[] = {
   // (wavingAfterSteps() de pet.cpp).
   {ANY_F, AC_WAVING, R_VTEST_NORMAL, 0, 2},
   {ANY_F, AC_WAVING, R_VTEST_STEPS, 0, 3},
+  // AC_WalkWakeScreen (images de Wave, voir VIRTUALS ; VTest, et Color au rallumage après des
+  // pas) : images 1 à 2 en boucle pendant le déplacement vers le centre, puis images 3 à 5 une
+  // fois au centre (pet.cpp). Plages communes aux deux thèmes (kinds R_VTEST_*).
+  {ANY_F, AC_WalkWakeScreen, R_VTEST_WALK, 0, 1},
+  {ANY_F, AC_WalkWakeScreen, R_VTEST_ARRIVED, 2, 4},
 };
+
+// Animations virtuelles (hors table générée ANIMS_COLOR) -> animation couleur dont elles
+// utilisent les images.
+struct VirtualMap { uint8_t ac; uint8_t src; };
+const VirtualMap VIRTUALS[] = {
+  {AC_WalkWakeScreen, AC_WAVE},   // Wave : 5 images (Wave_color_001 à 005)
+};
+static_assert(AC_WalkWakeScreen >= ANIMC_COUNT && AC_WalkWakeScreen != NONE,
+              "AC_WalkWakeScreen doit rester hors de la table ANIMS_COLOR");
 
 bool inAnim(uint16_t a, uint16_t f) {
   if (a >= ANIM_COUNT) return false;
@@ -190,6 +216,21 @@ bool frameRange(uint16_t f, uint8_t ac, uint8_t& first, uint8_t& last, bool vtes
                                : (afterSteps ? R_VTEST_STEPS : R_VTEST_NORMAL);
   for (const FrameRangeMap& m : RANGES)
     if (m.kind == kind && m.ac == ac && (m.f == f || m.f == ANY_F)) {
+      first = m.first; last = m.last; return true;
+    }
+  return false;
+}
+
+uint8_t sourceOf(uint8_t ac) {
+  for (const VirtualMap& m : VIRTUALS)
+    if (m.ac == ac) return m.src;
+  return ac;
+}
+
+bool walWakeRange(bool arrived, uint8_t& first, uint8_t& last) {
+  const uint8_t kind = arrived ? R_VTEST_ARRIVED : R_VTEST_WALK;
+  for (const FrameRangeMap& m : RANGES)
+    if (m.kind == kind && m.ac == AC_WalkWakeScreen) {
       first = m.first; last = m.last; return true;
     }
   return false;

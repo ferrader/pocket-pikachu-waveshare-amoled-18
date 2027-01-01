@@ -36,6 +36,9 @@ credentials*
 *.swp
 *.bak
 *.bak-*
+*.swo
+*.orig
+*.old
 .DS_Store
 __pycache__/
 *.pyc
