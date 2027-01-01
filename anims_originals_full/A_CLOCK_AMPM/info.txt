@@ -1,0 +1,14 @@
+Animation : A_CLOCK_AMPM  (nom source : "clock.amPm", index ANIMS[62])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 2
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=0                    id=F_CLOCK_AMPM_0 (#502)  durée : pas de durée (voir ci-dessous)
+  frame_02  label=1                    id=F_CLOCK_AMPM_1 (#503)  durée : pas de durée (voir ci-dessous)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - jeu de chiffres (calque superposé à la position du chiffre) : pas une animation, pas de durée
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

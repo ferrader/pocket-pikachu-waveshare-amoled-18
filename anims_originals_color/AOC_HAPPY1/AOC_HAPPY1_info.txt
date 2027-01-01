@@ -1,0 +1,22 @@
+Animation : AOC_HAPPY1  (nom source : "happy1", index ANIMS[8])
+Thème : Original colorisé (version couleur générée automatiquement à partir du thème Original monochrome)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 4
+Taille : 36 x 30 pixels (fichiers PNG couleur agrandis x8 : 288 x 240 ; PPM couleur à la taille native)
+
+Images :
+  AOC_HAPPY1_frame_01  label=happyStand           id=F_HAPPY1_HAPPYSTAND (#33)  durée : 1500 ms (500 ms en fin)
+  AOC_HAPPY1_frame_02  label=happyStartScream     id=F_HAPPY1_HAPPYSTARTSCREAM (#34)  durée : 500 ms
+  AOC_HAPPY1_frame_03  label=scream1              id=F_HAPPY1_SCREAM1 (#35)  durée : 1000 ms
+  AOC_HAPPY1_frame_04  label=scream2              id=F_HAPPY1_SCREAM2 (#36)  durée : 1500 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - yawnAnim() (une fois) : happyStand 1500, happyStartScream 500, scream1 1000, scream2 1500, scream1 1000, scream2 1500, scream1 1000, happyStartScream 500, happyStand 500
+
+BLANK = écran vide (ce n'est pas une image de l'animation).
+
+Colorisation :
+  Original : anims_originals_full/A_HAPPY1/ (4 images)
+  GIF modèle : anims_colors_gifs/VeryHappy_color.gif
+  Palette : blanc #FFFFFF (fond), noir #000000 (contours, yeux), jaune #FFEF39 (Pikachu), brun #7B524A (meubles et objets)
+  Méthode : mode strict — seules les zones entièrement fermées par le contour noir sont colorées, une seule couleur par zone (aucun débordement hors contour fermé) ; tout le reste reste blanc

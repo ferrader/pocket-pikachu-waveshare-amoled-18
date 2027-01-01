@@ -1,0 +1,22 @@
+Animation : AOC_BACKFROMLEFT  (nom source : "backFromLeft", index ANIMS[6])
+Thème : Original colorisé (version couleur générée automatiquement à partir du thème Original monochrome)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 4
+Taille : 36 x 30 pixels (fichiers PNG couleur agrandis x8 : 288 x 240 ; PPM couleur à la taille native)
+
+Images :
+  AOC_BACKFROMLEFT_frame_01  label=fall                 id=F_BACKFROMLEFT_FALL (#26)  durée : 500 ms
+  AOC_BACKFROMLEFT_frame_02  label=hit                  id=F_BACKFROMLEFT_HIT (#27)  durée : 500 ms
+  AOC_BACKFROMLEFT_frame_03  label=dizzyLeft            id=F_BACKFROMLEFT_DIZZYLEFT (#28)  durée : 500 ms
+  AOC_BACKFROMLEFT_frame_04  label=dizzyRight           id=F_BACKFROMLEFT_DIZZYRIGHT (#29)  durée : 500 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - backFromLeft() (une fois) : fall 500, hit 500, fall 500, hit 500, dizzyRight 500, dizzyLeft 500, dizzyRight 500, dizzyLeft 500, F_STANDMAD_STAND 1000
+
+BLANK = écran vide (ce n'est pas une image de l'animation).
+
+Colorisation :
+  Original : anims_originals_full/A_BACKFROMLEFT/ (4 images)
+  GIF modèle : anims_colors_gifs/PikachuBack_color.gif
+  Palette : blanc #FFFFFF (fond), noir #000000 (contours, yeux), jaune #FFEF39 (Pikachu), brun #7B524A (meubles et objets)
+  Méthode : mode strict — seules les zones entièrement fermées par le contour noir sont colorées, une seule couleur par zone (aucun débordement hors contour fermé) ; tout le reste reste blanc

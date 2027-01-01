@@ -1,0 +1,15 @@
+Animation : A_HEARTSMILES  (nom source : "heartSmiles", index ANIMS[11])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 3
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=stand                id=F_HEARTSMILES_STAND (#44)  durée : 1000 ms
+  frame_02  label=loveRight            id=F_HEARTSMILES_LOVERIGHT (#45)  durée : 1000 ms
+  frame_03  label=loveLeft             id=F_HEARTSMILES_LOVELEFT (#46)  durée : 1000 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - heartSmiles (une fois) : stand 1000, loveRight 1000, stand 1000, loveLeft 1000, stand 1000, loveRight 1000, stand 1000
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

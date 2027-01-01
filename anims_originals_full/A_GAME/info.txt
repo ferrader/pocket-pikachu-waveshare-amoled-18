@@ -1,0 +1,21 @@
+Animation : A_GAME  (nom source : "game", index ANIMS[38])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 9
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=base                 id=F_GAME_BASE (#356)  durée : pas de durée propre (voir séquences ci-dessous)
+  frame_02  label=bet                  id=F_GAME_BET (#357)  durée : clignote : 500 ms affiché / 500 ms masqué
+  frame_03  label=win30                id=F_GAME_WIN30 (#358)  durée : clignote à 200 ms
+  frame_04  label=win50                id=F_GAME_WIN50 (#359)  durée : clignote à 200 ms
+  frame_05  label=win500               id=F_GAME_WIN500 (#360)  durée : clignote à 100 ms
+  frame_06  label=notEnouff            id=F_GAME_NOTENOUFF (#361)  durée : pas de durée propre (voir séquences ci-dessous)
+  frame_07  label=cleanerSlot1         id=F_GAME_CLEANERSLOT1 (#362)  durée : pas de durée propre (voir séquences ci-dessous)
+  frame_08  label=cleanerSlot2         id=F_GAME_CLEANERSLOT2 (#363)  durée : pas de durée propre (voir séquences ci-dessous)
+  frame_09  label=cleanerSlot3         id=F_GAME_CLEANERSLOT3 (#364)  durée : pas de durée propre (voir séquences ci-dessous)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - jeu de la roulette : calques superposés sur 'base' ; BET clignote toutes les 500 ms, gains clignotent à 200 ms (100 ms pour 500)
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

@@ -1,0 +1,16 @@
+Animation : A_STANDMAD  (nom source : "standMad", index ANIMS[4])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 3
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=stand                id=F_STANDMAD_STAND (#22)  durée : 3000 ms (1000 ms en fin de backFromLeft)
+  frame_02  label=extend               id=F_STANDMAD_EXTEND (#23)  durée : 1000 ms
+  frame_03  label=look                 id=F_STANDMAD_LOOK (#24)  durée : image fixe (après pas : affichée au bout de 1000 ms, retour au bout de 4000 ms)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - standMad() (boucle) : stand 3000, extend 1000
+  - après pas : still(look) au bout de 1000 ms, retour à basicAnim() au bout de 4000 ms
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

@@ -1,0 +1,22 @@
+Animation : AOC_COMPUTER  (nom source : "computer", index ANIMS[24])
+Thème : Original colorisé (version couleur générée automatiquement à partir du thème Original monochrome)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 3
+Taille : 36 x 30 pixels (fichiers PNG couleur agrandis x8 : 288 x 240 ; PPM couleur à la taille native)
+
+Images :
+  AOC_COMPUTER_frame_01  label=stand                id=F_COMPUTER_STAND (#290)  durée : 1000 ms (500 ms après pas)
+  AOC_COMPUTER_frame_02  label=lookup               id=F_COMPUTER_LOOKUP (#291)  durée : 1000 ms
+  AOC_COMPUTER_frame_03  label=tabtab               id=F_COMPUTER_TABTAB (#292)  durée : 500 ms (après pas)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - computer() (boucle) : stand 1000, lookup 1000
+  - computer(true) après pas, pendant 3000 ms (boucle) : stand 500, tabtab 500
+
+BLANK = écran vide (ce n'est pas une image de l'animation).
+
+Colorisation :
+  Original : anims_originals_full/A_COMPUTER/ (3 images)
+  GIF modèle : anims_colors_gifs/WritingName_color.gif  (pas d'équivalent couleur direct : teintes reprises de l'animation la plus proche)
+  Palette : blanc #FFFFFF (fond), noir #000000 (contours, yeux), jaune #FFEF39 (Pikachu), brun #7B524A (meubles et objets)
+  Méthode : mode strict — seules les zones entièrement fermées par le contour noir sont colorées, une seule couleur par zone (aucun débordement hors contour fermé) ; tout le reste reste blanc

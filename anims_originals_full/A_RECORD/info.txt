@@ -1,0 +1,14 @@
+Animation : A_RECORD  (nom source : "record", index ANIMS[71])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 2
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=baseAux              id=F_RECORD_BASEAUX (#570)  durée : pas de durée (voir ci-dessous)
+  frame_02  label=base                 id=F_RECORD_BASE (#571)  durée : pas de durée (voir ci-dessous)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - écran des records (calques) : image fixe d'écran/menu (pas de durée : affichée tant que l'écran est actif)
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

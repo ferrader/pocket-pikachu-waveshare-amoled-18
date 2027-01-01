@@ -1,0 +1,22 @@
+Animation : A_WATTS_CENT  (nom source : "watts.cent", index ANIMS[53])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 10
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=0                    id=F_WATTS_CENT_0 (#421)  durée : pas de durée (voir ci-dessous)
+  frame_02  label=1                    id=F_WATTS_CENT_1 (#422)  durée : pas de durée (voir ci-dessous)
+  frame_03  label=2                    id=F_WATTS_CENT_2 (#423)  durée : pas de durée (voir ci-dessous)
+  frame_04  label=3                    id=F_WATTS_CENT_3 (#424)  durée : pas de durée (voir ci-dessous)
+  frame_05  label=4                    id=F_WATTS_CENT_4 (#425)  durée : pas de durée (voir ci-dessous)
+  frame_06  label=5                    id=F_WATTS_CENT_5 (#426)  durée : pas de durée (voir ci-dessous)
+  frame_07  label=6                    id=F_WATTS_CENT_6 (#427)  durée : pas de durée (voir ci-dessous)
+  frame_08  label=7                    id=F_WATTS_CENT_7 (#428)  durée : pas de durée (voir ci-dessous)
+  frame_09  label=8                    id=F_WATTS_CENT_8 (#429)  durée : pas de durée (voir ci-dessous)
+  frame_10  label=9                    id=F_WATTS_CENT_9 (#430)  durée : pas de durée (voir ci-dessous)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - jeu de chiffres (calque superposé à la position du chiffre) : pas une animation, pas de durée
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

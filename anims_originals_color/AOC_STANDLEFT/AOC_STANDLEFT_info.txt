@@ -1,0 +1,19 @@
+Animation : AOC_STANDLEFT  (nom source : "standLeft", index ANIMS[5])
+Thème : Original colorisé (version couleur générée automatiquement à partir du thème Original monochrome)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 1
+Taille : 36 x 30 pixels (fichiers PNG couleur agrandis x8 : 288 x 240 ; PPM couleur à la taille native)
+
+Images :
+  AOC_STANDLEFT_frame_01  label=standLeft            id=F_STANDLEFT (#25)  durée : 500 ms (clignotement avec écran vide 500 ms)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - leftAnim() (boucle) : standLeft 500, BLANK 500
+
+BLANK = écran vide (ce n'est pas une image de l'animation).
+
+Colorisation :
+  Original : anims_originals_full/A_STANDLEFT/ (1 images)
+  GIF modèle : anims_colors_gifs/Sparkler_color.gif  (pas d'équivalent couleur direct : teintes reprises de l'animation la plus proche)
+  Palette : blanc #FFFFFF (fond), noir #000000 (contours, yeux), jaune #FFEF39 (Pikachu), brun #7B524A (meubles et objets)
+  Méthode : mode strict — seules les zones entièrement fermées par le contour noir sont colorées, une seule couleur par zone (aucun débordement hors contour fermé) ; tout le reste reste blanc

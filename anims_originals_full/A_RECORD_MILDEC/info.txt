@@ -1,0 +1,22 @@
+Animation : A_RECORD_MILDEC  (nom source : "record.milDec", index ANIMS[76])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 10
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=0                    id=F_RECORD_MILDEC_0 (#612)  durée : pas de durée (voir ci-dessous)
+  frame_02  label=1                    id=F_RECORD_MILDEC_1 (#613)  durée : pas de durée (voir ci-dessous)
+  frame_03  label=2                    id=F_RECORD_MILDEC_2 (#614)  durée : pas de durée (voir ci-dessous)
+  frame_04  label=3                    id=F_RECORD_MILDEC_3 (#615)  durée : pas de durée (voir ci-dessous)
+  frame_05  label=4                    id=F_RECORD_MILDEC_4 (#616)  durée : pas de durée (voir ci-dessous)
+  frame_06  label=5                    id=F_RECORD_MILDEC_5 (#617)  durée : pas de durée (voir ci-dessous)
+  frame_07  label=6                    id=F_RECORD_MILDEC_6 (#618)  durée : pas de durée (voir ci-dessous)
+  frame_08  label=7                    id=F_RECORD_MILDEC_7 (#619)  durée : pas de durée (voir ci-dessous)
+  frame_09  label=8                    id=F_RECORD_MILDEC_8 (#620)  durée : pas de durée (voir ci-dessous)
+  frame_10  label=9                    id=F_RECORD_MILDEC_9 (#621)  durée : pas de durée (voir ci-dessous)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - jeu de chiffres (calque superposé à la position du chiffre) : pas une animation, pas de durée
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

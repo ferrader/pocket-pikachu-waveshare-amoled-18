@@ -12,7 +12,6 @@ uint32_t period = IMU_PERIOD_MS;   // cadence courante
 }
 
 void begin() { ok = board::imuEnabled(); }   // QMI8658 de la carte Waveshare
-bool available() { return ok; }
 void setSlow(bool slow) { period = slow ? ECO_IMU_SLEEP_PERIOD_MS : IMU_PERIOD_MS; }
 
 uint32_t msUntilNextSample() {

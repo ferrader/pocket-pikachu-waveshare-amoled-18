@@ -1,0 +1,19 @@
+Animation : A_BATH  (nom source : "bath", index ANIMS[31])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 6
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=shower1              id=F_BATH_SHOWER1 (#326)  durée : 700 ms
+  frame_02  label=shower2              id=F_BATH_SHOWER2 (#327)  durée : 700 ms
+  frame_03  label=showerLook           id=F_BATH_SHOWERLOOK (#328)  durée : 2000 ms (image fixe après pas)
+  frame_04  label=bath1                id=F_BATH_BATH1 (#329)  durée : 700 ms
+  frame_05  label=bath2                id=F_BATH_BATH2 (#330)  durée : 700 ms
+  frame_06  label=bathLook             id=F_BATH_BATHLOOK (#331)  durée : 2000 ms (image fixe après pas)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - bathTime() (boucle) : shower1 700, shower2 700 ou bath1 700, bath2 700
+  - après pas : still(showerLook / bathLook), retour à bathTime() au bout de 2000 ms
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

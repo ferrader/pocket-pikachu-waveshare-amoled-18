@@ -1,0 +1,15 @@
+Animation : A_HAPPY2  (nom source : "happy2", index ANIMS[9])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 3
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=start                id=F_HAPPY2_START (#37)  durée : 1000 ms (1 ms pour la dernière)
+  frame_02  label=rightStep            id=F_HAPPY2_RIGHTSTEP (#38)  durée : 1000 ms
+  frame_03  label=leftStep             id=F_HAPPY2_LEFTSTEP (#39)  durée : 1000 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - happySteps() (une fois) : BLANK 1000, start 1000, rightStep 1000, start 1000, leftStep 1000, start 1000, rightStep 1000, start 1000, leftStep 1000, start 1
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

@@ -1,0 +1,16 @@
+Animation : A_COMPUTER  (nom source : "computer", index ANIMS[24])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 3
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=stand                id=F_COMPUTER_STAND (#290)  durée : 1000 ms (500 ms après pas)
+  frame_02  label=lookup               id=F_COMPUTER_LOOKUP (#291)  durée : 1000 ms
+  frame_03  label=tabtab               id=F_COMPUTER_TABTAB (#292)  durée : 500 ms (après pas)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - computer() (boucle) : stand 1000, lookup 1000
+  - computer(true) après pas, pendant 3000 ms (boucle) : stand 500, tabtab 500
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

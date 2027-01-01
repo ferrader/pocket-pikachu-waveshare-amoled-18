@@ -1,0 +1,14 @@
+Animation : A_PIANO  (nom source : "piano", index ANIMS[14])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 2
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=right                id=F_PIANO_RIGHT (#55)  durée : 600 ms
+  frame_02  label=left                 id=F_PIANO_LEFT (#56)  durée : 600 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - piano : BLANK 600, right 600, left 600, puis boucle right 600 / left 600 limitée à 16 200 ms (18 s au total)
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

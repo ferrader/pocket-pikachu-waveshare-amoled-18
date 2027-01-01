@@ -1,0 +1,71 @@
+Animation : AOC_HORN  (nom source : "horn", index ANIMS[18])
+Thème : Original colorisé (version couleur générée automatiquement à partir du thème Original monochrome)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 52
+Taille : 36 x 30 pixels (fichiers PNG couleur agrandis x8 : 288 x 240 ; PPM couleur à la taille native)
+
+Images :
+  AOC_HORN_frame_01  label=auxStep1             id=F_HORN_AUXSTEP1 (#137)  durée : aucune séquence trouvée dans pet.cpp (image auxiliaire non utilisée)
+  AOC_HORN_frame_02  label=auxStep2             id=F_HORN_AUXSTEP2 (#138)  durée : aucune séquence trouvée dans pet.cpp (image auxiliaire non utilisée)
+  AOC_HORN_frame_03  label=auxStand             id=F_HORN_AUXSTAND (#139)  durée : aucune séquence trouvée dans pet.cpp (image auxiliaire non utilisée)
+  AOC_HORN_frame_04  label=auxStepRight1        id=F_HORN_AUXSTEPRIGHT1 (#140)  durée : aucune séquence trouvée dans pet.cpp (image auxiliaire non utilisée)
+  AOC_HORN_frame_05  label=auxStepRight2        id=F_HORN_AUXSTEPRIGHT2 (#141)  durée : aucune séquence trouvée dans pet.cpp (image auxiliaire non utilisée)
+  AOC_HORN_frame_06  label=auxStandRight        id=F_HORN_AUXSTANDRIGHT (#142)  durée : aucune séquence trouvée dans pet.cpp (image auxiliaire non utilisée)
+  AOC_HORN_frame_07  label=hornLeft1            id=F_HORN_HORNLEFT1 (#143)  durée : 600 ms
+  AOC_HORN_frame_08  label=hornLeft2            id=F_HORN_HORNLEFT2 (#144)  durée : 600 ms
+  AOC_HORN_frame_09  label=hornLeft3            id=F_HORN_HORNLEFT3 (#145)  durée : 600 ms
+  AOC_HORN_frame_10  label=hornLeft4            id=F_HORN_HORNLEFT4 (#146)  durée : 600 ms
+  AOC_HORN_frame_11  label=hornLeft5            id=F_HORN_HORNLEFT5 (#147)  durée : 600 ms
+  AOC_HORN_frame_12  label=hornLeft6            id=F_HORN_HORNLEFT6 (#148)  durée : 600 ms
+  AOC_HORN_frame_13  label=hornLeft7            id=F_HORN_HORNLEFT7 (#149)  durée : 600 ms
+  AOC_HORN_frame_14  label=hornLeft8            id=F_HORN_HORNLEFT8 (#150)  durée : 600 ms
+  AOC_HORN_frame_15  label=hornLeft9            id=F_HORN_HORNLEFT9 (#151)  durée : 600 ms
+  AOC_HORN_frame_16  label=hornLeft10           id=F_HORN_HORNLEFT10 (#152)  durée : 600 ms
+  AOC_HORN_frame_17  label=hornLeft11           id=F_HORN_HORNLEFT11 (#153)  durée : 600 ms
+  AOC_HORN_frame_18  label=hornLeft12           id=F_HORN_HORNLEFT12 (#154)  durée : 600 ms
+  AOC_HORN_frame_19  label=hornLeft13           id=F_HORN_HORNLEFT13 (#155)  durée : 600 ms
+  AOC_HORN_frame_20  label=hornLeft14           id=F_HORN_HORNLEFT14 (#156)  durée : 600 ms
+  AOC_HORN_frame_21  label=hornLeft15           id=F_HORN_HORNLEFT15 (#157)  durée : 600 ms
+  AOC_HORN_frame_22  label=hornLeft16           id=F_HORN_HORNLEFT16 (#158)  durée : 600 ms
+  AOC_HORN_frame_23  label=hornLeft17           id=F_HORN_HORNLEFT17 (#159)  durée : 600 ms
+  AOC_HORN_frame_24  label=hornLeft18           id=F_HORN_HORNLEFT18 (#160)  durée : 600 ms
+  AOC_HORN_frame_25  label=hornLeft19           id=F_HORN_HORNLEFT19 (#161)  durée : 600 ms
+  AOC_HORN_frame_26  label=hornLeft20           id=F_HORN_HORNLEFT20 (#162)  durée : 600 ms
+  AOC_HORN_frame_27  label=hornLeft21           id=F_HORN_HORNLEFT21 (#163)  durée : 600 ms
+  AOC_HORN_frame_28  label=hornLeft22           id=F_HORN_HORNLEFT22 (#164)  durée : 600 ms
+  AOC_HORN_frame_29  label=hornLeft23           id=F_HORN_HORNLEFT23 (#165)  durée : 600 ms
+  AOC_HORN_frame_30  label=hornRight1           id=F_HORN_HORNRIGHT1 (#166)  durée : 600 ms
+  AOC_HORN_frame_31  label=hornRight2           id=F_HORN_HORNRIGHT2 (#167)  durée : 600 ms
+  AOC_HORN_frame_32  label=hornRight3           id=F_HORN_HORNRIGHT3 (#168)  durée : 600 ms
+  AOC_HORN_frame_33  label=hornRight4           id=F_HORN_HORNRIGHT4 (#169)  durée : 600 ms
+  AOC_HORN_frame_34  label=hornRight5           id=F_HORN_HORNRIGHT5 (#170)  durée : 600 ms
+  AOC_HORN_frame_35  label=hornRight6           id=F_HORN_HORNRIGHT6 (#171)  durée : 600 ms
+  AOC_HORN_frame_36  label=hornRight7           id=F_HORN_HORNRIGHT7 (#172)  durée : 600 ms
+  AOC_HORN_frame_37  label=hornRight8           id=F_HORN_HORNRIGHT8 (#173)  durée : 600 ms
+  AOC_HORN_frame_38  label=hornRight9           id=F_HORN_HORNRIGHT9 (#174)  durée : 600 ms
+  AOC_HORN_frame_39  label=hornRight10          id=F_HORN_HORNRIGHT10 (#175)  durée : 600 ms
+  AOC_HORN_frame_40  label=hornRight11          id=F_HORN_HORNRIGHT11 (#176)  durée : 600 ms
+  AOC_HORN_frame_41  label=hornRight12          id=F_HORN_HORNRIGHT12 (#177)  durée : 600 ms
+  AOC_HORN_frame_42  label=hornRight13          id=F_HORN_HORNRIGHT13 (#178)  durée : 600 ms
+  AOC_HORN_frame_43  label=hornRight14          id=F_HORN_HORNRIGHT14 (#179)  durée : 600 ms
+  AOC_HORN_frame_44  label=hornRight15          id=F_HORN_HORNRIGHT15 (#180)  durée : 600 ms
+  AOC_HORN_frame_45  label=hornRight16          id=F_HORN_HORNRIGHT16 (#181)  durée : 600 ms
+  AOC_HORN_frame_46  label=hornRight17          id=F_HORN_HORNRIGHT17 (#182)  durée : 600 ms
+  AOC_HORN_frame_47  label=hornRight18          id=F_HORN_HORNRIGHT18 (#183)  durée : 600 ms
+  AOC_HORN_frame_48  label=hornRight19          id=F_HORN_HORNRIGHT19 (#184)  durée : 600 ms
+  AOC_HORN_frame_49  label=hornRight20          id=F_HORN_HORNRIGHT20 (#185)  durée : 600 ms
+  AOC_HORN_frame_50  label=hornRight21          id=F_HORN_HORNRIGHT21 (#186)  durée : 600 ms
+  AOC_HORN_frame_51  label=hornRight22          id=F_HORN_HORNRIGHT22 (#187)  durée : 600 ms
+  AOC_HORN_frame_52  label=hornRight23          id=F_HORN_HORNRIGHT23 (#188)  durée : 600 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - horn (une fois) : hornLeft1..23 à 600 ms, BLANK 8000, hornRight1..23 à 600 ms, BLANK 6000
+
+BLANK = écran vide (ce n'est pas une image de l'animation).
+
+Colorisation :
+  Original : anims_originals_full/A_HORN/ (52 images)
+  GIF modèle : anims_colors_gifs/Radio_color.gif  (pas d'équivalent couleur direct : teintes reprises de l'animation la plus proche)
+  Palette : blanc #FFFFFF (fond), noir #000000 (contours, yeux), jaune #FFEF39 (Pikachu), brun #7B524A (meubles et objets)
+  Méthode : mode strict — seules les zones entièrement fermées par le contour noir sont colorées, une seule couleur par zone (aucun débordement hors contour fermé) ; tout le reste reste blanc
+  Correction 2027-01-01 : Pikachu jaune #FFEF39 y compris quand il est coupé par le bord de l'écran (couleurs reprises de l'image complète correspondante, même pose) ; trompette en gris clair #C8C8C8 (images 01-06, 09-29, 32-52)

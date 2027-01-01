@@ -14,11 +14,14 @@
 #include "wifi_config.h"
 
 void setup() {
+  storage::drawUltimate();    // thème Ultimate : tirage matériel Remaster / Color de la session
   board::begin();             // I2C, écran AMOLED, tactile, PMU, IMU, audio
   board::audioSetVolume(SPEAKER_VOLUME);
   lcd::begin();
   storage::begin();
+  storage::applyUltimate();   // thème Ultimate : réglages du mode tiré pour toute la session
   lcd::setDarkTheme(storage::darkPalette());   // thème choisi (page THEME) : pas de flash vert au démarrage
+  lcd::setRemaster(storage::remasterOn());     // thème Remaster : images colorisées de l'Original
   rtc::begin();               // RTC PCF85063 (RTC_NXP_Arduino), après board::begin() (bus I2C)
   pedometer::begin();
   input::begin();
@@ -35,6 +38,7 @@ void loop() {
   // (le thème Dark n'est jamais réappliqué). Podomètre à 50 Hz écran éteint
   // en mode ÉCO (moins de réveils du light sleep).
   lcd::setDarkTheme(storage::darkPalette());
+  lcd::setRemaster(storage::remasterOn());   // Remaster = Original + images colorisées
   pedometer::setSlow(eco && lcd::isAsleep());
   // Écran en veille, la lecture I2C du tactile n'est faite que toutes les
   // INPUT_SLEEP_POLL_MS, ou tout de suite si un doigt est posé (broche INT du tactile)

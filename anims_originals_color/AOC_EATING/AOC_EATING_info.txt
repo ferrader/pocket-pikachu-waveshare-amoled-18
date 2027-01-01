@@ -1,0 +1,34 @@
+Animation : AOC_EATING  (nom source : "eating", index ANIMS[29])
+Thème : Original colorisé (version couleur générée automatiquement à partir du thème Original monochrome)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 13
+Taille : 36 x 30 pixels (fichiers PNG couleur agrandis x8 : 288 x 240 ; PPM couleur à la taille native)
+
+Images :
+  AOC_EATING_frame_01  label=eatingToast          id=F_EATING_EATINGTOAST (#311)  durée : 500 ms
+  AOC_EATING_frame_02  label=nomnomToast          id=F_EATING_NOMNOMTOAST (#312)  durée : 500 ms
+  AOC_EATING_frame_03  label=nomnomToast2         id=F_EATING_NOMNOMTOAST2 (#313)  durée : 500 ms
+  AOC_EATING_frame_04  label=eatingOnigiri        id=F_EATING_EATINGONIGIRI (#314)  durée : 500 ms
+  AOC_EATING_frame_05  label=nonomOnigiri         id=F_EATING_NONOMONIGIRI (#315)  durée : 500 ms
+  AOC_EATING_frame_06  label=nonomOnigiri2        id=F_EATING_NONOMONIGIRI2 (#316)  durée : 500 ms
+  AOC_EATING_frame_07  label=eatingChopsticks     id=F_EATING_EATINGCHOPSTICKS (#317)  durée : 500 ms
+  AOC_EATING_frame_08  label=nomnomChopsticks     id=F_EATING_NOMNOMCHOPSTICKS (#318)  durée : 500 ms
+  AOC_EATING_frame_09  label=nomnomChopsticks2    id=F_EATING_NOMNOMCHOPSTICKS2 (#319)  durée : 500 ms
+  AOC_EATING_frame_10  label=angryOnigiri         id=F_EATING_ANGRYONIGIRI (#320)  durée : 2000 ms
+  AOC_EATING_frame_11  label=angryToast           id=F_EATING_ANGRYTOAST (#321)  durée : 2000 ms
+  AOC_EATING_frame_12  label=angry2               id=F_EATING_ANGRY2 (#322)  durée : 750 ms
+  AOC_EATING_frame_13  label=angry3               id=F_EATING_ANGRY3 (#323)  durée : 2500 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - eating() : BLANK 500, eating<X> 500, nomnom<X> 500, nomnom<X>2 500, nomnom<X> 500, puis boucle eating<X> 500, nomnom<X> 500, nomnom<X>2 500, nomnom<X> 500 (X = Toast / Onigiri / Chopsticks)
+  - eatingThrowTable() (après 15 pas) : angry<Toast|Onigiri> 2000, angry2 750, angry3 2500
+
+BLANK = écran vide (ce n'est pas une image de l'animation).
+
+Colorisation :
+  Original : anims_originals_full/A_EATING/ (13 images)
+  GIF modèle : anims_colors_gifs/Mealtime_color.gif
+  Palette : blanc #FFFFFF (fond), noir #000000 (contours, yeux), jaune #FFEF39 (Pikachu), brun #7B524A (meubles et objets)
+  Méthode : mode strict — seules les zones entièrement fermées par le contour noir sont colorées, une seule couleur par zone (aucun débordement hors contour fermé) ; tout le reste reste blanc
+  Correction : couleurs reprises des PNG peints à la main (01 pour 01-03, 04 pour 04-06, 07 pour 07-09), ramenées à la palette : bouche rouge #E83A3A (01, 04, 07), toast orange #FF8C1A (01-03), algue de l'onigiri et petits plats brun #7B524A (04-06), dessus du bol gris clair #C8C8C8 et bol vert #3AB54A (07-09) ; images 10 et 11 inchangées
+  Correction : images 10 et 11 recolorées objet par objet d'après le contenu réel (10 = angryOnigiri, modèle 04 ; 11 = angryToast, modèle 01) : 10 — les 4 petites cases sur la table en brun #7B524A (3 étaient jaunes), Pikachu jaune #FFEF39, table blanche comme 04 ; 11 — toast en orange #FF8C1A (était jaune), gobelet brun #7B524A, Pikachu jaune, table blanche comme 01 ; bouche sans rouge sur 10 et 11 (non fermée par le contour) ; contours noirs inchangés

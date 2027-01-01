@@ -1,0 +1,31 @@
+Animation : A_DIVING  (nom source : "diving", index ANIMS[16])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 17
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=diving1              id=F_DIVING_DIVING1 (#84)  durée : 1000 ms (boucle d'attente) / 550 ms (séquence finale)
+  frame_02  label=diving2              id=F_DIVING_DIVING2 (#85)  durée : 100 ms (boucle d'attente) / 550 ms (séquence finale)
+  frame_03  label=diving3              id=F_DIVING_DIVING3 (#86)  durée : 1000 ms (boucle d'attente) / 550 ms (séquence finale)
+  frame_04  label=diving4              id=F_DIVING_DIVING4 (#87)  durée : 550 ms (séquence finale)
+  frame_05  label=diving5              id=F_DIVING_DIVING5 (#88)  durée : 550 ms (séquence finale)
+  frame_06  label=diving6              id=F_DIVING_DIVING6 (#89)  durée : 550 ms (séquence finale)
+  frame_07  label=diving7              id=F_DIVING_DIVING7 (#90)  durée : 550 ms (séquence finale)
+  frame_08  label=diving8              id=F_DIVING_DIVING8 (#91)  durée : 550 ms (séquence finale)
+  frame_09  label=diving9              id=F_DIVING_DIVING9 (#92)  durée : 550 ms (séquence finale)
+  frame_10  label=diving10             id=F_DIVING_DIVING10 (#93)  durée : 550 ms (séquence finale)
+  frame_11  label=diving11             id=F_DIVING_DIVING11 (#94)  durée : 550 ms (séquence finale)
+  frame_12  label=diving12             id=F_DIVING_DIVING12 (#95)  durée : 550 ms (séquence finale)
+  frame_13  label=diving13             id=F_DIVING_DIVING13 (#96)  durée : 550 ms (séquence finale)
+  frame_14  label=diving14             id=F_DIVING_DIVING14 (#97)  durée : 550 ms (séquence finale)
+  frame_15  label=diving15             id=F_DIVING_DIVING15 (#98)  durée : 550 ms (séquence finale)
+  frame_16  label=diving16             id=F_DIVING_DIVING16 (#99)  durée : 550 ms (séquence finale)
+  frame_17  label=diving17             id=F_DIVING_DIVING17 (#100)  durée : 550 ms (séquence finale)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - diving() boucle d'attente (max 35 s) : diving1 1000, diving2 100, diving3 1000
+  - puis une fois : diving1..diving17 à 550 ms, BLANK 500
+  - NB (commentaire du code) : approximation, l'original superpose des sous-images à 100/200 ms
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

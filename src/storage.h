@@ -58,6 +58,17 @@ struct PetData {
   // n'affiche que l'animation couleur IceCream. Actif seulement avec vColorTheme (palette
   // Color). Clé NVS "vtst" ; clé absente -> désactivé.
   bool     vTestTheme = false;
+  // Thème « Remaster » (page THEME, après Original) : thème Original à l'identique (palette
+  // Color, darkTheme et vColorTheme faux) dont les images ayant une version colorisée
+  // (anims_originals_color/AOC_<NOM>, anims_remaster.*) sont dessinées en couleur.
+  // Clé NVS "rmst" ; clé absente -> désactivé.
+  bool     remasterTheme = false;
+  // Thème « Ultimate » (page THEME, après Remaster) : au démarrage, tirage matériel
+  // (esp_random(), storage::drawUltimate()) entre Remaster et Color, gardé jusqu'au prochain
+  // redémarrage. Pendant la session, remasterTheme / vColorTheme reflètent le mode tiré (en
+  // RAM seulement : saveNow() enregistre alors thm, vcol, vtst et rmst à faux).
+  // Clé NVS "ultm" ; clé absente -> désactivé.
+  bool     ultimateTheme = false;
   // Mode Wi-Fi (page WIFI MODE des réglages) : WIFI_SET_AUTO (USB seul), WIFI_SET_OFF
   // (jamais) ou WIFI_SET_ON (aussi sur batterie si > WIFI_FORCE_BATT_MIN_PCT), voir
   // wifi_config.h. Clé NVS "wfMode" ; clé absente -> ancienne clé booléenne "wfForce"
@@ -72,7 +83,13 @@ void markDirty();             // sauvegarde différée (<= NVS_COMMIT_MS)
 void saveNow();               // sauvegarde immédiate
 void loop();                  // à appeler dans loop()
 void resetAll();              // équivalent localStorage.clear()
+// Thème Ultimate : tirage matériel Remaster / Color fait une seule fois au démarrage
+// (drawUltimate(), avant le Wi-Fi), puis appliqué par applyUltimate() si d.ultimateTheme.
+void drawUltimate();          // tire le mode de la session (appelé une fois dans setup())
+void applyUltimate();         // d.ultimateTheme vrai : réglages du mode tiré (RAM seulement)
 // Palette sombre réellement appliquée : thème Dark choisi et pas VColor (VColor utilise
 // toujours la palette Color, sans modifier darkTheme).
 inline bool darkPalette() { return d.darkTheme && !d.vColorTheme; }
+// Thème Remaster réellement appliqué : seulement sur le thème Original (ni Dark, ni VColor).
+inline bool remasterOn() { return d.remasterTheme && !d.darkTheme && !d.vColorTheme; }
 }

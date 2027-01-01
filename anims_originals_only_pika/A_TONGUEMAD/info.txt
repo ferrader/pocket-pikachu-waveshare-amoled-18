@@ -1,0 +1,16 @@
+Animation : A_TONGUEMAD  (nom source : "tongueMad", index ANIMS[10])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 4
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=start                id=F_TONGUEMAD_START (#40)  durée : 2000 ms
+  frame_02  label=tongue1              id=F_TONGUEMAD_TONGUE1 (#41)  durée : 500 ms
+  frame_03  label=tongue2              id=F_TONGUEMAD_TONGUE2 (#42)  durée : 500 ms
+  frame_04  label=tongue3              id=F_TONGUEMAD_TONGUE3 (#43)  durée : 1000 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - tongueMad (une fois) : start 2000, tongue1 500, tongue2 500, tongue3 1000, tongue2 500, tongue3 1000, tongue2 500, tongue3 1000, tongue2 500, start 2000
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

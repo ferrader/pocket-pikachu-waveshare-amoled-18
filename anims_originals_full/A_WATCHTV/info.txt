@@ -1,0 +1,16 @@
+Animation : A_WATCHTV  (nom source : "watchTV", index ANIMS[32])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 3
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=stand1               id=F_WATCHTV_STAND1 (#332)  durée : 1000 ms (800 ms après pas)
+  frame_02  label=stand2               id=F_WATCHTV_STAND2 (#333)  durée : 1000 ms
+  frame_03  label=jump                 id=F_WATCHTV_JUMP (#334)  durée : 800 ms (après pas)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - watchTV() (boucle) : stand1 1000, stand2 1000
+  - watchTV(true) après pas, pendant 3000 ms : stand1 800, jump 800
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

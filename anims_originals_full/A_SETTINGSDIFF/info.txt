@@ -1,0 +1,18 @@
+Animation : A_SETTINGSDIFF  (nom source : "settingsDiff", index ANIMS[36])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 6
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=easy                 id=F_SETTINGSDIFF_EASY (#345)  durée : pas de durée (voir ci-dessous)
+  frame_02  label=medium               id=F_SETTINGSDIFF_MEDIUM (#346)  durée : pas de durée (voir ci-dessous)
+  frame_03  label=hard                 id=F_SETTINGSDIFF_HARD (#347)  durée : pas de durée (voir ci-dessous)
+  frame_04  label=easySelected         id=F_SETTINGSDIFF_EASYSELECTED (#348)  durée : pas de durée (voir ci-dessous)
+  frame_05  label=mediumSelected       id=F_SETTINGSDIFF_MEDIUMSELECTED (#349)  durée : pas de durée (voir ci-dessous)
+  frame_06  label=hardSelected         id=F_SETTINGSDIFF_HARDSELECTED (#350)  durée : pas de durée (voir ci-dessous)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - sous-page niveau de difficulté : image fixe d'écran/menu (pas de durée : affichée tant que l'écran est actif)
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

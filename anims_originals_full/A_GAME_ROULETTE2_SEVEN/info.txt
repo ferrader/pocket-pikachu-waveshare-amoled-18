@@ -1,0 +1,15 @@
+Animation : A_GAME_ROULETTE2_SEVEN  (nom source : "game.roulette2.seven", index ANIMS[43])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 3
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=sevenCome            id=F_GAME_ROULETTE2_SEVEN_SEVENCOME (#377)  durée : pas de durée (voir ci-dessous)
+  frame_02  label=seven                id=F_GAME_ROULETTE2_SEVEN_SEVEN (#378)  durée : pas de durée (voir ci-dessous)
+  frame_03  label=sevenGone            id=F_GAME_ROULETTE2_SEVEN_SEVENGONE (#379)  durée : pas de durée (voir ci-dessous)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - symbole du rouleau 2 : les 3 phases (arrivée / centré / départ) défilent à 170 ms par pas (REEL_MS[1]) pendant la rotation
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

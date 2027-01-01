@@ -1,0 +1,82 @@
+Animation : A_FLYINGKITE  (nom source : "flyingKite", index ANIMS[21])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 69
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=kiteAuxStand         id=F_FLYINGKITE_KITEAUXSTAND (#205)  durée : aucune séquence trouvée dans pet.cpp (image auxiliaire non utilisée)
+  frame_02  label=kiteAuxHop1          id=F_FLYINGKITE_KITEAUXHOP1 (#206)  durée : aucune séquence trouvée dans pet.cpp (image auxiliaire non utilisée)
+  frame_03  label=kiteAuxHop2          id=F_FLYINGKITE_KITEAUXHOP2 (#207)  durée : aucune séquence trouvée dans pet.cpp (image auxiliaire non utilisée)
+  frame_04  label=kiteAuxStandRight    id=F_FLYINGKITE_KITEAUXSTANDRIGHT (#208)  durée : aucune séquence trouvée dans pet.cpp (image auxiliaire non utilisée)
+  frame_05  label=kiteAuxHopRight1     id=F_FLYINGKITE_KITEAUXHOPRIGHT1 (#209)  durée : aucune séquence trouvée dans pet.cpp (image auxiliaire non utilisée)
+  frame_06  label=kiteAuxHopRight2     id=F_FLYINGKITE_KITEAUXHOPRIGHT2 (#210)  durée : aucune séquence trouvée dans pet.cpp (image auxiliaire non utilisée)
+  frame_07  label=kiteLeft1            id=F_FLYINGKITE_KITELEFT1 (#211)  durée : 600 ms
+  frame_08  label=kiteLeft2            id=F_FLYINGKITE_KITELEFT2 (#212)  durée : 600 ms
+  frame_09  label=kiteLeft3            id=F_FLYINGKITE_KITELEFT3 (#213)  durée : 600 ms
+  frame_10  label=kiteLeft4            id=F_FLYINGKITE_KITELEFT4 (#214)  durée : 600 ms
+  frame_11  label=kiteLeft5            id=F_FLYINGKITE_KITELEFT5 (#215)  durée : 600 ms
+  frame_12  label=kiteLeft6            id=F_FLYINGKITE_KITELEFT6 (#216)  durée : 600 ms
+  frame_13  label=kiteLeft7            id=F_FLYINGKITE_KITELEFT7 (#217)  durée : 600 ms
+  frame_14  label=kiteLeft8            id=F_FLYINGKITE_KITELEFT8 (#218)  durée : 600 ms
+  frame_15  label=kiteLeft9            id=F_FLYINGKITE_KITELEFT9 (#219)  durée : 600 ms
+  frame_16  label=kiteLeft10           id=F_FLYINGKITE_KITELEFT10 (#220)  durée : 600 ms
+  frame_17  label=kiteLeft11           id=F_FLYINGKITE_KITELEFT11 (#221)  durée : 600 ms
+  frame_18  label=kiteLeft12           id=F_FLYINGKITE_KITELEFT12 (#222)  durée : 600 ms
+  frame_19  label=kiteLeft13           id=F_FLYINGKITE_KITELEFT13 (#223)  durée : 600 ms
+  frame_20  label=kiteLeft14           id=F_FLYINGKITE_KITELEFT14 (#224)  durée : 600 ms
+  frame_21  label=kiteLeft15           id=F_FLYINGKITE_KITELEFT15 (#225)  durée : 600 ms
+  frame_22  label=kiteLeft16           id=F_FLYINGKITE_KITELEFT16 (#226)  durée : 600 ms
+  frame_23  label=kiteLeft17           id=F_FLYINGKITE_KITELEFT17 (#227)  durée : 600 ms
+  frame_24  label=kiteLeft18           id=F_FLYINGKITE_KITELEFT18 (#228)  durée : 600 ms
+  frame_25  label=kiteLeft19           id=F_FLYINGKITE_KITELEFT19 (#229)  durée : 600 ms
+  frame_26  label=kiteLeft20           id=F_FLYINGKITE_KITELEFT20 (#230)  durée : 600 ms
+  frame_27  label=kiteLeft21           id=F_FLYINGKITE_KITELEFT21 (#231)  durée : 600 ms
+  frame_28  label=kiteLeft22           id=F_FLYINGKITE_KITELEFT22 (#232)  durée : 600 ms
+  frame_29  label=kiteLeft23           id=F_FLYINGKITE_KITELEFT23 (#233)  durée : 600 ms
+  frame_30  label=kiteLeftFast1        id=F_FLYINGKITE_KITELEFTFAST1 (#234)  durée : 600 ms
+  frame_31  label=kiteLeftFast2        id=F_FLYINGKITE_KITELEFTFAST2 (#235)  durée : 600 ms
+  frame_32  label=kiteLeftFast3        id=F_FLYINGKITE_KITELEFTFAST3 (#236)  durée : 600 ms
+  frame_33  label=kiteLeftFast4        id=F_FLYINGKITE_KITELEFTFAST4 (#237)  durée : 600 ms
+  frame_34  label=kiteLeftFast5        id=F_FLYINGKITE_KITELEFTFAST5 (#238)  durée : 600 ms
+  frame_35  label=kiteLeftFast6        id=F_FLYINGKITE_KITELEFTFAST6 (#239)  durée : 600 ms
+  frame_36  label=kiteLeftFast7        id=F_FLYINGKITE_KITELEFTFAST7 (#240)  durée : 600 ms
+  frame_37  label=kiteLeftFast8        id=F_FLYINGKITE_KITELEFTFAST8 (#241)  durée : 600 ms
+  frame_38  label=kiteRight1           id=F_FLYINGKITE_KITERIGHT1 (#242)  durée : 600 ms
+  frame_39  label=kiteRight2           id=F_FLYINGKITE_KITERIGHT2 (#243)  durée : 600 ms
+  frame_40  label=kiteRight3           id=F_FLYINGKITE_KITERIGHT3 (#244)  durée : 600 ms
+  frame_41  label=kiteRight4           id=F_FLYINGKITE_KITERIGHT4 (#245)  durée : 600 ms
+  frame_42  label=kiteRight5           id=F_FLYINGKITE_KITERIGHT5 (#246)  durée : 600 ms
+  frame_43  label=kiteRight6           id=F_FLYINGKITE_KITERIGHT6 (#247)  durée : 600 ms
+  frame_44  label=kiteRight7           id=F_FLYINGKITE_KITERIGHT7 (#248)  durée : 600 ms
+  frame_45  label=kiteRight8           id=F_FLYINGKITE_KITERIGHT8 (#249)  durée : 600 ms
+  frame_46  label=kiteRight9           id=F_FLYINGKITE_KITERIGHT9 (#250)  durée : 600 ms
+  frame_47  label=kiteRight10          id=F_FLYINGKITE_KITERIGHT10 (#251)  durée : 600 ms
+  frame_48  label=kiteRight11          id=F_FLYINGKITE_KITERIGHT11 (#252)  durée : 600 ms
+  frame_49  label=kiteRight12          id=F_FLYINGKITE_KITERIGHT12 (#253)  durée : 600 ms
+  frame_50  label=kiteRight13          id=F_FLYINGKITE_KITERIGHT13 (#254)  durée : 600 ms
+  frame_51  label=kiteRight14          id=F_FLYINGKITE_KITERIGHT14 (#255)  durée : 600 ms
+  frame_52  label=kiteRight15          id=F_FLYINGKITE_KITERIGHT15 (#256)  durée : 600 ms
+  frame_53  label=kiteRight16          id=F_FLYINGKITE_KITERIGHT16 (#257)  durée : 600 ms
+  frame_54  label=kiteRight17          id=F_FLYINGKITE_KITERIGHT17 (#258)  durée : 600 ms
+  frame_55  label=kiteRight18          id=F_FLYINGKITE_KITERIGHT18 (#259)  durée : 600 ms
+  frame_56  label=kiteRight19          id=F_FLYINGKITE_KITERIGHT19 (#260)  durée : 600 ms
+  frame_57  label=kiteRight20          id=F_FLYINGKITE_KITERIGHT20 (#261)  durée : 600 ms
+  frame_58  label=kiteRight21          id=F_FLYINGKITE_KITERIGHT21 (#262)  durée : 600 ms
+  frame_59  label=kiteRight22          id=F_FLYINGKITE_KITERIGHT22 (#263)  durée : 600 ms
+  frame_60  label=kiteRight23          id=F_FLYINGKITE_KITERIGHT23 (#264)  durée : 600 ms
+  frame_61  label=kiteRightFast1       id=F_FLYINGKITE_KITERIGHTFAST1 (#265)  durée : 600 ms
+  frame_62  label=kiteRightFast2       id=F_FLYINGKITE_KITERIGHTFAST2 (#266)  durée : 600 ms
+  frame_63  label=kiteRightFast3       id=F_FLYINGKITE_KITERIGHTFAST3 (#267)  durée : 600 ms
+  frame_64  label=kiteRightFast4       id=F_FLYINGKITE_KITERIGHTFAST4 (#268)  durée : 600 ms
+  frame_65  label=kiteRightFast5       id=F_FLYINGKITE_KITERIGHTFAST5 (#269)  durée : 600 ms
+  frame_66  label=kiteRightFast6       id=F_FLYINGKITE_KITERIGHTFAST6 (#270)  durée : 600 ms
+  frame_67  label=kiteRightFast7       id=F_FLYINGKITE_KITERIGHTFAST7 (#271)  durée : 600 ms
+  frame_68  label=kiteRightFast8       id=F_FLYINGKITE_KITERIGHTFAST8 (#272)  durée : 600 ms
+  frame_69  label=kiteRightFast9       id=F_FLYINGKITE_KITERIGHTFAST9 (#273)  durée : 600 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - flyKite() normal (boucle) : kiteLeft1..23 à 600 ms, BLANK 8000, kiteRight1..23 à 600 ms, BLANK 8000
+  - flyKite(true) rapide (boucle) : kiteLeftFast1..8 à 600 ms, BLANK 3000, kiteRightFast1..9 à 600 ms, BLANK 3000
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

@@ -1,0 +1,24 @@
+Animation : A_STUDY  (nom source : "study", index ANIMS[20])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 10
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=studyStand           id=F_STUDY_STUDYSTAND (#195)  durée : image fixe ; 1000 ms puis 1500 ms dans studyAsk()
+  frame_02  label=studyAskHistory      id=F_STUDY_STUDYASKHISTORY (#196)  durée : 2500 ms
+  frame_03  label=studyAskMaths        id=F_STUDY_STUDYASKMATHS (#197)  durée : 2500 ms
+  frame_04  label=studyAskEnglish      id=F_STUDY_STUDYASKENGLISH (#198)  durée : 2500 ms
+  frame_05  label=studyAnswerHistory   id=F_STUDY_STUDYANSWERHISTORY (#199)  durée : 2000 ms
+  frame_06  label=studyAnswerMaths     id=F_STUDY_STUDYANSWERMATHS (#200)  durée : 3500 ms
+  frame_07  label=studyAnswerEnglish   id=F_STUDY_STUDYANSWERENGLISH (#201)  durée : 2500 ms
+  frame_08  label=studySleep1          id=F_STUDY_STUDYSLEEP1 (#202)  durée : 2000 ms
+  frame_09  label=studySleep2          id=F_STUDY_STUDYSLEEP2 (#203)  durée : 2000 ms
+  frame_10  label=studyAwake           id=F_STUDY_STUDYAWAKE (#204)  durée : 500 ms (image fixe après pas, puis retour à l'étude)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - study() : studyStand fixe
+  - studyAsk() (après pas, une fois) : studyStand 1000, studyAsk<matière> 2500, studyStand 1500, studyAnswer<matière> 2000/3500/2500 (histoire/maths/anglais)
+  - sommeil d'étude (boucle) : studySleep1 2000, studySleep2 2000 ; après pas : studyAwake 500
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

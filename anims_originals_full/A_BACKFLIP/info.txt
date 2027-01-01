@@ -1,0 +1,17 @@
+Animation : A_BACKFLIP  (nom source : "backflip", index ANIMS[12])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 5
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=stand                id=F_BACKFLIP_STAND (#47)  durée : 1500 ms (2000 ms en fin)
+  frame_02  label=charge               id=F_BACKFLIP_CHARGE (#48)  durée : 500 ms
+  frame_03  label=jump1                id=F_BACKFLIP_JUMP1 (#49)  durée : 500 ms
+  frame_04  label=jump2                id=F_BACKFLIP_JUMP2 (#50)  durée : 500 ms
+  frame_05  label=jump3                id=F_BACKFLIP_JUMP3 (#51)  durée : 500 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - backflip (une fois) : BLANK 500, stand 1500, charge 500, jump1 500, jump2 500, jump3 500, charge 500, stand 2000
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

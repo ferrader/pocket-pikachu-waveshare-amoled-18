@@ -1,0 +1,17 @@
+Animation : A_GIFT  (nom source : "gift", index ANIMS[37])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 5
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=base                 id=F_GIFT_BASE (#351)  durée : pas de durée propre (voir séquences ci-dessous)
+  frame_02  label=sleeping             id=F_GIFT_SLEEPING (#352)  durée : pas de durée propre (voir séquences ci-dessous)
+  frame_03  label=give                 id=F_GIFT_GIVE (#353)  durée : pas de durée propre (voir séquences ci-dessous)
+  frame_04  label=notEnouff            id=F_GIFT_NOTENOUFF (#354)  durée : calque ; le message « pas assez » déclenche un délai de 500 ms
+  frame_05  label=whereIsPikachu       id=F_GIFT_WHEREISPIKACHU (#355)  durée : pas de durée propre (voir séquences ci-dessous)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - écran cadeau : calques superposés (base + give / notEnouff), sleeping et whereIsPikachu en image fixe : image fixe d'écran/menu (pas de durée : affichée tant que l'écran est actif)
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

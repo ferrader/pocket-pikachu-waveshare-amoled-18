@@ -1,0 +1,16 @@
+Animation : A_HAPPY1  (nom source : "happy1", index ANIMS[8])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 4
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=happyStand           id=F_HAPPY1_HAPPYSTAND (#33)  durée : 1500 ms (500 ms en fin)
+  frame_02  label=happyStartScream     id=F_HAPPY1_HAPPYSTARTSCREAM (#34)  durée : 500 ms
+  frame_03  label=scream1              id=F_HAPPY1_SCREAM1 (#35)  durée : 1000 ms
+  frame_04  label=scream2              id=F_HAPPY1_SCREAM2 (#36)  durée : 1500 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - yawnAnim() (une fois) : happyStand 1500, happyStartScream 500, scream1 1000, scream2 1500, scream1 1000, scream2 1500, scream1 1000, happyStartScream 500, happyStand 500
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

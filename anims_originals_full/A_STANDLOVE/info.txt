@@ -1,0 +1,19 @@
+Animation : A_STANDLOVE  (nom source : "standLove", index ANIMS[1])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 6
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=tailLeftDown         id=F_STANDLOVE_TAILLEFTDOWN (#5)  durée : 333 ms
+  frame_02  label=tailLeftUp           id=F_STANDLOVE_TAILLEFTUP (#6)  durée : 333 ms
+  frame_03  label=tailRightDown        id=F_STANDLOVE_TAILRIGHTDOWN (#7)  durée : 333 ms
+  frame_04  label=tailRightUp          id=F_STANDLOVE_TAILRIGHTUP (#8)  durée : 333 ms
+  frame_05  label=helloLeft            id=F_STANDLOVE_HELLOLEFT (#9)  durée : 500 ms
+  frame_06  label=helloRight           id=F_STANDLOVE_HELLORIGHT (#10)  durée : 500 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - standLove() (boucle) : tailRightUp 333 x7, tailRightDown 333, tailLeftDown 333, tailLeftUp 333 x9, tailLeftDown 333, tailRightDown 333
+  - standLoveLook() (après pas, une fois) : helloLeft 500, helloRight 500, helloLeft 500, helloRight 500, puis standLove()
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

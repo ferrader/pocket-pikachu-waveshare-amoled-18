@@ -1,0 +1,15 @@
+Animation : A_SANDCASTLE  (nom source : "sandcastle", index ANIMS[25])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 2
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=sand1                id=F_SANDCASTLE_SAND1 (#293)  durée : 2000 ms (500 ms après pas)
+  frame_02  label=sand2                id=F_SANDCASTLE_SAND2 (#294)  durée : 2000 ms (500 ms après pas)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - sandcastle() (boucle) : sand1 2000, sand2 2000
+  - sandcastle(true) après pas, pendant 6000 ms : sand1 500, sand2 500
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

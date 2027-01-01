@@ -1,0 +1,16 @@
+Animation : A_STANDBASIC  (nom source : "standBasic", index ANIMS[3])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 3
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=stand                id=F_STANDBASIC_STAND (#19)  durée : 3000 ms
+  frame_02  label=look                 id=F_STANDBASIC_LOOK (#20)  durée : image fixe (après pas : affichée 500 ms après le pas, jusqu'au retour à 3000 ms)
+  frame_03  label=extend               id=F_STANDBASIC_EXTEND (#21)  durée : 1000 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - standBasic() (boucle) : stand 3000, extend 1000
+  - après pas : still(look) au bout de 500 ms, retour à basicAnim() au bout de 3000 ms
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

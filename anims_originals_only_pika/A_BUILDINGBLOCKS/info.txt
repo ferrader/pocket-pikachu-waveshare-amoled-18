@@ -1,0 +1,18 @@
+Animation : A_BUILDINGBLOCKS  (nom source : "buildingBlocks", index ANIMS[27])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 5
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=hold                 id=F_BUILDINGBLOCKS_HOLD (#298)  durée : 1200 ms
+  frame_02  label=try                  id=F_BUILDINGBLOCKS_TRY (#299)  durée : 1200 ms
+  frame_03  label=holdTry              id=F_BUILDINGBLOCKS_HOLDTRY (#300)  durée : 125 ms (1200 ms / 1000 ms en fin de cycle)
+  frame_04  label=shake                id=F_BUILDINGBLOCKS_SHAKE (#301)  durée : 125 ms
+  frame_05  label=fall                 id=F_BUILDINGBLOCKS_FALL (#302)  durée : 3000 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - buildingBlocks() (boucle) : hold 1200, try 1200, [holdTry 125, shake 125] x4 (holdTry,shake,... 8 images), holdTry 1200
+  - buildingBlocksThrow() (après pas, une fois) : holdTry/shake alternés à 125 ms (17 images), holdTry 1000, fall 3000
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

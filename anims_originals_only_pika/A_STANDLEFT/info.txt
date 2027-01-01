@@ -1,0 +1,13 @@
+Animation : A_STANDLEFT  (nom source : "standLeft", index ANIMS[5])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 1
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=standLeft            id=F_STANDLEFT (#25)  durée : 500 ms (clignotement avec écran vide 500 ms)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - leftAnim() (boucle) : standLeft 500, BLANK 500
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

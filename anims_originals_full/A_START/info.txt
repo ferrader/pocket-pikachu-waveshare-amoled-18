@@ -1,0 +1,18 @@
+Animation : A_START  (nom source : "start", index ANIMS[0])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 5
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=words                id=F_START_WORDS (#0)  durée : aucune séquence trouvée (non affichée telle quelle dans pet.cpp)
+  frame_02  label=leftGiggle           id=F_START_LEFTGIGGLE (#1)  durée : 250 ms (1000 ms pour la dernière de la boucle)
+  frame_03  label=rightGigle           id=F_START_RIGHTGIGLE (#2)  durée : 250 ms
+  frame_04  label=pop1                 id=F_START_POP1 (#3)  durée : 800 ms
+  frame_05  label=pop2                 id=F_START_POP2 (#4)  durée : 500 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - pokeInit() (boucle) : leftGiggle 250 x3, rightGigle 250, leftGiggle 250, rightGigle 250, leftGiggle 1000
+  - hatch() (une fois) : BLANK 200, pop1 800, pop2 500, BLANK 1500
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

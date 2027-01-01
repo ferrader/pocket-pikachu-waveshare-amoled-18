@@ -1,0 +1,48 @@
+Animation : A_ROLLINGBALL  (nom source : "rollingBall", index ANIMS[17])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 36
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=rollingLeft1         id=F_ROLLINGBALL_ROLLINGLEFT1 (#101)  durée : 500 ms
+  frame_02  label=rollingLeft2         id=F_ROLLINGBALL_ROLLINGLEFT2 (#102)  durée : 500 ms
+  frame_03  label=rollingLeft3         id=F_ROLLINGBALL_ROLLINGLEFT3 (#103)  durée : 500 ms
+  frame_04  label=rollingLeft4         id=F_ROLLINGBALL_ROLLINGLEFT4 (#104)  durée : 500 ms
+  frame_05  label=rollingLeft5         id=F_ROLLINGBALL_ROLLINGLEFT5 (#105)  durée : 500 ms
+  frame_06  label=rollingLeft6         id=F_ROLLINGBALL_ROLLINGLEFT6 (#106)  durée : 500 ms
+  frame_07  label=rollingLeft7         id=F_ROLLINGBALL_ROLLINGLEFT7 (#107)  durée : 500 ms
+  frame_08  label=rollingLeft8         id=F_ROLLINGBALL_ROLLINGLEFT8 (#108)  durée : 500 ms
+  frame_09  label=rollingLeft9         id=F_ROLLINGBALL_ROLLINGLEFT9 (#109)  durée : 500 ms
+  frame_10  label=rollingLeft10        id=F_ROLLINGBALL_ROLLINGLEFT10 (#110)  durée : 500 ms
+  frame_11  label=rollingLeft11        id=F_ROLLINGBALL_ROLLINGLEFT11 (#111)  durée : 500 ms
+  frame_12  label=rollingLeft12        id=F_ROLLINGBALL_ROLLINGLEFT12 (#112)  durée : 500 ms
+  frame_13  label=rollingLeft13        id=F_ROLLINGBALL_ROLLINGLEFT13 (#113)  durée : 500 ms
+  frame_14  label=rollingLeft14        id=F_ROLLINGBALL_ROLLINGLEFT14 (#114)  durée : 500 ms
+  frame_15  label=rollingLeft15        id=F_ROLLINGBALL_ROLLINGLEFT15 (#115)  durée : 500 ms
+  frame_16  label=rollingLeft16        id=F_ROLLINGBALL_ROLLINGLEFT16 (#116)  durée : 500 ms
+  frame_17  label=rollingLeft17        id=F_ROLLINGBALL_ROLLINGLEFT17 (#117)  durée : 500 ms
+  frame_18  label=rollingLeft18        id=F_ROLLINGBALL_ROLLINGLEFT18 (#118)  durée : 500 ms
+  frame_19  label=rollingRight1        id=F_ROLLINGBALL_ROLLINGRIGHT1 (#119)  durée : 500 ms
+  frame_20  label=rollingRight2        id=F_ROLLINGBALL_ROLLINGRIGHT2 (#120)  durée : 500 ms
+  frame_21  label=rollingRight3        id=F_ROLLINGBALL_ROLLINGRIGHT3 (#121)  durée : 500 ms
+  frame_22  label=rollingRight4        id=F_ROLLINGBALL_ROLLINGRIGHT4 (#122)  durée : 500 ms
+  frame_23  label=rollingRight5        id=F_ROLLINGBALL_ROLLINGRIGHT5 (#123)  durée : 500 ms
+  frame_24  label=rollingRight6        id=F_ROLLINGBALL_ROLLINGRIGHT6 (#124)  durée : 500 ms
+  frame_25  label=rollingRight7        id=F_ROLLINGBALL_ROLLINGRIGHT7 (#125)  durée : 500 ms
+  frame_26  label=rollingRight8        id=F_ROLLINGBALL_ROLLINGRIGHT8 (#126)  durée : 500 ms
+  frame_27  label=rollingRight9        id=F_ROLLINGBALL_ROLLINGRIGHT9 (#127)  durée : 500 ms
+  frame_28  label=rollingRight10       id=F_ROLLINGBALL_ROLLINGRIGHT10 (#128)  durée : 500 ms
+  frame_29  label=rollingRight11       id=F_ROLLINGBALL_ROLLINGRIGHT11 (#129)  durée : 500 ms
+  frame_30  label=rollingRight12       id=F_ROLLINGBALL_ROLLINGRIGHT12 (#130)  durée : 500 ms
+  frame_31  label=rollingRight13       id=F_ROLLINGBALL_ROLLINGRIGHT13 (#131)  durée : 500 ms
+  frame_32  label=rollingRight14       id=F_ROLLINGBALL_ROLLINGRIGHT14 (#132)  durée : 500 ms
+  frame_33  label=rollingRight15       id=F_ROLLINGBALL_ROLLINGRIGHT15 (#133)  durée : 500 ms
+  frame_34  label=rollingRight16       id=F_ROLLINGBALL_ROLLINGRIGHT16 (#134)  durée : 500 ms
+  frame_35  label=rollingRight17       id=F_ROLLINGBALL_ROLLINGRIGHT17 (#135)  durée : 500 ms
+  frame_36  label=rollingRight18       id=F_ROLLINGBALL_ROLLINGRIGHT18 (#136)  durée : 500 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - rollingBall (une fois) : rollingLeft1..18 à 500 ms, BLANK 10000, rollingRight1..18 à 500 ms, BLANK 6000
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

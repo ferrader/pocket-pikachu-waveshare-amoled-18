@@ -1,0 +1,29 @@
+Animation : AOC_SLEEP  (nom source : "sleep", index ANIMS[28])
+Thème : Original colorisé (version couleur générée automatiquement à partir du thème Original monochrome)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 8
+Taille : 36 x 30 pixels (fichiers PNG couleur agrandis x8 : 288 x 240 ; PPM couleur à la taille native)
+
+Images :
+  AOC_SLEEP_frame_01  label=goingToSleep         id=F_SLEEP_GOINGTOSLEEP (#303)  durée : 2000 ms
+  AOC_SLEEP_frame_02  label=enteringBed          id=F_SLEEP_ENTERINGBED (#304)  durée : 1000 ms (4000 ms en image fixe au réveil après pas)
+  AOC_SLEEP_frame_03  label=sideSleep            id=F_SLEEP_SIDESLEEP (#305)  durée : 1200 ms
+  AOC_SLEEP_frame_04  label=sideSleep2           id=F_SLEEP_SIDESLEEP2 (#306)  durée : 1200 ms
+  AOC_SLEEP_frame_05  label=frontSleep           id=F_SLEEP_FRONTSLEEP (#307)  durée : 1200 ms
+  AOC_SLEEP_frame_06  label=frontSleep2          id=F_SLEEP_FRONTSLEEP2 (#308)  durée : 1200 ms
+  AOC_SLEEP_frame_07  label=backSleep            id=F_SLEEP_BACKSLEEP (#309)  durée : 1200 ms
+  AOC_SLEEP_frame_08  label=backSleep2           id=F_SLEEP_BACKSLEEP2 (#310)  durée : 1200 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - coucher (une fois) : goingToSleep 2000, enteringBed 1000
+  - sleepLoop() (boucle) : <position>Sleep 1200, <position>Sleep2 1200 (position front / side / back tirée au sort)
+  - après 15 pas : still(enteringBed), décision au bout de 4000 ms
+
+BLANK = écran vide (ce n'est pas une image de l'animation).
+
+Colorisation :
+  Original : anims_originals_full/A_SLEEP/ (8 images)
+  GIF modèle : anims_colors_gifs/PikachuSleeps_color.gif
+  Palette : blanc #FFFFFF (fond), noir #000000 (contours, yeux), jaune #FFEF39 (Pikachu), brun #7B524A (meubles et objets)
+  Méthode : mode strict — seules les zones entièrement fermées par le contour noir sont colorées, une seule couleur par zone (aucun débordement hors contour fermé) ; tout le reste reste blanc
+  Correction 2027-01-01 : couverture (dôme au-dessus de Pikachu, ou couverture repoussée à l'image 02) en rouge #E83A3A ; bordure du futon et matelas inchangés (images 01-08)

@@ -1,0 +1,21 @@
+Animation : A_STANDLIKE  (nom source : "standLike", index ANIMS[2])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 8
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=left                 id=F_STANDLIKE_LEFT (#11)  durée : 500 ms
+  frame_02  label=backRight            id=F_STANDLIKE_BACKRIGHT (#12)  durée : 500 ms
+  frame_03  label=backLeft             id=F_STANDLIKE_BACKLEFT (#13)  durée : 500 ms
+  frame_04  label=right                id=F_STANDLIKE_RIGHT (#14)  durée : 500 ms
+  frame_05  label=lookLeft             id=F_STANDLIKE_LOOKLEFT (#15)  durée : 600 ms
+  frame_06  label=lookRight            id=F_STANDLIKE_LOOKRIGHT (#16)  durée : 600 ms
+  frame_07  label=happyStand1          id=F_STANDLIKE_HAPPYSTAND1 (#17)  durée : 2000 ms
+  frame_08  label=happyStand2          id=F_STANDLIKE_HAPPYSTAND2 (#18)  durée : 2000 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - standLike() (boucle) : left 500 x6, backRight 500, backLeft 500, right 500 x7, backLeft 500, backRight 500
+  - standLikeLook() (après pas) : lookLeft 600, lookRight 600, happyStand1 2000, happyStand2 2000, puis boucle happyStand1 2000 / happyStand2 2000
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

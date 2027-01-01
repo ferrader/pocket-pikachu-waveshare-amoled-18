@@ -1,0 +1,22 @@
+Animation : AOC_LETTER  (nom source : "letter", index ANIMS[13])
+Thème : Original colorisé (version couleur générée automatiquement à partir du thème Original monochrome)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 3
+Taille : 36 x 30 pixels (fichiers PNG couleur agrandis x8 : 288 x 240 ; PPM couleur à la taille native)
+
+Images :
+  AOC_LETTER_frame_01  label=write1               id=F_LETTER_WRITE1 (#52)  durée : 600 ms
+  AOC_LETTER_frame_02  label=write2               id=F_LETTER_WRITE2 (#53)  durée : 600 ms
+  AOC_LETTER_frame_03  label=letter               id=F_LETTER_LETTER (#54)  durée : 4000 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - writingLetter() : write1 600 / write2 600 en boucle pendant 16 000 ms, puis letter 4000
+
+BLANK = écran vide (ce n'est pas une image de l'animation).
+
+Colorisation :
+  Original : anims_originals_full/A_LETTER/ (3 images)
+  GIF modèle : anims_colors_gifs/WritingName_color.gif
+  Palette : blanc #FFFFFF (fond), noir #000000 (contours, yeux), jaune #FFEF39 (Pikachu), brun #7B524A (meubles et objets)
+  Méthode : mode strict — seules les zones entièrement fermées par le contour noir sont colorées, une seule couleur par zone (aucun débordement hors contour fermé) ; tout le reste reste blanc
+  Texte / chiffres (image(s) 03) : laissé en noir sur blanc, sans remplissage

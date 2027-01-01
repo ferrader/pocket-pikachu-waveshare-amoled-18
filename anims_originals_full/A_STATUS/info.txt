@@ -1,0 +1,17 @@
+Animation : A_STATUS  (nom source : "status", index ANIMS[33])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 5
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=left                 id=F_STATUS_LEFT (#335)  durée : pas de durée (voir ci-dessous)
+  frame_02  label=mad                  id=F_STATUS_MAD (#336)  durée : pas de durée (voir ci-dessous)
+  frame_03  label=ok                   id=F_STATUS_OK (#337)  durée : pas de durée (voir ci-dessous)
+  frame_04  label=likes                id=F_STATUS_LIKES (#338)  durée : pas de durée (voir ci-dessous)
+  frame_05  label=loves                id=F_STATUS_LOVES (#339)  durée : pas de durée (voir ci-dessous)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - écran de statut : une image selon l'amitié (friendState()) : image fixe d'écran/menu (pas de durée : affichée tant que l'écran est actif)
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

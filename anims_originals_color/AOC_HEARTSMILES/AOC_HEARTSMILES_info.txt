@@ -1,0 +1,23 @@
+Animation : AOC_HEARTSMILES  (nom source : "heartSmiles", index ANIMS[11])
+Thème : Original colorisé (version couleur générée automatiquement à partir du thème Original monochrome)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 3
+Taille : 36 x 30 pixels (fichiers PNG couleur agrandis x8 : 288 x 240 ; PPM couleur à la taille native)
+
+Images :
+  AOC_HEARTSMILES_frame_01  label=stand                id=F_HEARTSMILES_STAND (#44)  durée : 1000 ms
+  AOC_HEARTSMILES_frame_02  label=loveRight            id=F_HEARTSMILES_LOVERIGHT (#45)  durée : 1000 ms
+  AOC_HEARTSMILES_frame_03  label=loveLeft             id=F_HEARTSMILES_LOVELEFT (#46)  durée : 1000 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - heartSmiles (une fois) : stand 1000, loveRight 1000, stand 1000, loveLeft 1000, stand 1000, loveRight 1000, stand 1000
+
+BLANK = écran vide (ce n'est pas une image de l'animation).
+
+Colorisation :
+  Original : anims_originals_full/A_HEARTSMILES/ (3 images)
+  GIF modèle : anims_colors_gifs/VeryFriendlyPikachu_color.gif
+  Palette : blanc #FFFFFF (fond), noir #000000 (contours, yeux), jaune #FFEF39 (Pikachu), brun #7B524A (meubles et objets)
+  Méthode : mode strict — seules les zones entièrement fermées par le contour noir sont colorées, une seule couleur par zone (aucun débordement hors contour fermé) ; tout le reste reste blanc
+  Correction 2027-01-01 : aucune modification : le cœur est entièrement noir dans le PBM source (aucun pixel intérieur), il ne peut pas être colorié en rouge sans modifier les contours
+  Cœur : rouge #E83A3A (tracé du cœur, entièrement noir dans l'original, recolorié en rouge dans frame_02 et frame_03 ; frame_01 n'a pas de cœur) — 2027-01-01

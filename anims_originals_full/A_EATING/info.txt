@@ -1,0 +1,26 @@
+Animation : A_EATING  (nom source : "eating", index ANIMS[29])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 13
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=eatingToast          id=F_EATING_EATINGTOAST (#311)  durée : 500 ms
+  frame_02  label=nomnomToast          id=F_EATING_NOMNOMTOAST (#312)  durée : 500 ms
+  frame_03  label=nomnomToast2         id=F_EATING_NOMNOMTOAST2 (#313)  durée : 500 ms
+  frame_04  label=eatingOnigiri        id=F_EATING_EATINGONIGIRI (#314)  durée : 500 ms
+  frame_05  label=nonomOnigiri         id=F_EATING_NONOMONIGIRI (#315)  durée : 500 ms
+  frame_06  label=nonomOnigiri2        id=F_EATING_NONOMONIGIRI2 (#316)  durée : 500 ms
+  frame_07  label=eatingChopsticks     id=F_EATING_EATINGCHOPSTICKS (#317)  durée : 500 ms
+  frame_08  label=nomnomChopsticks     id=F_EATING_NOMNOMCHOPSTICKS (#318)  durée : 500 ms
+  frame_09  label=nomnomChopsticks2    id=F_EATING_NOMNOMCHOPSTICKS2 (#319)  durée : 500 ms
+  frame_10  label=angryOnigiri         id=F_EATING_ANGRYONIGIRI (#320)  durée : 2000 ms
+  frame_11  label=angryToast           id=F_EATING_ANGRYTOAST (#321)  durée : 2000 ms
+  frame_12  label=angry2               id=F_EATING_ANGRY2 (#322)  durée : 750 ms
+  frame_13  label=angry3               id=F_EATING_ANGRY3 (#323)  durée : 2500 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - eating() : BLANK 500, eating<X> 500, nomnom<X> 500, nomnom<X>2 500, nomnom<X> 500, puis boucle eating<X> 500, nomnom<X> 500, nomnom<X>2 500, nomnom<X> 500 (X = Toast / Onigiri / Chopsticks)
+  - eatingThrowTable() (après 15 pas) : angry<Toast|Onigiri> 2000, angry2 750, angry3 2500
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

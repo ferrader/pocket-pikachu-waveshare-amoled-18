@@ -1,0 +1,15 @@
+Animation : A_GAME_ROULETTE3_PIKA  (nom source : "game.roulette3.pika", index ANIMS[49])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 3
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=pikaCome             id=F_GAME_ROULETTE3_PIKA_PIKACOME (#395)  durée : pas de durée (voir ci-dessous)
+  frame_02  label=pika                 id=F_GAME_ROULETTE3_PIKA_PIKA (#396)  durée : pas de durée (voir ci-dessous)
+  frame_03  label=pikaGone             id=F_GAME_ROULETTE3_PIKA_PIKAGONE (#397)  durée : pas de durée (voir ci-dessous)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - symbole du rouleau 3 : les 3 phases (arrivée / centré / départ) défilent à 174 ms par pas (REEL_MS[2]) pendant la rotation
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

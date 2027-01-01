@@ -43,13 +43,6 @@ enum class St : uint8_t {   // animStatus de l'original quand Mode == PET
   NightView,  // thème Color (hors VTest), reach300, 20 h, bain et brossage faits : nightView()
   GiftColor   // thème Color (hors VTest) : réaction au cadeau, animation couleur une fois (giftColorAnim())
 };
-const char* const ST_NAMES[] = {
-  "none", "stand", "standMad", "standLike", "standLove", "left", "backFromLeft", "sleeping",
-  "eating", "brushTeeth", "bathTime", "licking", "sandcastle", "reading", "watchTV", "computer",
-  "buildingBlocks", "studying", "sleepStudying", "flyKite", "flyKiteFast", "playingRC",
-  "playingYoyo", "walking", "yawnHappy", "tongueAnim", "happySteps", "heartSmiles",
-  "writeLetter", "backFlip", "piano", "flying", "diving", "rollingBall", "playingHorn", "busy",
-  "nightView", "giftColor"};
 
 Mode mode = Mode::OFF;
 St st = St::None;
@@ -2250,14 +2243,21 @@ void showEcoSetting() {
   drawText(D.eco ? "ON" : "OFF", 5, 16);
 }
 // Page THEME (après ECO), même mise en page : en-tête OPTIONS, « > THEME » puis « Original »,
-// « Color », « Dark » ou « VTest » en dessous. B fait défiler Original -> Color -> Dark ->
-// VTest -> Original ; la palette change aussitôt. Color (D.vColorTheme) : palette Original +
-// animations couleur de Pikachu. VTest : Color + D.vTestTheme (Juice seule).
+// « Remaster », « Ultimate », « Color », « Dark » ou « VTest » en dessous. B fait défiler
+// Original -> Remaster -> Ultimate -> Color -> Dark -> VTest -> Original ; Ultimate : mode
+// Remaster ou Color tiré au démarrage (storage::drawUltimate()), gardé toute la session ;
+// « Ultimate » (29 colonnes) écrit à x = 3 comme « Remaster ». La palette change aussitôt. Remaster
+// (D.remasterTheme) : thème Original à l'identique, images colorisées (anims_remaster.*) là où
+// elles existent ; « Remaster » (33 colonnes) écrit à x = 3 comme « LIMITLESS » pour tenir
+// dans la grille. Color (D.vColorTheme) : palette Original + animations couleur de Pikachu.
+// VTest : Color + D.vTestTheme (Juice seule).
 void showThemeSetting() {
   still(BLANK);
   drawSettingsHeader();                                     // en-tête (sans curseur ni flèche)
   blitRect(F_SETTINGSBACKUP_SOUND, 0, 17, 3, 3, 0, 9);       // curseur « > »
   drawText("THEME", 5, 8);
+  if (D.ultimateTheme) { drawText("Ultimate", 3, 16); return; }   // 29 colonnes, même x que Remaster
+  if (storage::remasterOn()) { drawText("Remaster", 3, 16); return; }
   drawText(vTestOn() ? "VTest" : (D.vColorTheme ? "Color" : (D.darkTheme ? "Dark" : "Original")), 5, 16);
 }
 // Page WIFI MODE (après THEME, avant WIFI) : en-tête OPTIONS, « > WIFI » puis « MODE » et
@@ -3080,11 +3080,14 @@ void onB() {
         showSettings();
       }
       else if (setSel == SET_THEME) {
-        if (vTestOn()) { D.vTestTheme = false; D.vColorTheme = false; D.darkTheme = false; }   // VTest -> Original
-        else if (D.vColorTheme) { D.vColorTheme = false; D.vTestTheme = false; D.darkTheme = true; } // Color -> Dark
-        else if (D.darkTheme) { D.darkTheme = false; D.vColorTheme = true; D.vTestTheme = true; }    // Dark -> VTest
-        else { D.vColorTheme = true; D.vTestTheme = false; D.darkTheme = false; }                    // Original -> Color
+        if (D.ultimateTheme) { D.ultimateTheme = false; D.vColorTheme = true; D.vTestTheme = false; D.darkTheme = false; D.remasterTheme = false; } // Ultimate -> Color
+        else if (vTestOn()) { D.vTestTheme = false; D.vColorTheme = false; D.darkTheme = false; D.remasterTheme = false; } // VTest -> Original
+        else if (D.vColorTheme) { D.vColorTheme = false; D.vTestTheme = false; D.darkTheme = true; D.remasterTheme = false; } // Color -> Dark
+        else if (D.darkTheme) { D.darkTheme = false; D.vColorTheme = true; D.vTestTheme = true; D.remasterTheme = false; }    // Dark -> VTest
+        else if (D.remasterTheme) { D.ultimateTheme = true; storage::applyUltimate(); } // Remaster -> Ultimate (mode tiré au boot)
+        else { D.remasterTheme = true; D.vColorTheme = false; D.vTestTheme = false; D.darkTheme = false; }                  // Original -> Remaster
         lcd::setDarkTheme(storage::darkPalette());   // redessin complet avec la nouvelle palette
+        lcd::setRemaster(storage::remasterOn());     // Remaster : images colorisées (redessin complet)
         storage::saveNow();
         showSettings();
       }
@@ -3372,6 +3375,14 @@ void begin(bool askClockSetting) {
   lcd::setBacklight(true);
   if (askClockSetting) { startClockSetting(); return; }
   if (!D.initDone) { restartTamagotchi(); return; }
+  if (D.ultimateTheme) {
+    // Thème Ultimate : mode tiré affiché brièvement (une seule fois, au démarrage).
+    still(BLANK);
+    drawTextCentered("Ultimate", 8);
+    drawTextCentered(D.vColorTheme ? "Color" : "Remaster", 17);
+    lcd::present();
+    delay(1500);
+  }
   switchOff();
   wake();
 }
@@ -3395,15 +3406,6 @@ void startClockSetting() {
 }
 
 bool isRinging() { return ringing || timerRinging; }   // alarme ou minuteur
-
-const char* statusName() {
-  static const char* const M[] = {"off", "restart", "pokeball", "pet", "clock", "clockSet", "state",
-                                  "gift", "settings", "settingsRel", "settingsDiff", "end", "game",
-                                  "alarm", "alarmSet", "timer", "timerSet", "tzone", "tzoneSet"};
-  static char buf[48];
-  snprintf(buf, sizeof(buf), "%s/%s", M[(int)mode], ST_NAMES[(int)st]);
-  return buf;
-}
 
 void onEvent(Ev e) {
   if (e == Ev::NONE) return;

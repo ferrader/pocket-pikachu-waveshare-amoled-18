@@ -1,144 +1,178 @@
-# Pocket Pikachu – Waveshare ESP32-S3-Touch-AMOLED-1.8 (color)
+# Pocket Pikachu – Waveshare ESP32-S3-Touch-AMOLED-1.8
 
-A personal port of the web emulator
-[Pocket-pikachu-emulator](https://github.com/Alberto-rp/Pocket-pikachu-emulator) (a Pikachu
-pedometer / virtual pet) to the **Waveshare ESP32-S3-Touch-AMOLED-1.8** board (ESP32-S3,
-1.8″ AMOLED, 368 × 448). Written in C++ with the Arduino framework and PlatformIO. The original
-36 × 30 pixel LCD is drawn on the AMOLED with 10 × 10 px pixels; board-specific code is isolated
-in `src/board_waveshare.*`.
+A Pikachu pedometer / virtual pet running on an ESP32 board with a **Waveshare 1.8″ AMOLED**
+touch screen. It is a personal port of the web emulator
+[Pocket-pikachu-emulator](https://github.com/Alberto-rp/Pocket-pikachu-emulator), written in C++
+with the Arduino framework and built with PlatformIO.
 
-This port adds **color animations** (four-color palette: white, black, yellow, brown) that
-replace Pikachu's original monochrome frames when the **Color** theme is selected.
+![Pocket Pikachu](images/IMG_20261221_203523_recadre.jpg)
 
-## Documentation
+## Hardware
 
-- [Animation behavior diagram](images/behavior_diagram_en.svg) (`images/behavior_diagram_en.svg`)
-- Original frame → color animation mapping:
-  [`docs/COMPARAISON_ANIMATIONS.md`](docs/COMPARAISON_ANIMATIONS.md) ·
-  [`docs/COMPARAISON_ANIMATIONS.pdf`](docs/COMPARAISON_ANIMATIONS.pdf)
-- Gift reactions in each theme:
-  [`docs/COMPARAISON_GIFT.md`](docs/COMPARAISON_GIFT.md) ·
-  [`docs/COMPARAISON_GIFT.pdf`](docs/COMPARAISON_GIFT.pdf)
+- **Waveshare ESP32-S3-Touch-AMOLED-1.8**: ESP32-S3R8, 16 MB QIO flash, 8 MB octal PSRAM.
+- **Display**: 1.8″ QSPI AMOLED, 368 × 448, CO5300 controller by default (`WS_USE_CO5300` in
+  `src/board_waveshare.h`, set it to `0` for an SH8601).
+- On the shared I2C bus: FT3168 touch panel, AXP2101 PMU (battery, charge), QMI8658 IMU
+  (pedometer), PCF85063 RTC, TCA9554 expander, ES8311 audio codec and speaker.
+- Optional LiPo battery on the board connector.
+
+All board-specific code is isolated in `src/board_waveshare.*` (small I2C drivers written for the
+project) and `src/rtc_clock.cpp`.
+
+## How it works
+
+The original 36 × 30 pixel LCD is drawn on the AMOLED with 10 × 10 px pixels. The firmware is a
+non-blocking loop (`src/main.cpp`): each turn reads the touch panel and the BOOT button, feeds the
+pedometer, runs Pikachu's state machine (`src/pet.cpp`), saves settings in NVS and manages power
+and Wi-Fi.
+
+- **Pedometer**: the QMI8658 accelerometer counts your steps; 20 steps = 1 watt, the in-game
+  currency. Pikachu reacts to your steps and walks with you.
+- **Virtual pet**: friendship (gone, angry, normal, likes, loves), sleep hours, meals, hygiene,
+  activities, greetings and gifts, driven by the RTC time, random draws and the tiers unlocked
+  by your total steps.
+- **Clock menu**: time and date, alarm, timer and time zone; optional NTP sync over Wi-Fi.
+- **Power saving**: ECO mode (dimming, screen off, light sleep on battery), CPU at 80 MHz while
+  the screen is off.
+- **Themes**: six rendering themes, chosen in the settings (see below).
 
 ## Themes
 
-The theme is chosen in **Settings > THEME** (B moves to the next theme, the screen is redrawn at
-once with the new palette). Themes in cycle order:
-
 | Theme | Description |
 |---|---|
-| **Original** | Original monochrome images with the light palette. |
-| **Color** | Light palette for the whole screen, and Pikachu's frames replaced by color animations (`src/anims_color.*`, mapping in `src/vcolor.cpp`). Some sequences and gift reactions are specific to this theme (see [Color theme](#color-theme)). |
-| **Dark** | Original monochrome images with the dark AMOLED palette. Default on a fresh install. |
+| **Original** | Original monochrome frames with the light LCD palette. |
+| **Remaster** | Exactly the Original theme (same sequences, durations and logic), with Pikachu's frames replaced by colorized versions where they exist (`src/anims_remaster.*`, generated from `anims_originals_color/` by `tools/gen_anims_remaster.py`; 32 animations, 330 frames). Menus, clock and counters stay monochrome. |
+| **Ultimate** | At every start-up the firmware draws Remaster or Color at random (hardware entropy, `storage::drawUltimate()`) and keeps that mode for the whole session. The drawn mode is shown for 1.5 s at boot. |
+| **Color** | Light palette, and Pikachu's frames replaced by four-color animations (`src/anims_color.*`, mapping in `src/vcolor.cpp`). Some sequences and gift reactions are specific to this theme (see [Color theme](#color-theme)). |
+| **Dark** | Original monochrome frames with a dark AMOLED palette (black background, green pixels). Default on a fresh install. |
 | **VTest** | Test theme: the Pikachu screen only plays the original **A_HAPPY1** sequence, in monochrome, in a loop (see [VTest theme](#vtest-theme)). |
 
-After VTest, the cycle returns to Original. The choice is saved in NVS (`thm`, `vcol`, `vtst`
-keys; a missing `thm` key selects Dark).
+### Selecting a theme
 
-In every theme the game logic is the same: state machine, timers, friendship, beeps. Only the
-rendering of Pikachu's screen changes, except for the Color-only sequences and gift reactions
-described below.
+Open **Settings** (long C on the Pikachu screen), go to the **THEME** page with A / C, then press
+**B** to move to the next theme. The screen is redrawn at once and the choice is saved
+immediately. Cycle order:
 
-## Hardware and build
+Original → Remaster → Ultimate → Color → Dark → VTest → Original
 
-### Board
+The choice is stored in NVS (`thm`, `vcol`, `vtst`, `rmst`, `ultm` keys). With Ultimate, only
+`ultm` is saved: a new mode is drawn at each start-up. A full reset (RESET ALL) keeps the theme.
 
-- **Waveshare ESP32-S3-Touch-AMOLED-1.8**: ESP32-S3R8, 16 MB QIO flash, 8 MB octal PSRAM.
-- Display: QSPI AMOLED, CO5300 controller by default (`WS_USE_CO5300` in
-  `src/board_waveshare.h`, set to `0` for an SH8601).
-- On the shared I2C bus: FT3168 touch, AXP2101 PMU, QMI8658 IMU (pedometer), PCF85063 RTC,
-  TCA9554 expander, ES8311 audio codec.
+## Build
 
-### PlatformIO
+Install [PlatformIO](https://platformio.org/) (CLI or the VS Code extension), then from the
+project folder:
 
-From `platformio.ini`:
+```bash
+pio run
+```
+
+PlatformIO downloads the platform and the libraries on the first build. Settings from
+`platformio.ini`:
 
 | Setting | Value |
 |---|---|
-| Environment | `esp32s3` (`[env:esp32s3]`) |
-| Platform | `espressif32@8.0.0` |
+| Environment | `esp32s3` |
+| Platform | `espressif32@8.0.0` (Arduino-ESP32 3.3.x) |
 | Board | `waveshare_esp32_s3_touch_amoled_18` |
-| Framework | `arduino` |
-| Flash / PSRAM | `qio_opi` memory type, QIO flash mode, 16 MB, `default_16MB.csv` partitions |
+| Flash / PSRAM | `qio_opi` memory type, QIO flash, 16 MB, `default_16MB.csv` partitions |
 | Build flags | `-DBOARD_HAS_PSRAM`, `-DARDUINO_USB_MODE=1` |
 | Libraries | `moononournation/GFX Library for Arduino@^1.6.0`, `teddokano/RTC_NXP_Arduino@^1.1.3` |
-| Upload port | `/dev/ttyACM0` |
 | Pre-build script | `tools/pio_skip_lib_tests.py` (skips a library test file that does not build on ESP32-S3) |
 
-> Note: the environment is named `esp32s3`, not `esp32dev`.
-> If the `waveshare_esp32_s3_touch_amoled_18` board definition is not available, `platformio.ini`
-> suggests `board = esp32-s3-devkitc-1` with `board_upload.flash_size = 16MB`.
+If the `waveshare_esp32_s3_touch_amoled_18` board definition is missing on your machine, use
+`board = esp32-s3-devkitc-1` with `board_upload.flash_size = 16MB`.
 
-Build and upload:
+## Upload
+
+Connect the board over USB-C, then:
 
 ```bash
-pio run              # build
-pio run -t upload    # build and upload (default port: /dev/ttyACM0)
+pio run -t upload
 ```
+
+The upload port is set to `/dev/ttyACM0` in `platformio.ini` (`upload_port`); change it for your
+system (for example `COM3` on Windows) or remove the line to let PlatformIO detect it. If the
+board is not detected, hold **BOOT** while plugging in the USB cable to enter download mode.
 
 ## Controls
 
-The board has no physical A / B / C buttons: they are touch zones (`src/input.cpp`).
+The board has no A / B / C buttons: they are touch zones (`src/input.cpp`).
 
 | Input | Action |
 |---|---|
-| Left third of the screen | **A** — previous / back / decrease |
-| Centre third | **B** — confirm / action |
-| Right third | **C** — next / increase |
-| Touch held without moving (`HOLD_MS`) | long A, long B or long C |
-| Swipe (`FLICK_PX`) | simulated step |
+| Left third of the screen | **A**: previous / back / decrease |
+| Centre third | **B**: confirm / action |
+| Right third | **C**: next / increase |
+| Touch held without moving | long A, long B or long C |
+| Swipe | simulated step |
 | **BOOT** button | click = B, long press = long B |
-| **BOOT + finger on the screen held 3 s** (`RESET_COMBO_MS`) | **RESET** (new game) |
+| **BOOT + finger on the screen for 3 s** | **RESET** (new game) |
 
-On the Pikachu screen:
-
-- **A / C** move through the top menu icons (Clock, Gift, Game, Settings); **B** opens the item.
-- **Long B**: status screen (friendship and total steps).
-- **Long C**: Settings.
-- **Long A**: back to the Pikachu screen from most submenus.
-- Screen off: A, B or C wakes it up.
+On the Pikachu screen: **A / C** move through the menu icons (Clock, Gift, Game, Settings) and
+**B** opens the item; **long B** shows the status screen (friendship, total steps); **long C**
+opens Settings; **long A** goes back to Pikachu from most submenus. When the screen is off, A, B
+or C wakes it up.
 
 ### Settings
 
-Pages, browsed with A / C, B acts on the page: DIFF LEVEL, REL DROP, SOUND, ALARM VOL, BRIGHT,
-LIMITLESS, ECO, THEME, WIFI MODE, WIFI (read-only), RESET.
-THEME cycles through Original, Color, Dark and VTest (see [Themes](#themes)).
+Pages, browsed with A / C; B acts on the current page: DIFF LEVEL, REL DROP, SOUND, ALARM VOL,
+BRIGHT, LIMITLESS, ECO, **THEME**, WIFI MODE, WIFI (read-only), RESET.
 
-### RESET
+- **RESET > ALL**: B shows `SURE?`, a second B resets the game. **RESET > STEP** only resets the
+  displayed step counter.
+- **LIMITLESS**: no end of game; tiers use the hard-mode thresholds.
 
-- **BOOT + finger for 3 s**, from any mode except RESTART / POKEBALL.
-- **Settings > RESET > ALL**: B shows `SURE?`, a second B resets the game.
-- **Settings > RESET > STEP**: resets only the displayed step counter.
-- On the end-of-game screen, A, B or C (or long B) starts a new game.
+### Wi-Fi
 
-## Features
+Up to 5 saved networks, entered from a configuration web page. When no saved network is
+reachable, the board opens an access point (`Pikachu`, default password set in `src/config.h`)
+with the same page at `http://192.168.4.1/`. WIFI MODE: AUTO (radio on USB power only, default),
+OFF or ON (also on battery above a minimum charge). Wi-Fi is used for NTP time sync.
 
-- **Friendship**: five states (gone, angry, normal, likes, loves) driven by a friendship value.
-  It drops by 100 per day when REL DROP is on, and changes with gifts and some reactions.
-- **Sleep**: Pikachu sleeps during sleep hours. Steps can wake it up, or drag it out of bed
+## Features in detail
+
+- **Friendship** drops by 100 per day when REL DROP is on and changes with gifts and some
+  reactions.
+- **Sleep**: Pikachu sleeps during sleep hours; steps can wake it up or drag it out of bed
   (friendship −200).
-- **Meals and hygiene**: meals, tooth brushing, shower / bath and lollipop / ice cream at set
-  hours, with one-hour "cookies" so they are not repeated.
+- **Meals and hygiene**: meals, tooth brushing, shower / bath, lollipop / ice cream at set hours.
 - **Activities**: sandcastle, reading, building blocks, studying, kite, yo-yo, TV, RC car,
   computer, depending on the hour, random draws and unlocked tiers.
-- **Greetings and gifts**: random greetings at set hours. In the Gift menu you give watts
-  (0 to 999); a gift of 0 lowers friendship by 100, any other amount raises it by the amount
-  given. Pikachu reacts depending on the amount and the theme.
-- **Walking with the pedometer**: the QMI8658 accelerometer counts steps. 20 steps = 1 watt
-  (the in-game currency). Pikachu walks when you walk (see [Animation behavior](#animation-behavior)).
+- **Gifts**: give 0 to 999 watts in the Gift menu; a gift of 0 lowers friendship by 100, any
+  other amount raises it by the amount given. The reaction depends on the amount and the theme.
 - **Slot machine game** that uses watts.
-- **Clock menu**: time and date (PCF85063 RTC, optional NTP sync over Wi-Fi), **alarm** (PCM
-  "pika-pikachu" ringtone, separate volume), **timer** (1 min to 99 h 59 min), time zone
-  (UTC−12 to UTC+12, no automatic daylight saving time).
-- **Tiers**: animations unlocked by total steps, at thresholds that depend on the difficulty
-  (easy / medium / hard). The last threshold ends the game.
-- **LIMITLESS mode** (Settings): no end of game. Tiers use the hard-mode thresholds whatever the
-  difficulty.
-- **Power saving**: ECO mode (dimming, screen off, light sleep on battery), Dark theme.
-- **Wi-Fi**: up to 5 saved networks, configuration web page, fallback access point, WIFI MODE
-  AUTO / FORCE OFF / FORCE ON.
+- **Clock**: PCF85063 RTC, alarm with a PCM "pika-pikachu" ringtone and its own volume, timer
+  (1 min to 99 h 59 min), time zone UTC−12 to UTC+12 (no automatic daylight saving time).
+- **Tiers**: animations unlocked by total steps, at thresholds that depend on the difficulty.
+  The last threshold ends the game (unless LIMITLESS is on).
 
-Settings and game data are stored in NVS (`Preferences`).
+## Project layout
+
+| Path | Content |
+|---|---|
+| `src/` | Firmware sources (`main.cpp`, `pet.cpp` state machine, `display.cpp`, `board_waveshare.cpp`, `storage.cpp`, `wifi_config.cpp`, etc.) |
+| `src/anims.h`, `src/anims_color.*`, `src/anims_remaster.*`, `src/alarm_sound.h` | Generated data: original frames, color animations, Remaster frames, ringtone |
+| `tools/` | Generators (`gen_anims.py`, `gen_anims_remaster.py`, `gen_alarm_sound.py`) and the PlatformIO pre-build script |
+| `anims_colors_gifs/` | Color animations (PNG frames and GIF timings) used by the Color theme |
+| `anims_originals_full/`, `anims_originals_only_pika/` | Original frames exported as PNG / PBM |
+| `anims_originals_color/` | Colorized Original frames (PNG / PPM), source of the Remaster theme |
+| `docs/` | Animation comparison documents (Markdown and PDF) |
+| `images/` | Photo and behavior diagram |
+
+## Documentation
+
+- [Animation behavior diagram](images/behavior_diagram_en.svg): states and transitions of
+  Pikachu's animations, theme cycle and Ultimate start-up draw.
+- Original frame → color animation mapping:
+  [`docs/COMPARAISON_ANIMATIONS.md`](docs/COMPARAISON_ANIMATIONS.md) ·
+  [PDF](docs/COMPARAISON_ANIMATIONS.pdf)
+- Gift reactions in each theme:
+  [`docs/COMPARAISON_GIFT.md`](docs/COMPARAISON_GIFT.md) ·
+  [PDF](docs/COMPARAISON_GIFT.pdf)
+
+The PDFs are exported from the Markdown files with LibreOffice:
+`soffice --headless --convert-to pdf --outdir docs docs/*.md`.
 
 ## Animation behavior
 
@@ -304,7 +338,7 @@ change is the same as in the other themes.
 | 500–699 | `AC_PRESENTVERYHAPPY` |
 | 700–999 | `AC_PRESENTWINK` or `AC_VERYHAPPY` (one chance in two) |
 
-Original, Dark and VTest keep the original reactions (tongue, A_HAPPY1, A_HAPPY2, heart smiles,
+Original, Remaster, Dark and VTest keep the original reactions (tongue, A_HAPPY1, A_HAPPY2, heart smiles,
 back flip, letter, rolling ball, diving, flying, piano, horn, depending on the amount and a random
 draw). Both are compared in [`docs/COMPARAISON_GIFT.md`](docs/COMPARAISON_GIFT.md)
 ([PDF](docs/COMPARAISON_GIFT.pdf)).

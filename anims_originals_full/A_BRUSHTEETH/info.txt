@@ -1,0 +1,15 @@
+Animation : A_BRUSHTEETH  (nom source : "brushTeeth", index ANIMS[30])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 2
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=brush1               id=F_BRUSHTEETH_BRUSH1 (#324)  durée : 1500 ms (500 ms après pas)
+  frame_02  label=brush2               id=F_BRUSHTEETH_BRUSH2 (#325)  durée : 1500 ms (500 ms après pas)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - brushTeeth() (boucle) : brush1 1500, brush2 1500
+  - brushTeeth(true) après pas, pendant 4000 ms : brush1 500, brush2 500
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

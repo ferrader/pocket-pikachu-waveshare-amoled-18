@@ -1,0 +1,21 @@
+Animation : AOC_PIANO  (nom source : "piano", index ANIMS[14])
+Thème : Original colorisé (version couleur générée automatiquement à partir du thème Original monochrome)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 2
+Taille : 36 x 30 pixels (fichiers PNG couleur agrandis x8 : 288 x 240 ; PPM couleur à la taille native)
+
+Images :
+  AOC_PIANO_frame_01  label=right                id=F_PIANO_RIGHT (#55)  durée : 600 ms
+  AOC_PIANO_frame_02  label=left                 id=F_PIANO_LEFT (#56)  durée : 600 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - piano : BLANK 600, right 600, left 600, puis boucle right 600 / left 600 limitée à 16 200 ms (18 s au total)
+
+BLANK = écran vide (ce n'est pas une image de l'animation).
+
+Colorisation :
+  Original : anims_originals_full/A_PIANO/ (2 images)
+  GIF modèle : anims_colors_gifs/Radio_color.gif  (pas d'équivalent couleur direct : teintes reprises de l'animation la plus proche)
+  Palette : blanc #FFFFFF (fond), noir #000000 (contours, yeux), jaune #FFEF39 (Pikachu), brun #7B524A (meubles et objets)
+  Méthode : mode strict — seules les zones entièrement fermées par le contour noir sont colorées, une seule couleur par zone (aucun débordement hors contour fermé) ; tout le reste reste blanc
+  Correction 2027-01-01 : queue de Pikachu (zigzag, auparavant brune) en jaune #FFEF39 (images 01-02)

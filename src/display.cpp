@@ -5,6 +5,7 @@
 #include <Arduino.h>
 #include "anims.h"
 #include "anims_color.h"
+#include "anims_remaster.h"
 #include "board_waveshare.h"
 #include "config.h"
 #include "power.h"
@@ -13,6 +14,12 @@ namespace lcd {
 namespace {
 uint8_t fb[ANIM_FRAME_BYTES];
 uint8_t shown[ANIM_FRAME_BYTES];
+// Thème Remaster : couleur de chaque pixel allumé de fb (indice de RMST_PALETTE ; 0 = couleur
+// « allumé » du thème, comme le thème Original). Toujours à 0 hors thème Remaster.
+static constexpr int NPIX = ANIM_W * ANIM_H;
+uint8_t cb[NPIX];
+uint8_t cbShown[NPIX];
+bool remaster = false;
 bool fullRedraw = true;
 int8_t menuSel = -1, menuShown = -2;
 bool menuAll = false, menuAllShown = false;
@@ -93,8 +100,10 @@ void computeLayout() {
 inline bool pixOn(const uint8_t* b, int i) { return b[i >> 3] & (0x80 >> (i & 7)); }
 
 void drawPixel(int i, bool on) {
+  // cb[i] != 0 seulement en thème Remaster (pixel d'une image colorisée).
+  const uint16_t c = on ? (cb[i] ? RMST_PALETTE[cb[i]] : colOn) : colOff;
   fill(lcdOffX + (i % ANIM_W) * lcdScale, lcdOffY + (i / ANIM_W) * lcdScale,
-       lcdScale - 1, lcdScale - 1, on ? colOn : colOff);
+       lcdScale - 1, lcdScale - 1, c);
 }
 
 // Image couleur : pas de pixel (le plus grand qui tient dans la zone de la grille 36 x 30 :
@@ -334,23 +343,40 @@ void begin() {
   fullRedraw = true;
 }
 
-void clear() { colorId = NONE; memset(fb, 0, sizeof(fb)); }
+void clear() { colorId = NONE; memset(fb, 0, sizeof(fb)); memset(cb, 0, sizeof(cb)); }
 void fillAll() {
   colorId = NONE;
   memset(fb, 0xFF, sizeof(fb));
+  memset(cb, 0, sizeof(cb));
   fb[ANIM_FRAME_BYTES - 1] &= 0xFF << ((ANIM_FRAME_BYTES * 8) - ANIM_W * ANIM_H);
 }
 void orFrame(uint16_t id) {
   const uint8_t* f = animFrame(id);
   colorId = NONE;   // toute image de la grille remplace l'image couleur
   if (!f) return;
+  // Thème Remaster : image colorisée (AOC_<NOM>) à la place de l'image monochrome, superposée
+  // de la même façon (pixels blancs = éteints = transparents, les autres allumés en couleur).
+  const uint8_t* r = remaster ? remasterFrame(id) : nullptr;
+  if (r) {
+    for (int i = 0; i < NPIX; ++i) {
+      if (r[i] == RMST_COL_WHITE) continue;
+      fb[i >> 3] |= (0x80 >> (i & 7));
+      cb[i] = r[i] == RMST_COL_BLACK ? 0 : r[i];
+    }
+    return;
+  }
   for (int i = 0; i < ANIM_FRAME_BYTES; ++i) fb[i] |= f[i];
+  // Image monochrome superposée : ses pixels allumés reprennent la couleur « allumé ».
+  if (remaster)
+    for (int i = 0; i < NPIX; ++i)
+      if (pixOn(f, i)) cb[i] = 0;
 }
 void showFrame(uint16_t id) { clear(); orFrame(id); }
 void setPixel(int x, int y, bool on) {
   colorId = NONE;
   if (x < 0 || x >= ANIM_W || y < 0 || y >= ANIM_H) return;
   const int i = y * ANIM_W + x;
+  cb[i] = 0;   // pixel posé à la main : couleur « allumé » du thème (Remaster)
   if (on) fb[i >> 3] |= (0x80 >> (i & 7));
   else    fb[i >> 3] &= ~(0x80 >> (i & 7));
 }
@@ -379,13 +405,17 @@ void present() {
     const bool dateOn = date[0] != 0;
     const bool dateDirty = gridFull || strcmp(date, dateShown) != 0;
     for (int b = 0; b < ANIM_FRAME_BYTES; ++b) {
-      if (!gridFull && fb[b] == shown[b]) continue;
+      // cb / cbShown : toujours nuls hors thème Remaster (comparaison sans effet).
+      const int i0 = b * 8, n = NPIX - i0 < 8 ? NPIX - i0 : 8;
+      if (!gridFull && fb[b] == shown[b] && memcmp(cb + i0, cbShown + i0, n) == 0) continue;
       for (int k = 0; k < 8; ++k) {
         int i = b * 8 + k;
         if (i >= ANIM_W * ANIM_H) break;
         bool now = pixOn(fb, i);
+        const bool cbDiff = cb[i] != cbShown[i];
+        cbShown[i] = cb[i];   // comme shown[b] : mis à jour aussi sous la date
         if (dateOn && i < DATE_ROWS * ANIM_W) continue;   // zone occupée par la date
-        if (gridFull || now != pixOn(shown, i)) drawPixel(i, now);
+        if (gridFull || now != pixOn(shown, i) || cbDiff) drawPixel(i, now);
       }
       shown[b] = fb[b];
     }
@@ -440,6 +470,7 @@ void setBacklight(bool on) {
 bool isAsleep() { return asleep; }
 void showColorFrame(uint16_t id, uint8_t w, uint8_t h) {
   memset(fb, 0, sizeof(fb));   // grille vide derrière l'image couleur
+  memset(cb, 0, sizeof(cb));
   colorId = id;
   colorW = w;
   colorH = h;
@@ -478,5 +509,14 @@ void setDarkTheme(bool d) {
   colOn  = d ? DARK_PIX_ON : COL_PIX_ON;
   colOff = d ? DARK_PIX_OFF : COL_PIX_OFF;
   fullRedraw = true;   // tout l'écran repeint au prochain present() (au réveil si éteint)
+}
+void setRemaster(bool on) {
+  if (on == remaster) return;
+  remaster = on;
+  // Hors Remaster, cb reste nul (rendu Original strict) ; l'image en cours prend le nouveau
+  // rendu à son prochain orFrame() / showFrame().
+  memset(cb, 0, sizeof(cb));
+  memset(cbShown, 0, sizeof(cbShown));
+  fullRedraw = true;
 }
 }  // namespace lcd

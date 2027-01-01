@@ -1,0 +1,23 @@
+Animation : A_RADIOCONTROL  (nom source : "radioControl", index ANIMS[23])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 10
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=radio1               id=F_RADIOCONTROL_RADIO1 (#280)  durée : 800 ms (400 ms en mode rapide)
+  frame_02  label=radio2               id=F_RADIOCONTROL_RADIO2 (#281)  durée : 800 ms (400 ms en mode rapide)
+  frame_03  label=radio3               id=F_RADIOCONTROL_RADIO3 (#282)  durée : 800 ms (400 ms en mode rapide)
+  frame_04  label=radio4               id=F_RADIOCONTROL_RADIO4 (#283)  durée : 800 ms (400 ms en mode rapide)
+  frame_05  label=radio5               id=F_RADIOCONTROL_RADIO5 (#284)  durée : 3200 ms (1600 ms en mode rapide)
+  frame_06  label=radio6               id=F_RADIOCONTROL_RADIO6 (#285)  durée : 800 ms (400 ms en mode rapide)
+  frame_07  label=radio7               id=F_RADIOCONTROL_RADIO7 (#286)  durée : 800 ms (400 ms en mode rapide)
+  frame_08  label=radio8               id=F_RADIOCONTROL_RADIO8 (#287)  durée : 800 ms (400 ms en mode rapide)
+  frame_09  label=radio9               id=F_RADIOCONTROL_RADIO9 (#288)  durée : 800 ms (400 ms en mode rapide)
+  frame_10  label=radio10              id=F_RADIOCONTROL_RADIO10 (#289)  durée : 3200 ms (1600 ms en mode rapide)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - playingRC() (boucle) : radio1..radio10 à 800 ms, sauf radio5 et radio10 à 800+2400 = 3200 ms
+  - playingRC(true) après pas (reste rapide, aucun minuteur de retour en thème Original) : 400 ms, radio5/radio10 à 400+1200 = 1600 ms
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

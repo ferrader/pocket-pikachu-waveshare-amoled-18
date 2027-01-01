@@ -1,0 +1,26 @@
+Animation : AOC_STANDLOVE  (nom source : "standLove", index ANIMS[1])
+Thème : Original colorisé (version couleur générée automatiquement à partir du thème Original monochrome)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 6
+Taille : 36 x 30 pixels (fichiers PNG couleur agrandis x8 : 288 x 240 ; PPM couleur à la taille native)
+
+Images :
+  AOC_STANDLOVE_frame_01  label=tailLeftDown         id=F_STANDLOVE_TAILLEFTDOWN (#5)  durée : 333 ms
+  AOC_STANDLOVE_frame_02  label=tailLeftUp           id=F_STANDLOVE_TAILLEFTUP (#6)  durée : 333 ms
+  AOC_STANDLOVE_frame_03  label=tailRightDown        id=F_STANDLOVE_TAILRIGHTDOWN (#7)  durée : 333 ms
+  AOC_STANDLOVE_frame_04  label=tailRightUp          id=F_STANDLOVE_TAILRIGHTUP (#8)  durée : 333 ms
+  AOC_STANDLOVE_frame_05  label=helloLeft            id=F_STANDLOVE_HELLOLEFT (#9)  durée : 500 ms
+  AOC_STANDLOVE_frame_06  label=helloRight           id=F_STANDLOVE_HELLORIGHT (#10)  durée : 500 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - standLove() (boucle) : tailRightUp 333 x7, tailRightDown 333, tailLeftDown 333, tailLeftUp 333 x9, tailLeftDown 333, tailRightDown 333
+  - standLoveLook() (après pas, une fois) : helloLeft 500, helloRight 500, helloLeft 500, helloRight 500, puis standLove()
+
+BLANK = écran vide (ce n'est pas une image de l'animation).
+
+Colorisation :
+  Original : anims_originals_full/A_STANDLOVE/ (6 images)
+  GIF modèle : anims_colors_gifs/VeryFriendlyPikachu_color.gif
+  Palette : blanc #FFFFFF (fond), noir #000000 (contours, yeux), jaune #FFEF39 (Pikachu), brun #7B524A (meubles et objets)
+  Méthode : mode strict — seules les zones entièrement fermées par le contour noir sont colorées, une seule couleur par zone (aucun débordement hors contour fermé) ; tout le reste reste blanc
+  Correction 2027-01-01 : corps/tête de Pikachu (zone touchant le bord de l'écran, auparavant blanche) en jaune #FFEF39 ; fond hors contour inchangé (images 01-06)

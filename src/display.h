@@ -34,6 +34,11 @@ int colorFrameWidth(uint8_t w, uint8_t h);   // largeur à l'écran d'une image 
 int screenWidth();                           // largeur réelle de l'écran (px)
 // Thème sombre AMOLED (fond noir). Un changement provoque un redessin complet.
 void setDarkTheme(bool dark);
+// Thème « Remaster » : thème Original (même palette, mêmes images, même logique) dont les
+// images qui ont une version colorisée (anims_remaster.h, AOC_<NOM>) sont dessinées en
+// couleur par orFrame() / showFrame() ; les autres restent monochromes. false : rendu
+// Original strict. Un changement provoque un redessin complet.
+void setRemaster(bool on);
 // Indicateurs latéraux (barre de menu et compteur de pas de l'original)
 void setMenu(int8_t sel, bool allOn = false);   // -1 = masqué, 0 horloge, 1 cadeau, 2 jeu, 3 réglages
 void setSteps(int32_t steps);                   // -1 = masqué

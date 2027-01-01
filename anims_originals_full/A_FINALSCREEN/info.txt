@@ -1,0 +1,15 @@
+Animation : A_FINALSCREEN  (nom source : "finalScreen", index ANIMS[70])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 3
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=milliomSteps         id=F_FINALSCREEN_MILLIOMSTEPS (#567)  durée : pas de durée (voir ci-dessous)
+  frame_02  label=tenKsteps            id=F_FINALSCREEN_TENKSTEPS (#568)  durée : pas de durée (voir ci-dessous)
+  frame_03  label=hundredKsteps        id=F_FINALSCREEN_HUNDREDKSTEPS (#569)  durée : pas de durée (voir ci-dessous)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - écran final selon la difficulté (still()) : image fixe d'écran/menu (pas de durée : affichée tant que l'écran est actif)
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

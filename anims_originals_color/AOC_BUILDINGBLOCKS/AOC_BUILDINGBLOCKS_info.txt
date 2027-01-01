@@ -1,0 +1,25 @@
+Animation : AOC_BUILDINGBLOCKS  (nom source : "buildingBlocks", index ANIMS[27])
+Thème : Original colorisé (version couleur générée automatiquement à partir du thème Original monochrome)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 5
+Taille : 36 x 30 pixels (fichiers PNG couleur agrandis x8 : 288 x 240 ; PPM couleur à la taille native)
+
+Images :
+  AOC_BUILDINGBLOCKS_frame_01  label=hold                 id=F_BUILDINGBLOCKS_HOLD (#298)  durée : 1200 ms
+  AOC_BUILDINGBLOCKS_frame_02  label=try                  id=F_BUILDINGBLOCKS_TRY (#299)  durée : 1200 ms
+  AOC_BUILDINGBLOCKS_frame_03  label=holdTry              id=F_BUILDINGBLOCKS_HOLDTRY (#300)  durée : 125 ms (1200 ms / 1000 ms en fin de cycle)
+  AOC_BUILDINGBLOCKS_frame_04  label=shake                id=F_BUILDINGBLOCKS_SHAKE (#301)  durée : 125 ms
+  AOC_BUILDINGBLOCKS_frame_05  label=fall                 id=F_BUILDINGBLOCKS_FALL (#302)  durée : 3000 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - buildingBlocks() (boucle) : hold 1200, try 1200, [holdTry 125, shake 125] x4 (holdTry,shake,... 8 images), holdTry 1200
+  - buildingBlocksThrow() (après pas, une fois) : holdTry/shake alternés à 125 ms (17 images), holdTry 1000, fall 3000
+
+BLANK = écran vide (ce n'est pas une image de l'animation).
+
+Colorisation :
+  Original : anims_originals_full/A_BUILDINGBLOCKS/ (5 images)
+  GIF modèle : anims_colors_gifs/ArtTime_color.gif  (pas d'équivalent couleur direct : teintes reprises de l'animation la plus proche)
+  Palette : blanc #FFFFFF (fond), noir #000000 (contours, yeux), jaune #FFEF39 (Pikachu), brun #7B524A (meubles et objets)
+  Méthode : mode strict — seules les zones entièrement fermées par le contour noir sont colorées, une seule couleur par zone (aucun débordement hors contour fermé) ; tout le reste reste blanc
+  Correction 2027-01-01 : tous les cubes en brun #7B524A (cube triangulaire de l'image 01, auparavant jaune) ; main de Pikachu (2 px près du cube tenu) en jaune #FFEF39 dans les images 03-05 (auparavant brune)

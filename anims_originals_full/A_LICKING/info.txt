@@ -1,0 +1,19 @@
+Animation : A_LICKING  (nom source : "licking", index ANIMS[19])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 6
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=lollypop1            id=F_LICKING_LOLLYPOP1 (#189)  durée : 1000 ms
+  frame_02  label=lollypop2            id=F_LICKING_LOLLYPOP2 (#190)  durée : 1000 ms
+  frame_03  label=lollypopFall         id=F_LICKING_LOLLYPOPFALL (#191)  durée : 3000 ms
+  frame_04  label=icecream1            id=F_LICKING_ICECREAM1 (#192)  durée : 1000 ms
+  frame_05  label=icecream2            id=F_LICKING_ICECREAM2 (#193)  durée : 1000 ms
+  frame_06  label=icecreamFall         id=F_LICKING_ICECREAMFALL (#194)  durée : 3000 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - licking (boucle) : lollypop1 1000 / lollypop2 1000, ou icecream1 1000 / icecream2 1000
+  - lickingThrow() (après pas, une fois) : lollypopFall ou icecreamFall 3000 (2000 en thème VColor)
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

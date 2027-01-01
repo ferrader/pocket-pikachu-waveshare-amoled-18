@@ -2,6 +2,8 @@
 #include <Arduino.h>
 #include <Preferences.h>
 #include "config.h"
+#include <esp_random.h>
+#include <bootloader_random.h>
 
 namespace storage {
 PetData d;
@@ -10,6 +12,26 @@ Preferences prefs;
 bool dirty = false;
 uint32_t lastCommit = 0;
 constexpr uint8_t VERSION = 1;
+bool ultimateColor = false;   // mode Ultimate de la session (drawUltimate())
+}
+
+void drawUltimate() {
+  // Source d'entropie matérielle (bruit du SAR ADC) activée le temps du tirage : sans Wi-Fi
+  // ni Bluetooth, esp_random() seul ne serait pas un vrai aléa matériel. Appelé au début de
+  // setup(), avant toute utilisation de l'ADC ou de la radio.
+  bootloader_random_enable();
+  uint32_t r = 0;
+  for (int i = 0; i < 8; ++i) { r ^= esp_random(); delayMicroseconds(50); }
+  bootloader_random_disable();
+  ultimateColor = (r & 1u) != 0;
+}
+
+void applyUltimate() {
+  if (!d.ultimateTheme) return;
+  d.darkTheme = false;
+  d.vTestTheme = false;
+  d.vColorTheme = ultimateColor;     // Color : même comportement que le thème Color
+  d.remasterTheme = !ultimateColor;  // Remaster : Original + images colorisées
 }
 
 void begin() {
@@ -67,6 +89,8 @@ void begin() {
   d.darkTheme  = prefs.getBool("thm", true);    // clé absente -> thème Dark
   d.vColorTheme = prefs.getBool("vcol", false); // clé absente -> pas de thème VColor
   d.vTestTheme = prefs.getBool("vtst", false);  // clé absente -> pas de thème VTest
+  d.remasterTheme = prefs.getBool("rmst", false); // clé absente -> pas de thème Remaster
+  d.ultimateTheme = prefs.getBool("ultm", false); // clé absente -> pas de thème Ultimate
   // Mode Wi-Fi : clé absente (anciens réglages) -> ancienne option booléenne "wfForce"
   // (vraie -> ON, fausse ou absente -> AUTO).
   if (prefs.isKey("wfMode")) d.wifiMode = prefs.getUChar("wfMode", WIFI_SET_AUTO);
@@ -122,9 +146,14 @@ void saveNow() {
   prefs.putChar("tz", d.tzOffset);
   prefs.putBool("lim", d.limitless);
   prefs.putBool("eco", d.eco);
-  prefs.putBool("thm", d.darkTheme);
-  prefs.putBool("vcol", d.vColorTheme);
-  prefs.putBool("vtst", d.vTestTheme);
+  // Ultimate : le mode tiré (vColorTheme / remasterTheme) n'existe qu'en RAM ; les autres
+  // thèmes sont enregistrés désactivés pour retrouver Ultimate (et un nouveau tirage) au boot.
+  const bool ult = d.ultimateTheme;
+  prefs.putBool("thm", ult ? false : d.darkTheme);
+  prefs.putBool("vcol", ult ? false : d.vColorTheme);
+  prefs.putBool("vtst", ult ? false : d.vTestTheme);
+  prefs.putBool("rmst", ult ? false : d.remasterTheme);
+  prefs.putBool("ultm", ult);
   prefs.putUChar("wfMode", d.wifiMode);
   dirty = false;
   lastCommit = millis();
@@ -149,6 +178,8 @@ void resetAll() {
   const bool thm = d.darkTheme;   // idem pour le thème de couleurs
   const bool vcol = d.vColorTheme;   // idem pour le thème VColor
   const bool vtst = d.vTestTheme;    // idem pour le thème VTest
+  const bool rmst = d.remasterTheme; // idem pour le thème Remaster
+  const bool ultm = d.ultimateTheme; // idem pour le thème Ultimate (mode tiré conservé)
   const uint8_t wfm = d.wifiMode;   // idem pour le mode Wi-Fi
   prefs.clear();
   d = PetData();
@@ -165,6 +196,8 @@ void resetAll() {
   d.darkTheme = thm;
   d.vColorTheme = vcol;
   d.vTestTheme = vtst;
+  d.remasterTheme = rmst;
+  d.ultimateTheme = ultm;
   d.wifiMode = wfm;
   saveNow();
 }

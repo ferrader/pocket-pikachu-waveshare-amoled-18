@@ -1,0 +1,14 @@
+Animation : A_CLOCK  (nom source : "clock", index ANIMS[58])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 2
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=dots                 id=F_CLOCK_DOTS (#471)  durée : pas de durée (voir ci-dessous)
+  frame_02  label=alarmOff             id=F_CLOCK_ALARMOFF (#472)  durée : pas de durée (voir ci-dessous)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - horloge : calques 'dots' (deux-points) et 'alarmOff' (cloche) superposés aux chiffres ; pas de durée propre
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

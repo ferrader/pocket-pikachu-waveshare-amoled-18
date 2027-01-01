@@ -1,0 +1,25 @@
+Animation : AOC_BATH  (nom source : "bath", index ANIMS[31])
+Thème : Original colorisé (version couleur générée automatiquement à partir du thème Original monochrome)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 6
+Taille : 36 x 30 pixels (fichiers PNG couleur agrandis x8 : 288 x 240 ; PPM couleur à la taille native)
+
+Images :
+  AOC_BATH_frame_01  label=shower1              id=F_BATH_SHOWER1 (#326)  durée : 700 ms
+  AOC_BATH_frame_02  label=shower2              id=F_BATH_SHOWER2 (#327)  durée : 700 ms
+  AOC_BATH_frame_03  label=showerLook           id=F_BATH_SHOWERLOOK (#328)  durée : 2000 ms (image fixe après pas)
+  AOC_BATH_frame_04  label=bath1                id=F_BATH_BATH1 (#329)  durée : 700 ms
+  AOC_BATH_frame_05  label=bath2                id=F_BATH_BATH2 (#330)  durée : 700 ms
+  AOC_BATH_frame_06  label=bathLook             id=F_BATH_BATHLOOK (#331)  durée : 2000 ms (image fixe après pas)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - bathTime() (boucle) : shower1 700, shower2 700 ou bath1 700, bath2 700
+  - après pas : still(showerLook / bathLook), retour à bathTime() au bout de 2000 ms
+
+BLANK = écran vide (ce n'est pas une image de l'animation).
+
+Colorisation :
+  Original : anims_originals_only_pika/A_BATH/ (6 images)
+  GIF modèle : anims_colors_gifs/BathTime_color.gif
+  Palette : blanc #FFFFFF (fond), noir #000000 (contours, yeux), jaune #FFEF39 (Pikachu), brun #7B524A (meubles et objets)
+  Méthode : seules les zones entièrement fermées par le contour noir sont colorées, une couleur par zone (aucun débordement) ; eau, centres des étincelles et dessous de la baignoire laissés en blanc

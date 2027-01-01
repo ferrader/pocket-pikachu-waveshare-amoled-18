@@ -1,0 +1,15 @@
+Animation : A_SETTINGS  (nom source : "settings", index ANIMS[34])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 3
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=reset                id=F_SETTINGS_RESET (#340)  durée : pas de durée (voir ci-dessous)
+  frame_02  label=diffLevel            id=F_SETTINGS_DIFFLEVEL (#341)  durée : pas de durée (voir ci-dessous)
+  frame_03  label=relDrop              id=F_SETTINGS_RELDROP (#342)  durée : pas de durée (voir ci-dessous)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - écran de réglages (titres recomposés par blitRect) : image fixe d'écran/menu (pas de durée : affichée tant que l'écran est actif)
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

@@ -9,6 +9,5 @@ void loop();               // à appeler à chaque tour de loop() (basé sur mil
 void onEvent(Ev e);
 void onStep();             // un pas détecté (podomètre ou simulation)
 void startClockSetting();
-const char* statusName();
-bool isRinging();          // alarme en train de sonner (pas d'assombrissement / light sleep)  // pour le débogage série
+bool isRinging();          // alarme en train de sonner (pas d'assombrissement / light sleep)
 }

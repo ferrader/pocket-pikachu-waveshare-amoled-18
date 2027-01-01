@@ -1,0 +1,21 @@
+Animation : AOC_WALK  (nom source : "walk", index ANIMS[7])
+Thème : Original colorisé (version couleur générée automatiquement à partir du thème Original monochrome)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 3
+Taille : 36 x 30 pixels (fichiers PNG couleur agrandis x8 : 288 x 240 ; PPM couleur à la taille native)
+
+Images :
+  AOC_WALK_frame_01  label=stand                id=F_WALK_STAND (#30)  durée : 750 ms (image fixe en fin de marche)
+  AOC_WALK_frame_02  label=walking1             id=F_WALK_WALKING1 (#31)  durée : 750 ms
+  AOC_WALK_frame_03  label=walking2             id=F_WALK_WALKING2 (#32)  durée : 750 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - walk (boucle) : stand 750, walking1 750, stand 750, walking2 750
+
+BLANK = écran vide (ce n'est pas une image de l'animation).
+
+Colorisation :
+  Original : anims_originals_full/A_WALK/ (3 images)
+  GIF modèle : anims_colors_gifs/PikachuWalks_color.gif
+  Palette : blanc #FFFFFF (fond), noir #000000 (contours, yeux), jaune #FFEF39 (Pikachu), brun #7B524A (meubles et objets)
+  Méthode : mode strict — seules les zones entièrement fermées par le contour noir sont colorées, une seule couleur par zone (aucun débordement hors contour fermé) ; tout le reste reste blanc

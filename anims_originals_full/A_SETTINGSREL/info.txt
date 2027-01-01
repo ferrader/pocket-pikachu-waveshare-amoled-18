@@ -1,0 +1,14 @@
+Animation : A_SETTINGSREL  (nom source : "settingsRel", index ANIMS[35])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 2
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=off                  id=F_SETTINGSREL_OFF (#343)  durée : pas de durée (voir ci-dessous)
+  frame_02  label=on                   id=F_SETTINGSREL_ON (#344)  durée : pas de durée (voir ci-dessous)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - sous-page REL DROP (on/off) : image fixe d'écran/menu (pas de durée : affichée tant que l'écran est actif)
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

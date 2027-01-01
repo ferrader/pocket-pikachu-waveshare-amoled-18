@@ -5,7 +5,6 @@
 #include "pedometer.h"
 #include <driver/gpio.h>
 #include <esp_sleep.h>
-#include <esp_timer.h>
 
 namespace power {
 namespace {
@@ -18,8 +17,6 @@ bool wakeGpioOk = false;      // réveil par INT tactile / BOOT configuré
 bool vbusCached = true;       // USB présent (relu toutes les ECO_VBUS_CHECK_MS)
 uint32_t vbusReadAt = 0;
 bool vbusRead = false;
-uint32_t lsCount = 0;
-uint64_t lsUs = 0;
 
 bool onUsbPower() {
   // Hôte USB actif (trames SOF) : jamais de light sleep (console / téléversement).
@@ -35,10 +32,7 @@ bool onUsbPower() {
 
 bool lightSleep(uint32_t ms) {
   if (esp_sleep_enable_timer_wakeup((uint64_t)ms * 1000ULL) != ESP_OK) return false;
-  const int64_t t0 = esp_timer_get_time();
-  const bool ok = esp_light_sleep_start() == ESP_OK;
-  if (ok) { ++lsCount; lsUs += (uint64_t)(esp_timer_get_time() - t0); }
-  return ok;
+  return esp_light_sleep_start() == ESP_OK;
 }
 }
 
@@ -61,8 +55,6 @@ void setLowPower(bool low) {
   // gardent leurs horloges). setCpuFrequencyMhz() recale aussi le tick FreeRTOS.
   if (setCpuFrequencyMhz(low ? CPU_MHZ_SLEEP : CPU_MHZ_ACTIVE)) lowPower = low;
 }
-
-bool isLowPower() { return lowPower; }
 
 bool inputDue(bool screenAsleep, bool eco) {
   const uint32_t now = millis();
@@ -92,9 +84,6 @@ void idle(bool eco, bool lightSleepOk, bool screenAsleep) {
   if (ms > ECO_SLEEP_MAX_MS) ms = ECO_SLEEP_MAX_MS;
   if (ms < 2 || !lightSleep(ms)) delay(1);   // trop court pour valoir un light sleep
 }
-
-uint32_t lightSleepCount() { return lsCount; }
-uint32_t lightSleepMs() { return (uint32_t)(lsUs / 1000ULL); }
 
 void tone(uint16_t freq, uint32_t ms) {
   if (!board::audioEnabled()) return;
@@ -129,19 +118,9 @@ bool isCharging() {
   return s >= 0 && ((s >> 5) & 0x03) == 0x01;
 }
 
-bool isBatteryFull() {
-  const int s = board::pmuStatus2();
-  return s >= 0 && (s & 0x07) == 0x04;
-}
-
 bool isUsbPresent() {
   const int s = board::pmuStatus1();
   return s >= 0 && (s & 0x20);
-}
-
-bool isBatteryPresent() {
-  const int s = board::pmuStatus1();
-  return s >= 0 && (s & 0x08);
 }
 
 int batteryLevel() { return board::batteryLevel(); }

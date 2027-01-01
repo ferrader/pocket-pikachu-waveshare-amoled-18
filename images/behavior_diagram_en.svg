@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="6086" viewBox="0 0 2400 6086" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif">
-<title>Pocket Pikachu — animation state and transition diagram (menus excluded), Original, Dark, Color and VTest themes</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="6650" viewBox="0 0 2400 6650" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif">
+<title>Pocket Pikachu — animation state and transition diagram (menus excluded), Original, Remaster, Ultimate, Color, Dark and VTest themes</title>
 <defs>
 <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker>
 <style>
@@ -18,9 +18,9 @@
 .badge{font-size:12px;font-weight:bold;fill:#fff}
 </style>
 </defs>
-<rect x="0" y="0" width="2400" height="6086" fill="#FAFAF7"/>
+<rect x="0" y="0" width="2400" height="6650" fill="#FAFAF7"/>
 <text x="24" y="42" class="h1">Pocket Pikachu (Waveshare AMOLED 1.8) — diagram of Pikachu's animation states and their transitions (menus excluded)</text>
-<text x="24" y="68" class="h2">Based on src/pet.cpp (basicAnim, onStep, stepReaction, wake, switchOff, randomGreeting, giftReaction, showF, colorLoop, nightView), src/vcolor.cpp, src/anims_color.h/.cpp, src/main.cpp, src/config.h and src/input.cpp — code of 1 Jan 2027. Color theme: zone K; theme comparison: zone L.</text>
+<text x="24" y="68" class="h2">Based on src/pet.cpp (basicAnim, onStep, stepReaction, wake, switchOff, randomGreeting, giftReaction, showF, colorLoop, nightView), src/vcolor.cpp, src/anims_color.h/.cpp, src/anims_remaster.h, src/display.cpp, src/storage.cpp/.h, src/main.cpp, src/config.h and src/input.cpp — code of 1 Jan 2027. Color theme: zone K; theme comparison: zone L; Remaster and Ultimate themes: zone M.</text>
 <text x="24" y="88" class="h2">Hours = RTC time. “steps + 1 s” = a run of steps followed by 1 s without steps (reaction delay actionDelayFor). rA = randomAnim (1–10), rAct = randomActivity (1–20). Cookie = timestamped memory (1 h or 24 h).</text>
 <rect x="20" y="110" width="1150" height="420" rx="16" fill="#FDE2E4" fill-opacity="0.30" stroke="#C0392B" stroke-width="2" stroke-dasharray="10 5"/>
 <text x="36" y="138" class="z" fill="#C0392B">A. Startup, new game and end of game</text>
@@ -1021,7 +1021,7 @@
 <text x="2050" y="5312" class="n">(clipped to the grid area).</text>
 <text x="40" y="5385" class="n">To check on the board: AC_WalkWakeScreen movement and clipping; Rolling frame 1 after 3 steps (A_HAPPY1); BathTime frame 3 after steps.</text>
 <rect x="20" y="5530" width="2360" height="536" rx="16" fill="#EAECEE" fill-opacity="0.30" stroke="#2C3E50" stroke-width="2" stroke-dasharray="10 5"/>
-<text x="36" y="5558" class="z" fill="#2C3E50">L. Theme comparison (Settings › THEME: B cycles Original → Color → Dark → VTest → Original; the palette changes at once)</text>
+<text x="36" y="5558" class="z" fill="#2C3E50">L. Theme comparison (Settings › THEME: B cycles Original → Remaster → Ultimate → Color → Dark → VTest → Original; the palette changes at once; Remaster and Ultimate: zone M)</text>
 <text x="46" y="5594" class="pr">Aspect</text>
 <text x="336" y="5594" class="pr">Original</text>
 <text x="806" y="5594" class="pr">Dark</text>
@@ -1122,4 +1122,90 @@
 <line x1="1790" y1="5576" x2="1790" y2="5991" stroke="#2C3E50" stroke-width="0.6" stroke-opacity="0.5"/>
 <text x="40" y="6019" class="n">Dark = Original behaviour with storage::darkPalette() (darkTheme and not vColorTheme). VTest: VT player (colorLoop()), showF() ignores the requested frame on the Pikachu screen; the sequence resumes on return from a menu; on wake-up the WWS player plays AC_WalkWakeScreen first.</text>
 <text x="40" y="6037" class="n">Color: guards “D.vColorTheme &amp;&amp; !vTestOn()” in pet.cpp; Original frames are still played by the Player and only shown when no color animation is mapped (vcolor::NONE).</text>
+<rect x="20" y="6100" width="2360" height="530" rx="16" fill="#FDEBD0" fill-opacity="0.30" stroke="#A04000" stroke-width="2" stroke-dasharray="10 5"/>
+<text x="36" y="6128" class="z" fill="#A04000">M. Remaster and Ultimate themes (Settings › THEME, key B) — theme cycle, Ultimate start-up draw, differences</text>
+<text x="46" y="6158" class="pr">Theme cycle (onB(), SET_THEME; storage::saveNow() and full redraw at each press)</text>
+<rect x="46" y="6174" width="300" height="64" rx="10" fill="#FFFFFF" stroke="#A04000" stroke-width="1.5"/>
+<text x="196.0" y="6200" class="t" text-anchor="middle">Original</text>
+<text x="196.0" y="6220" class="b" text-anchor="middle">all theme flags false</text>
+<line x1="350" y1="6206.0" x2="422" y2="6206.0" stroke="#444" stroke-width="1.6" marker-end="url(#arr)"/>
+<text x="386.0" y="6200.0" class="l" text-anchor="middle">B</text>
+<rect x="426" y="6174" width="300" height="64" rx="10" fill="#FAD7A0" stroke="#A04000" stroke-width="1.5"/>
+<text x="576.0" y="6200" class="t" text-anchor="middle">Remaster</text>
+<text x="576.0" y="6220" class="b" text-anchor="middle">remasterTheme</text>
+<line x1="730" y1="6206.0" x2="802" y2="6206.0" stroke="#444" stroke-width="1.6" marker-end="url(#arr)"/>
+<text x="766.0" y="6200.0" class="l" text-anchor="middle">B</text>
+<rect x="806" y="6174" width="300" height="64" rx="10" fill="#F5B7B1" stroke="#A04000" stroke-width="1.5"/>
+<text x="956.0" y="6200" class="t" text-anchor="middle">Ultimate</text>
+<text x="956.0" y="6220" class="b" text-anchor="middle">ultimateTheme + applyUltimate()</text>
+<line x1="1110" y1="6206.0" x2="1182" y2="6206.0" stroke="#444" stroke-width="1.6" marker-end="url(#arr)"/>
+<text x="1146.0" y="6200.0" class="l" text-anchor="middle">B</text>
+<rect x="1186" y="6174" width="300" height="64" rx="10" fill="#D6EAF8" stroke="#A04000" stroke-width="1.5"/>
+<text x="1336.0" y="6200" class="t" text-anchor="middle">Color</text>
+<text x="1336.0" y="6220" class="b" text-anchor="middle">vColorTheme</text>
+<line x1="1490" y1="6206.0" x2="1562" y2="6206.0" stroke="#444" stroke-width="1.6" marker-end="url(#arr)"/>
+<text x="1526.0" y="6200.0" class="l" text-anchor="middle">B</text>
+<rect x="1566" y="6174" width="300" height="64" rx="10" fill="#D5D8DC" stroke="#A04000" stroke-width="1.5"/>
+<text x="1716.0" y="6200" class="t" text-anchor="middle">Dark</text>
+<text x="1716.0" y="6220" class="b" text-anchor="middle">darkTheme</text>
+<line x1="1870" y1="6206.0" x2="1942" y2="6206.0" stroke="#444" stroke-width="1.6" marker-end="url(#arr)"/>
+<text x="1906.0" y="6200.0" class="l" text-anchor="middle">B</text>
+<rect x="1946" y="6174" width="300" height="64" rx="10" fill="#E8DAEF" stroke="#A04000" stroke-width="1.5"/>
+<text x="2096.0" y="6200" class="t" text-anchor="middle">VTest</text>
+<text x="2096.0" y="6220" class="b" text-anchor="middle">vColorTheme + vTestTheme</text>
+<path d="M2096.0,6238 L2096.0,6264 L196.0,6264 L196.0,6242" fill="none" stroke="#444" stroke-width="1.6" marker-end="url(#arr)"/>
+<text x="1146.0" y="6258" class="l" text-anchor="middle">B (VTest → Original)</text>
+<text x="46" y="6288" class="n">Remaster → Ultimate applies the mode drawn at start-up at once (storage::applyUltimate()); Ultimate → Color clears ultimateTheme. The THEME page shows “Ultimate” while ultimateTheme is set, whatever the mode drawn.</text>
+<text x="46" y="6316" class="pr">Ultimate start-up sequence (setup() in main.cpp, then pet::begin())</text>
+<rect x="46" y="6330" width="424" height="62" rx="10" fill="#FFFFFF" stroke="#A04000" stroke-width="1.2"/>
+<text x="58" y="6352" class="t">storage::drawUltimate()</text>
+<text x="58" y="6370" class="b">hardware entropy (bootloader_random), 8 × esp_random(), bit 0 →</text>
+<text x="58" y="6385" class="b">Color or Remaster</text>
+<line x1="474" y1="6361.0" x2="516" y2="6361.0" stroke="#444" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="520" y="6330" width="424" height="62" rx="10" fill="#FFFFFF" stroke="#A04000" stroke-width="1.2"/>
+<text x="532" y="6352" class="t">storage::begin()</text>
+<text x="532" y="6370" class="b">NVS keys "ultm", "rmst", "vcol", "vtst", "thm"</text>
+<line x1="948" y1="6361.0" x2="990" y2="6361.0" stroke="#444" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="994" y="6330" width="424" height="62" rx="10" fill="#FFFFFF" stroke="#A04000" stroke-width="1.2"/>
+<text x="1006" y="6352" class="t">storage::applyUltimate()</text>
+<text x="1006" y="6370" class="b">if ultimateTheme: Dark and VTest off; vColorTheme = drawn Color;</text>
+<text x="1006" y="6385" class="b">remasterTheme = drawn Remaster</text>
+<line x1="1422" y1="6361.0" x2="1464" y2="6361.0" stroke="#444" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="1468" y="6330" width="424" height="62" rx="10" fill="#FFFFFF" stroke="#A04000" stroke-width="1.2"/>
+<text x="1480" y="6352" class="t">pet::begin()</text>
+<text x="1480" y="6370" class="b">if the game is set up: “Ultimate” + “Color” or “Remaster”, 1.5 s</text>
+<text x="1480" y="6385" class="b">(skipped for clock setting / new game)</text>
+<line x1="1896" y1="6361.0" x2="1938" y2="6361.0" stroke="#444" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="1942" y="6330" width="424" height="62" rx="10" fill="#FFFFFF" stroke="#A04000" stroke-width="1.2"/>
+<text x="1954" y="6352" class="t">switchOff() → wake()</text>
+<text x="1954" y="6370" class="b">normal wake-up (zone B), then the logic of the drawn mode for the</text>
+<text x="1954" y="6385" class="b">whole session</text>
+<text x="46" y="6428" class="pr">Aspect</text>
+<text x="336" y="6428" class="pr">Remaster (remasterTheme; applied when storage::remasterOn(): not Dark, not VColor)</text>
+<text x="1296" y="6428" class="pr">Ultimate (ultimateTheme)</text>
+<line x1="36" y1="6435" x2="2364" y2="6435" stroke="#A04000" stroke-width="1"/>
+<rect x="36" y="6442" width="2328" height="23" fill="#FFFFFF" fill-opacity="0.6"/>
+<text x="46" y="6458" class="pr">Palette</text>
+<text x="336" y="6458" class="b">original LCD palette (COL_*); colorized frames use the 17-color RMST_PALETTE</text>
+<text x="1296" y="6458" class="b">that of the mode drawn (Original palette in both cases)</text>
+<text x="46" y="6482" class="pr">Pikachu frames</text>
+<text x="336" y="6482" class="b">32 animations with an AOC_&lt;NAME&gt; folder (330 frames): colorized frame drawn by orFrame() / showFrame()</text>
+<text x="1296" y="6482" class="b">Remaster drawn: as Remaster; Color drawn: color animations of the Color theme (vcolor.cpp)</text>
+<rect x="36" y="6490" width="2328" height="23" fill="#FFFFFF" fill-opacity="0.6"/>
+<text x="46" y="6506" class="pr">Other frames</text>
+<text x="336" y="6506" class="b">animations without AOC (menus, clock, counters, gift, game, watts…) stay mono</text>
+<text x="1296" y="6506" class="b">as the mode drawn</text>
+<text x="46" y="6530" class="pr">Logic (zones A–J)</text>
+<text x="336" y="6530" class="b">identical to Original: same sequences, durations, steps, timers; no zone K rule, no night view P6b</text>
+<text x="1296" y="6530" class="b">Remaster drawn: Original logic; Color drawn: Color logic (zone K rules, night view P6b)</text>
+<rect x="36" y="6538" width="2328" height="23" fill="#FFFFFF" fill-opacity="0.6"/>
+<text x="46" y="6554" class="pr">Saved settings (NVS)</text>
+<text x="336" y="6554" class="b">"rmst" = true</text>
+<text x="1296" y="6554" class="b">"ultm" = true; the drawn mode stays in RAM (thm, vcol, vtst, rmst saved false); new draw at each start-up</text>
+<text x="46" y="6578" class="pr">Reset (RESET ALL)</text>
+<text x="336" y="6578" class="b">theme kept</text>
+<text x="1296" y="6578" class="b">theme kept (the mode drawn for the session too)</text>
+<line x1="330" y1="6410" x2="330" y2="6588" stroke="#A04000" stroke-width="0.6" stroke-opacity="0.5"/>
+<line x1="1290" y1="6410" x2="1290" y2="6588" stroke="#A04000" stroke-width="0.6" stroke-opacity="0.5"/>
+<text x="40" y="6612" class="n">Remaster: lcd::setRemaster(storage::remasterOn()) in setup() and at each loop(); white pixels of a colorized frame stay off (transparent), black pixels take the “on” color of the theme.</text>
 </svg>

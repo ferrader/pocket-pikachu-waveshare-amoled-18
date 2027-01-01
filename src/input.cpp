@@ -45,8 +45,6 @@ Ev zoneEv(int x, bool lng) {
 
 void begin() {}
 
-void inject(Ev e) { push(e); }
-
 void update() {
   const uint32_t now = millis();
 

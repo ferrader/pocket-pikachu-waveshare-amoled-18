@@ -1,0 +1,23 @@
+Animation : AOC_WATCHTV  (nom source : "watchTV", index ANIMS[32])
+Thème : Original colorisé (version couleur générée automatiquement à partir du thème Original monochrome)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 3
+Taille : 36 x 30 pixels (fichiers PNG couleur agrandis x8 : 288 x 240 ; PPM couleur à la taille native)
+
+Images :
+  AOC_WATCHTV_frame_01  label=stand1               id=F_WATCHTV_STAND1 (#332)  durée : 1000 ms (800 ms après pas)
+  AOC_WATCHTV_frame_02  label=stand2               id=F_WATCHTV_STAND2 (#333)  durée : 1000 ms
+  AOC_WATCHTV_frame_03  label=jump                 id=F_WATCHTV_JUMP (#334)  durée : 800 ms (après pas)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - watchTV() (boucle) : stand1 1000, stand2 1000
+  - watchTV(true) après pas, pendant 3000 ms : stand1 800, jump 800
+
+BLANK = écran vide (ce n'est pas une image de l'animation).
+
+Colorisation :
+  Original : anims_originals_full/A_WATCHTV/ (3 images)
+  GIF modèle : anims_colors_gifs/PokeBallTV_color.gif
+  Palette : blanc #FFFFFF (fond), noir #000000 (contours, yeux), jaune #FFEF39 (Pikachu), brun #7B524A (meubles et objets)
+  Méthode : mode strict — seules les zones entièrement fermées par le contour noir sont colorées, une seule couleur par zone (aucun débordement hors contour fermé) ; tout le reste reste blanc
+  Correction 2027-01-01 : queue de Pikachu de l'image 03 (ouverte seulement sur le bord droit de l'écran, auparavant blanche) en jaune #FFEF39 ; images 01-02 déjà correctes

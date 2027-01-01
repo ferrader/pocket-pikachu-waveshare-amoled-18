@@ -1,0 +1,19 @@
+Animation : A_YOYO  (nom source : "yoyo", index ANIMS[22])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 6
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=yoyo1                id=F_YOYO_YOYO1 (#274)  durée : 400 ms (1400 ms en fin de cycle)
+  frame_02  label=yoyo2                id=F_YOYO_YOYO2 (#275)  durée : 400 ms
+  frame_03  label=yoyo3                id=F_YOYO_YOYO3 (#276)  durée : 400 ms
+  frame_04  label=yoyoDog1             id=F_YOYO_YOYODOG1 (#277)  durée : 400 ms
+  frame_05  label=yoyoDog2             id=F_YOYO_YOYODOG2 (#278)  durée : 400 ms
+  frame_06  label=yoyoDog3             id=F_YOYO_YOYODOG3 (#279)  durée : 400 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - playingYoyo() (boucle) : yoyo1 400, yoyo2 400, yoyo3 400, yoyo2 400, yoyo1 1400
+  - playingYoyo(true) (après pas, une fois) : yoyoDog1 400, yoyoDog2 400, yoyoDog3 400, yoyo2 400, yoyo1 1400
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

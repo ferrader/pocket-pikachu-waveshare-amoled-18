@@ -12,7 +12,6 @@ void begin();
 // À 80 MHz le bus APB reste à 80 MHz : I2C (IMU, RTC, PMU, tactile), UART, QSPI et
 // millis() gardent exactement les mêmes horloges.
 void setLowPower(bool low);
-bool isLowPower();
 
 // Faut-il lire les entrées (input::update()) à ce tour de loop() ?
 // Toujours vrai écran allumé ; écran en veille : toutes les INPUT_SLEEP_POLL_MS, ou
@@ -32,10 +31,6 @@ bool inputDue(bool screenAsleep, bool eco = false);
 // ECO_LIGHT_SLEEP_SCREEN_ON (sinon delay(ECO_LOOP_MS)).
 void idle(bool eco, bool lightSleepOk, bool screenAsleep);
 
-// Statistiques (console série « d ») : nombre de light sleeps et temps total passé dedans.
-uint32_t lightSleepCount();
-uint32_t lightSleepMs();
-
 // Haut-parleur : allume l'ampli si besoin puis joue le bip (non bloquant).
 void tone(uint16_t freq, uint32_t ms);
 // Sonnerie : allume l'ampli si besoin puis lit le tampon PCM (non bloquant, voir
@@ -48,9 +43,7 @@ void loop();        // coupe l'ampli après SPK_IDLE_OFF_MS de silence
 // Chaque appel fait une lecture I2C (quelques dizaines de µs) : ne pas appeler à chaque tour.
 bool pmuAvailable();     // AXP2101 détecté et lisible
 bool isCharging();       // courant batterie entrant (registre 0x01 bits 6:5 = 01)
-bool isBatteryFull();    // chargeur dans l'état « charge terminée » (registre 0x01 bits 2:0 = 4)
 bool isUsbPresent();     // VBUS présent (registre 0x00 bit 5) ; false si PMU illisible
-bool isBatteryPresent(); // batterie détectée (registre 0x00 bit 3) ; false si PMU illisible
 // Niveau de la jauge (board::batteryLevel(), registre 0xA4) : 0..100, -1 si PMU illisible
 // ou pas de batterie.
 int batteryLevel();

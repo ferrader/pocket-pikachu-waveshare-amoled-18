@@ -1,0 +1,46 @@
+Animation : AOC_FLYING  (nom source : "flying", index ANIMS[15])
+Thème : Original colorisé (version couleur générée automatiquement à partir du thème Original monochrome)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 27
+Taille : 36 x 30 pixels (fichiers PNG couleur agrandis x8 : 288 x 240 ; PPM couleur à la taille native)
+
+Images :
+  AOC_FLYING_frame_01  label=enter1               id=F_FLYING_ENTER1 (#57)  durée : 500 ms
+  AOC_FLYING_frame_02  label=enter2               id=F_FLYING_ENTER2 (#58)  durée : 500 ms
+  AOC_FLYING_frame_03  label=enter3               id=F_FLYING_ENTER3 (#59)  durée : 500 ms
+  AOC_FLYING_frame_04  label=enter4               id=F_FLYING_ENTER4 (#60)  durée : 500 ms
+  AOC_FLYING_frame_05  label=enter5               id=F_FLYING_ENTER5 (#61)  durée : 500 ms
+  AOC_FLYING_frame_06  label=enter6               id=F_FLYING_ENTER6 (#62)  durée : 500 ms
+  AOC_FLYING_frame_07  label=enter7               id=F_FLYING_ENTER7 (#63)  durée : 500 ms
+  AOC_FLYING_frame_08  label=enter8               id=F_FLYING_ENTER8 (#64)  durée : 500 ms
+  AOC_FLYING_frame_09  label=enter9               id=F_FLYING_ENTER9 (#65)  durée : 500 ms
+  AOC_FLYING_frame_10  label=flyAway1             id=F_FLYING_FLYAWAY1 (#66)  durée : 500 ms
+  AOC_FLYING_frame_11  label=flyAway2             id=F_FLYING_FLYAWAY2 (#67)  durée : 500 ms
+  AOC_FLYING_frame_12  label=flyAway3             id=F_FLYING_FLYAWAY3 (#68)  durée : 500 ms
+  AOC_FLYING_frame_13  label=flyAway4             id=F_FLYING_FLYAWAY4 (#69)  durée : 500 ms
+  AOC_FLYING_frame_14  label=flyAway5             id=F_FLYING_FLYAWAY5 (#70)  durée : 500 ms
+  AOC_FLYING_frame_15  label=flyAway6             id=F_FLYING_FLYAWAY6 (#71)  durée : 500 ms
+  AOC_FLYING_frame_16  label=flyAway7             id=F_FLYING_FLYAWAY7 (#72)  durée : 500 ms
+  AOC_FLYING_frame_17  label=flyAway8             id=F_FLYING_FLYAWAY8 (#73)  durée : 500 ms
+  AOC_FLYING_frame_18  label=flyAway9             id=F_FLYING_FLYAWAY9 (#74)  durée : 500 ms
+  AOC_FLYING_frame_19  label=flyAway10            id=F_FLYING_FLYAWAY10 (#75)  durée : 500 ms
+  AOC_FLYING_frame_20  label=flyAway11            id=F_FLYING_FLYAWAY11 (#76)  durée : 500 ms
+  AOC_FLYING_frame_21  label=flyAway12            id=F_FLYING_FLYAWAY12 (#77)  durée : 500 ms
+  AOC_FLYING_frame_22  label=flyAway13            id=F_FLYING_FLYAWAY13 (#78)  durée : 500 ms
+  AOC_FLYING_frame_23  label=flyAway14            id=F_FLYING_FLYAWAY14 (#79)  durée : 500 ms
+  AOC_FLYING_frame_24  label=flyAway15            id=F_FLYING_FLYAWAY15 (#80)  durée : 500 ms
+  AOC_FLYING_frame_25  label=flyAway16            id=F_FLYING_FLYAWAY16 (#81)  durée : 500 ms
+  AOC_FLYING_frame_26  label=flyAway17            id=F_FLYING_FLYAWAY17 (#82)  durée : 500 ms
+  AOC_FLYING_frame_27  label=flyAway18            id=F_FLYING_FLYAWAY18 (#83)  durée : 500 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - flying (une fois) : enter1..enter9 à 500 ms, BLANK 9000, flyAway1..flyAway18 à 500 ms, BLANK 1000
+
+BLANK = écran vide (ce n'est pas une image de l'animation).
+
+Colorisation :
+  Original : anims_originals_full/A_FLYING/ (27 images)
+  GIF modèle : anims_colors_gifs/Swing_color.gif  (pas d'équivalent couleur direct : teintes reprises de l'animation la plus proche)
+  Palette : blanc #FFFFFF (fond), noir #000000 (contours, yeux), jaune #FFEF39 (Pikachu), brun #7B524A (meubles et objets)
+  Méthode : mode strict — seules les zones entièrement fermées par le contour noir sont colorées, une seule couleur par zone (aucun débordement hors contour fermé) ; tout le reste reste blanc
+  Correction 2027-01-01 : deltaplane en rouge #E83A3A (voile, bord d'attaque, aileron, mât vertical, silhouette lointaine des images 10-27) ; zones de la voile et de Pikachu coupées par le bord de l'écran coloriées (voile rouge, Pikachu jaune) ; seul le fond reste blanc (images 01-27)

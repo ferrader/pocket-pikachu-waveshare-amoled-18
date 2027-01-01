@@ -1,0 +1,16 @@
+Animation : A_READING  (nom source : "reading", index ANIMS[26])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 3
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=sand1                id=F_READING_SAND1 (#295)  durée : 800 ms
+  frame_02  label=sand2                id=F_READING_SAND2 (#296)  durée : 800 ms
+  frame_03  label=nextPage             id=F_READING_NEXTPAGE (#297)  durée : 1100 ms (image fixe après pas)
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - reading() (boucle) : sand1 800, sand2 800 (les labels 'sand1/sand2' viennent tels quels des données source)
+  - après pas : still(nextPage) puis reading() au bout de 1100 ms
+
+BLANK = écran vide (ce n'est pas une image de l'animation).

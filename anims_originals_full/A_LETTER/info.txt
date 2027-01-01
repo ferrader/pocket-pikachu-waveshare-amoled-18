@@ -1,0 +1,15 @@
+Animation : A_LETTER  (nom source : "letter", index ANIMS[13])
+Thème : Original (monochrome, 1 bit/pixel)
+Source : src/anims.h (images) ; durées : src/pet.cpp
+Nombre d'images : 3
+Taille : 36 x 30 pixels (fichiers PNG agrandis x8 : 288 x 240 ; PBM à la taille native)
+
+Images :
+  frame_01  label=write1               id=F_LETTER_WRITE1 (#52)  durée : 600 ms
+  frame_02  label=write2               id=F_LETTER_WRITE2 (#53)  durée : 600 ms
+  frame_03  label=letter               id=F_LETTER_LETTER (#54)  durée : 4000 ms
+
+Séquences de lecture (src/pet.cpp, thème Original) :
+  - writingLetter() : write1 600 / write2 600 en boucle pendant 16 000 ms, puis letter 4000
+
+BLANK = écran vide (ce n'est pas une image de l'animation).
